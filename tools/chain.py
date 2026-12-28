@@ -128,8 +128,10 @@ def run(name, cmd, secs, again=True):
     print('\n'.join(l[:220] for l in text.splitlines() if 'OXYGEN' in l or 'oxygen' in l.lower() and 'ERROR' in l)[-3000:])
     if code != 0:
         where = native_crash(name, MC)
-        if again and re.search('libgallium|opengl32|vulkan_lvp|libvulkan_lvp', where):
-            print("That is this test machine's software graphics driver, which players don't have. Trying once more.")
+        # GitHub's Windows machines crash now and then while the game starts, without a crash file: once in 50 starts
+        # without OXYGEN, never in 50 starts with it (28 Dec 2026).
+        if again and (code == 0xC0000005 and not where or re.search('libgallium|opengl32|vulkan_lvp|libvulkan_lvp', where)):
+            print("That is this test machine, not OXYGEN (see the note in chain.py). Trying once more.")
             return run(name, cmd, secs, False)
         print(text[-5000:])
         fail(f'{name}: {code}')

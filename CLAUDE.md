@@ -33,6 +33,11 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
    `https://raw.githubusercontent.com/schoolmcst/minecraft-server-app/oxygen/release/version.json` each time it opens.
 3. Without a new version number the tests run and nothing is published.
 - The installer only carries a starter: it runs the newest launcher it has downloaded, so people never need to reinstall.
+- `tools/chain.py` finds buttons by name through the log that `-Doxygen.clicks=true` writes (`Tell.java`) and uses the real
+  mouse on them. The "Joining a server" part runs two games: a host (`-Doxygen.test=host`) and OXYGEN joining it.
+- Not covered by any test: a real Microsoft account and the Minecraft Launcher itself. `chain.py` starts the game from the
+  version file the way that launcher does.
+- If a Windows run fails with 3221225477 while the game starts, that is GitHub's machine: run it again.
 - Test pictures: put `[pictures]` in the commit message and the run pushes its pictures and logs to a branch
   `oxygen-pictures`. Look at them, then delete that branch again.
 - This sandbox can't reach Mojang, Fabric or Gradle, so real builds only happen on GitHub Actions. Job logs:
