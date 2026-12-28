@@ -7,9 +7,11 @@ import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudEditor;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
+import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.worlds.ModPickerScreen;
 import io.github.schoolmcst.oxygen.worlds.PacksScreen;
+import io.github.schoolmcst.oxygen.worlds.RestartScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -18,6 +20,7 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 
@@ -37,6 +40,10 @@ public class ScreensTest implements FabricClientGameTest {
 		shot(name);
 	}
 
+	private void press(String button) {
+		c.runOnClient(mc -> { if (!((OxScreen) mc.gui.screen()).ui.press(button)) System.out.println("OXYGEN test: no button " + button); });
+	}
+
 	private void set(String key, Object value) { c.runOnClient(mc -> Config.set(key, value)); }
 
 	@Override
@@ -52,6 +59,8 @@ public class ScreensTest implements FabricClientGameTest {
 			shot("title-" + (int) h);
 		}
 		open("menu-features", t -> new ClientMenu(t, ClientMenu.Page.FEATURES));
+		press("o:coords");
+		shot("feature-settings");
 		open("menu-crosshair-off", t -> new ClientMenu(t, ClientMenu.Page.CROSSHAIR));
 		set("cross.on", true);
 		open("menu-crosshair", t -> new ClientMenu(t, ClientMenu.Page.CROSSHAIR));
@@ -66,10 +75,16 @@ public class ScreensTest implements FabricClientGameTest {
 			l.save();
 		});
 		open("servers", ServersScreen::new);
+		press("add");
+		shot("add-server");
 		open("worlds", PacksScreen::new);
 		open("mods", t -> new ModPickerScreen(new PacksScreen(t), null));
 		c.waitTicks(100);
 		shot("mods-loaded");
+		open("restart", t -> new RestartScreen(t, null));
+		open("create-world", SelectWorldScreen::new);
+		c.waitTicks(40);
+		shot("create-world-loaded");
 		open("options", t -> new OptionsScreen(t, net.minecraft.client.Minecraft.getInstance().options));
 
 		c.runOnClient(mc -> Sky.pretendHour(12));

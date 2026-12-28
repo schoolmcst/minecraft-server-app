@@ -114,6 +114,7 @@ public final class Waypoints {
 		Camera cam = mc.gameRenderer.mainCamera();
 		Vec3 eye = cam.position();
 		String dim = mc.level.dimension().identifier().toString();
+		List<int[]> taken = new ArrayList<>(); // labels that would lie on top of each other go below each other
 		for (Point p : here(mc)) {
 			if (p.hidden || !dim.equals(p.dimension)) continue;
 			Vec3 at = new Vec3(p.x + 0.5, p.y + 1.2, p.z + 0.5);
@@ -130,6 +131,8 @@ public final class Waypoints {
 			String far = dist < 1000 ? Math.round(dist) + " m" : String.format("%.1f km", dist / 1000);
 			Component c = Skin.heavy(near || p.death ? p.name + "  " + far : far);
 			int tw = ui.width(c);
+			for (int[] l : taken) if (Math.abs(l[0] - x) < (l[2] + tw) / 2 + 12 && Math.abs(l[1] - y) < 16) y = l[1] + 16;
+			taken.add(new int[]{x, y, tw});
 			ui.round(x - tw / 2 - 6, y + 8, tw + 12, 14, 7, 0x8C081C34);
 			ui.text(c, x - tw / 2, y + 11, near || p.death ? Skin.TEXT : 0xC0F3F8FB);
 		}

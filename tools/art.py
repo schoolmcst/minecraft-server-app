@@ -475,8 +475,8 @@ def buttons(icon):
     sprite('button_disabled', shape(28, 20, 7, navy(70), .25, .35), 28, 20, 9)
     sprite('slider', shape(28, 20, 7, navy(120), .3, .7), 28, 20, 9)
     sprite('slider_highlighted', shape(28, 20, 7, navy(120), .5, 1.1), 28, 20, 9)
-    sprite('slider_handle', shape(8, 20, 4, (255, 255, 255, 205), 0, 0), 8, 20)
-    sprite('slider_handle_highlighted', shape(8, 20, 4, (255, 255, 255, 255), 0, 0), 8, 20)
+    sprite('slider_handle', shape(8, 20, 4, (255, 255, 255, 112), 0, .7), 8, 20)
+    sprite('slider_handle_highlighted', shape(8, 20, 4, (255, 255, 255, 165), 0, 1), 8, 20)
     sprite('text_field', shape(28, 20, 6, navy(120), .25, .7), 28, 20, 8)
     sprite('text_field_highlighted', shape(28, 20, 6, navy(140), .35, 1.25), 28, 20, 8)
     box = shape(17, 17, 5, navy(110), .5, .9)
@@ -489,8 +489,8 @@ def buttons(icon):
     for n, tint, sh, rm in (('tab', navy(80), .4, .5), ('tab_highlighted', (120, 180, 228, 90), .9, .9), ('tab_selected', (150, 200, 240, 96), 1.2, 1), ('tab_selected_highlighted', (160, 208, 246, 120), 1.3, 1.2)):
         tall = shape(40, 36, 7, tint, sh, rm).crop((0, 0, 40 * K, 24 * K))
         sprite(n, tall, 40, 24, {'left': 9, 'top': 9, 'right': 9, 'bottom': 0})
-    sprite('scroller', shape(6, 32, 3, (255, 255, 255, 150), 0, 0), 6, 32, 3)
-    sprite('scroller_background', shape(6, 32, 3, navy(90), 0, 0), 6, 32, 3)
+    sprite('scroller', shape(6, 32, 2.6, (255, 255, 255, 150), 0, 0), 6, 32, 2)
+    sprite('scroller_background', shape(6, 32, 2.6, navy(90), 0, 0), 6, 32, 2)
 
     flat = lambda c, w=16, h=16: Image.new('RGBA', (w, h), c)
     for n, c in (('menu_background', navy(46)), ('menu_list_background', navy(58)), ('inworld_menu_background', navy(92)), ('inworld_menu_list_background', navy(70))):

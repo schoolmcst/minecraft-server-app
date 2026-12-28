@@ -227,8 +227,8 @@ public final class ServersScreen extends OxScreen {
 		int w = 236, h = 120, x = (width - w) / 2, y = height / 2 - 64;
 		ui.dialog(x, y, w, h);
 		ui.text(Skin.title("Add a server"), x + 17, y + 14, Skin.TEXT);
-		ui.field(x + 14, y + 30, w - 28, 19, name.isFocused());
-		ui.field(x + 14, y + 55, w - 28, 19, address.isFocused());
+		ui.field(name, x + 14, y + 30, w - 28, 19);
+		ui.field(address, x + 14, y + 55, w - 28, 19);
 		boolean ok = ServerAddress.isValidAddress(address.getValue().trim());
 		ui.button("cancel", "Cancel", x + 14, y + h - 33, 66, 19, Ui.Kind.GLASS, true, this::stopAdding);
 		ui.button("save", "Add server", x + w - 98, y + h - 33, 84, 19, Ui.Kind.PRIMARY, ok, () -> {

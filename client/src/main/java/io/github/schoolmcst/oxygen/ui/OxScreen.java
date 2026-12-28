@@ -50,7 +50,6 @@ public abstract class OxScreen extends Screen {
 		b.setMaxLength(max);
 		b.setTextColor(Skin.TEXT);
 		b.setTextShadow(false);
-		b.setHint(Skin.body(hint).copy().withColor(0xFFB9D3EA));
 		return b;
 	}
 

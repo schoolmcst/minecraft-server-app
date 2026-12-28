@@ -8,6 +8,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -189,10 +190,12 @@ public final class Ui {
 	/** An area inside a pane; it brightens under the mouse. */
 	public void card(String id, int x, int y, int w, int h) { round(x, y, w, h, 8, Skin.white(0.095f + 0.085f * anim("k:" + id, hover(x, y, w, h), 16))); }
 
-	/** The frame of a text box. */
-	public void field(int x, int y, int w, int h, boolean typing) {
+	/** The frame of a text box, and what goes into it while it is empty. */
+	public void field(EditBox box, int x, int y, int w, int h) {
+		boolean typing = box.isFocused();
 		round(x, y, w, h, h / 2, Skin.white(typing ? 0.19f : 0.11f));
 		if (typing) ring(x, y, w, h, h / 2, Skin.white(0.55f));
+		if (box.getValue().isEmpty() && !typing) text(trim(box.getMessage().getString(), box.getWidth()), box.getX(), box.getY(), Skin.white(0.62f));
 	}
 
 	/** Shows where the Tab key is. */

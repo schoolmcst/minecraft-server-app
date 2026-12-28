@@ -169,8 +169,8 @@ public final class ModPickerScreen extends OxScreen {
 		header(ui, pack == null ? "New modded world" : pack.name, null, x + 12, y + 11);
 		String site = "Mods from Modrinth, for Minecraft " + WorldPacks.gameVersion();
 		if (w > 330) ui.right(Skin.small(site), x + w - 15, y + 17, Skin.MUTED);
-		ui.field(x + 12, y + 36, w / 2 - 15, 19, name.isFocused());
-		ui.field(x + w / 2 + 3, y + 36, w / 2 - 15, 19, search.isFocused());
+		ui.field(name, x + 12, y + 36, w / 2 - 15, 19);
+		ui.field(search, x + w / 2 + 3, y + 36, w / 2 - 15, 19);
 
 		int cx = x + 12, cy = y + 61;
 		for (int i = 0; i < KINDS.length; i++) {

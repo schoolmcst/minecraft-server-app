@@ -119,7 +119,7 @@ public final class ClientMenu extends OxScreen {
 	// ---------------------------------------------------------------- features
 
 	private void features(Ui ui) {
-		ui.field(cx, cy, cw - 74, 19, search.isFocused());
+		ui.field(search, cx, cy, cw - 74, 19);
 		ui.button("move", "Move HUD", cx + cw - 68, cy, 68, 19, Ui.Kind.GLASS, true, () -> minecraft.gui.setScreen(new HudEditor(this)));
 		int x = cx, y = cy + 26;
 		x += ui.chip("g:all", "All", group == null, x, y, () -> pick(null)) + 2;
