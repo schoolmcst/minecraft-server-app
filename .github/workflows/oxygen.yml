@@ -12,7 +12,7 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     env:
       PICS: /tmp/pics
       MC: /tmp/mc
@@ -64,6 +64,7 @@ jobs:
           cd $MC && xvfb-run -a -s "-screen 0 1280x720x24" "${CMD[@]}"
           cp $MC/oxygen-worlds/*/screenshots/*.png $PICS/
       - name: Play by hand, without the test tool
+        timeout-minutes: 8
         run: |
           rm -f $MC/oxygen/26.4.1/mods/*-test.jar $MC/oxygen/26.4.1/mods/fabric-client-gametest-api*.jar
           sed -i '/fabric.client.gametest/d; /-Doxygen.test=/d' $MC/oxygen-worlds/.start.txt

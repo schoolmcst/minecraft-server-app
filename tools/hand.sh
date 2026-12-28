@@ -8,10 +8,13 @@ openbox > /dev/null 2>&1 & sleep 1
 touch /tmp/before; sleep 1
 "$@" > "$OUT/game-$PART.log" 2>&1 &
 GAME=$!
+java_pid() { pgrep -f 'net.fabricmc.loader.impl.launch.knot.KnotClient' | while read -r p; do [ "$(cat /proc/$p/comm)" = java ] && echo "$p"; done | tail -1; }
+end() { pkill -9 -f 'net.fabricmc.loader.impl.launch.knot.KnotClient'; pkill openbox; exit "$1"; }
+stuck() { echo "$1"; tail -30 "$LOG"; pic "stuck-$PART"; P=$(java_pid); timeout 20 jstack "$P" > "$OUT/stuck-$PART.txt" 2>&1; end 1; }
 fresh() { [ -n "$(find "$LOG" -newer /tmp/before 2>/dev/null)" ] && grep -q "$1" "$LOG"; }
-await() { for _ in $(seq 1 100); do fresh "$1" && return 0; kill -0 $GAME 2>/dev/null || { echo "the game closed early"; tail -30 "$OUT/game-$PART.log"; exit 1; }; sleep 2; done; echo "never saw: $1"; tail -30 "$LOG"; exit 1; }
-win() { W=$(xdotool search --onlyvisible --name 'Minecraft' | tail -1); xdotool windowactivate --sync "$W" 2>/dev/null; }
-pic() { import -window "$W" "$OUT/hand-$1.png"; }
+await() { for _ in $(seq 1 "${2:-70}"); do fresh "$1" && return 0; kill -0 $GAME 2>/dev/null || { echo "the game closed early"; tail -30 "$OUT/game-$PART.log"; end 1; }; sleep 2; done; stuck "never saw: $1"; }
+win() { W=$(xdotool search --onlyvisible --name 'Minecraft' | tail -1); xdotool windowactivate "$W" 2>/dev/null; sleep 0.5; }
+pic() { timeout 20 import -window "${W:-root}" "$OUT/hand-$1.png"; }
 click() { xdotool mousemove --window "$W" "$1" "$2"; sleep 0.6; xdotool click 1; }
 if [ "$PART" = title ]; then
 	await 'Sound engine started\|Error starting SoundSystem\|Created: .*atlas'; sleep 14; win; pic title
@@ -19,9 +22,12 @@ if [ "$PART" = title ]; then
 else
 	await 'joined the game'; sleep 14; win; pic world
 	xdotool key Escape; sleep 3; pic pause
-	click 640 522; sleep 16; win; pic back
-	kill -0 $GAME && echo "still running after leaving the world"
-	tail -4 "$LOG"
+	click 640 522; sleep 1; pic leaving
+	await 'Stopping singleplayer server\|Stopping server' 10
+	await 'All dimensions are saved' 20
+	sleep 12; win; pic back
+	click 640 300; sleep 3; pic back-2
+	echo "left the world"; tail -4 "$LOG"
+	timeout 20 jstack "$(java_pid)" > "$OUT/after-leaving.txt" 2>&1
 fi
-kill $GAME 2>/dev/null; wait $GAME 2>/dev/null
-exit 0
+end 0
