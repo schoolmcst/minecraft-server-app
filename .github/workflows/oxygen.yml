@@ -55,6 +55,33 @@ jobs:
           mapfile -t CMD < command.txt
           printf '%s\n' "${CMD[@]}" | sed 's/^/  /'
           xvfb-run -a -s "-screen 0 1280x720x24" "${CMD[@]}"
+      - name: Play the modded world by hand
+        run: |
+          sudo apt-get install -y -q xdotool imagemagick openbox > /dev/null
+          cd run/real
+          rm -f mods/*-test.jar mods/fabric-client-gametest-api*.jar
+          sed -i '/fabric.client.gametest/d; /-Doxygen.test=/d' oxygen-worlds/.start.txt
+          mapfile -t CMD < command.txt
+          cat > /tmp/hand.sh <<'SH'
+          set -u
+          openbox & sleep 1
+          "$@" --width 1280 --height 720 > /tmp/game.log 2>&1 &
+          GAME=$!
+          for i in $(seq 1 90); do grep -q 'joined the game' logs/latest.log 2>/dev/null && [ "$(find logs/latest.log -newer /tmp/hand.sh)" ] && break; sleep 2; done
+          sleep 12; mkdir -p hand
+          W=$(xdotool search --name 'Minecraft' | tail -1); echo "window $W"; xdotool getwindowgeometry $W
+          xdotool windowactivate --sync $W || true
+          import -window $W hand/hand-1-world.png
+          xdotool key --window $W Escape; sleep 1; xdotool key Escape; sleep 3
+          import -window $W hand/hand-2-pause.png
+          for y in ${QUIT_Y:-519}; do xdotool mousemove --window $W 640 $y; sleep 1; xdotool click 1; sleep 14; done
+          import -window $W hand/hand-3-title.png
+          kill -0 $GAME && echo "still running, good"
+          tail -5 logs/latest.log
+          kill $GAME
+          SH
+          touch /tmp/hand.sh; sleep 1
+          xvfb-run -a -s "-screen 0 1400x860x24" bash /tmp/hand.sh "${CMD[@]}"
       - name: Share the pictures
         if: always()
         env: { TOKEN: '${{ github.token }}' }
@@ -64,7 +91,8 @@ jobs:
           cp "$RUN"/screenshots/*.png . 2>/dev/null || true
           cp "$RUN"/logs/latest.log . 2>/dev/null || true
           R="$GITHUB_WORKSPACE/client/run/real"
-          cp "$R"/screenshots/*.png . 2>/dev/null || true
+          cp "$R"/screenshots/*.png "$R"/hand/*.png . 2>/dev/null || true
+          cp /tmp/game.log hand.log 2>/dev/null || true
           cp "$R"/logs/latest.log real.log 2>/dev/null || true
           cp "$R"/crash-reports/* . 2>/dev/null || true
           for d in "$R"/oxygen-worlds/*/; do cp "$d"screenshots/*.png . 2>/dev/null || true; cp "$d"logs/latest.log inside.log 2>/dev/null || true; cp "$d"pack.json . 2>/dev/null || true; cp "$d"crash-reports/* . 2>/dev/null || true; done

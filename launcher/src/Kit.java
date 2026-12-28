@@ -1,0 +1,305 @@
+// Shared basics of the OXYGEN launcher: folders, downloads, checksums and JSON. No outside libraries.
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.*;
+import java.util.function.LongConsumer;
+
+final class Kit {
+    private Kit() { }
+
+    static final String VERSION = "0.1.0";
+    static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+    static final boolean MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+
+    /** Where the launcher keeps its own things. */
+    static final Path HOME = home();
+    /** The player's normal Minecraft folder. */
+    static final Path MINECRAFT = minecraft();
+
+    static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(15)).build();
+
+    private static Path home() {
+        String t = System.getProperty("oxygen.home");
+        if (t != null) return Paths.get(t).toAbsolutePath();
+        String la = System.getenv("LOCALAPPDATA");
+        return la != null ? Paths.get(la, "OXYGEN") : Paths.get(System.getProperty("user.home"), MAC ? "Library/Application Support/OXYGEN" : ".oxygen");
+    }
+
+    private static Path minecraft() {
+        String t = System.getProperty("oxygen.minecraft");
+        if (t != null) return Paths.get(t).toAbsolutePath();
+        String ad = System.getenv("APPDATA");
+        if (WINDOWS && ad != null) return Paths.get(ad, ".minecraft");
+        return Paths.get(System.getProperty("user.home"), MAC ? "Library/Application Support/minecraft" : ".minecraft");
+    }
+
+    // ------------------------------------------------------------------ settings
+
+    private static final Properties SETTINGS = new Properties();
+
+    static synchronized void loadSettings() {
+        Path f = HOME.resolve("launcher.properties");
+        if (Files.exists(f)) try (InputStream in = Files.newInputStream(f)) { SETTINGS.load(in); } catch (IOException ignored) { }
+    }
+
+    static synchronized String get(String k, String def) { return SETTINGS.getProperty(k, def); }
+
+    static synchronized void set(String k, String v) {
+        if (v == null) SETTINGS.remove(k);
+        else SETTINGS.setProperty(k, v);
+        try {
+            Files.createDirectories(HOME);
+            try (OutputStream out = Files.newOutputStream(HOME.resolve("launcher.properties"))) { SETTINGS.store(out, "OXYGEN launcher"); }
+        } catch (IOException ignored) { }
+    }
+
+    // ------------------------------------------------------------------ internet
+
+    static HttpRequest.Builder ask(String url) {
+        return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(40)).header("User-Agent", "schoolmcst/oxygen-launcher/" + VERSION + " (github.com/schoolmcst/minecraft-server-app)");
+    }
+
+    static String text(String url) throws IOException, InterruptedException {
+        HttpResponse<String> r = HTTP.send(ask(url).build(), HttpResponse.BodyHandlers.ofString());
+        if (r.statusCode() != 200) throw new IOException(URI.create(url).getHost() + " answered " + r.statusCode());
+        return r.body();
+    }
+
+    /** The newest answer, or the last one we got when there is no internet. */
+    static Object cached(String name, String url) throws IOException, InterruptedException {
+        Path f = HOME.resolve("cache").resolve(name + ".json");
+        try {
+            String s = text(url);
+            Object j = Json.parse(s);
+            Files.createDirectories(f.getParent());
+            Files.writeString(f, s);
+            return j;
+        } catch (IOException e) {
+            if (Files.exists(f)) return Json.parse(Files.readString(f));
+            throw e;
+        }
+    }
+
+    static String hash(Path p, String kind) throws IOException {
+        try (InputStream in = Files.newInputStream(p)) {
+            MessageDigest d = MessageDigest.getInstance(kind);
+            byte[] b = new byte[1 << 16];
+            for (int n; (n = in.read(b)) > 0; ) d.update(b, 0, n);
+            return HexFormat.of().formatHex(d.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** Downloads beside the final place, checks the file, then moves it there. A file that is already right is left alone. */
+    static void download(String url, Path to, String kind, String sum, LongConsumer progress) throws IOException, InterruptedException {
+        if (Files.exists(to) && hash(to, kind).equalsIgnoreCase(sum)) return;
+        Files.createDirectories(to.getParent());
+        Path tmp = Files.createTempFile(to.getParent(), "oxygen", ".tmp");
+        try {
+            HttpResponse<InputStream> r = HTTP.send(ask(url).timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofInputStream());
+            if (r.statusCode() != 200) throw new IOException(to.getFileName() + ": the download answered " + r.statusCode());
+            try (InputStream in = r.body(); OutputStream out = Files.newOutputStream(tmp)) {
+                byte[] b = new byte[1 << 16];
+                for (int n; (n = in.read(b)) > 0; ) {
+                    out.write(b, 0, n);
+                    if (progress != null) progress.accept(n);
+                }
+            }
+            if (!hash(tmp, kind).equalsIgnoreCase(sum)) throw new IOException(to.getFileName() + " was damaged on the way");
+            Files.move(tmp, to, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
+    static String enc(String s) { return java.net.URLEncoder.encode(s, StandardCharsets.UTF_8); }
+
+    static int compare(String a, String b) {
+        String[] x = a.split("[.\\-+]"), y = b.split("[.\\-+]");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? num(x[i]) : 0, q = i < y.length ? num(y[i]) : 0;
+            if (p != q) return Integer.compare(p, q);
+        }
+        return 0;
+    }
+
+    private static int num(String s) {
+        try { return Integer.parseInt(s.replaceAll("\\D", "")); } catch (NumberFormatException e) { return 0; }
+    }
+
+    static final class Json {
+        private final String s;
+        private int i;
+
+        private Json(String s) { this.s = s; }
+
+        static Object parse(String text) throws IOException {
+            Json j = new Json(text);
+            j.ws();
+            Object v = j.value();
+            j.ws();
+            if (j.i != j.s.length()) throw new IOException("unexpected data in a reply from the internet");
+            return v;
+        }
+
+        /** Walks nested objects by key; returns null if any step is missing. */
+        static Object get(Object node, String... path) {
+            Object cur = node;
+            for (String k : path) {
+                if (!(cur instanceof Map<?, ?> m)) return null;
+                cur = m.get(k);
+            }
+            return cur;
+        }
+
+        static String str(Object node, String... path) {
+            Object v = get(node, path);
+            return v == null ? null : String.valueOf(v);
+        }
+
+        static List<?> list(Object node, String... path) {
+            Object v = get(node, path);
+            return v instanceof List<?> l ? l : List.of();
+        }
+
+        /** JSON string literal. */
+        static String q(String v) {
+            if (v == null) return "null";
+            StringBuilder b = new StringBuilder("\"");
+            for (char c : v.toCharArray()) {
+                switch (c) {
+                    case '"' -> b.append("\\\"");
+                    case '\\' -> b.append("\\\\");
+                    case '\n' -> b.append("\\n");
+                    case '\r' -> b.append("\\r");
+                    case '\t' -> b.append("\\t");
+                    default -> {
+                        if (c < 0x20) b.append(String.format("\\u%04x", (int) c));
+                        else b.append(c);
+                    }
+                }
+            }
+            return b.append('"').toString();
+        }
+
+        /** Writes maps, lists, text, numbers and true/false back out, keeping the order. */
+        static String write(Object v, String pad) {
+            if (v instanceof Map<?, ?> m) {
+                if (m.isEmpty()) return "{}";
+                StringBuilder b = new StringBuilder("{\n");
+                int n = 0;
+                for (Map.Entry<?, ?> e : m.entrySet())
+                    b.append(pad).append("  ").append(q(String.valueOf(e.getKey()))).append(": ").append(write(e.getValue(), pad + "  ")).append(++n < m.size() ? ",\n" : "\n");
+                return b.append(pad).append('}').toString();
+            }
+            if (v instanceof List<?> l) {
+                if (l.isEmpty()) return "[]";
+                StringBuilder b = new StringBuilder("[\n");
+                for (int i = 0; i < l.size(); i++) b.append(pad).append("  ").append(write(l.get(i), pad + "  ")).append(i + 1 < l.size() ? ",\n" : "\n");
+                return b.append(pad).append(']').toString();
+            }
+            return v == null || v instanceof Number || v instanceof Boolean ? String.valueOf(v) : q(v.toString());
+        }
+
+        private Object value() throws IOException {
+            if (i >= s.length()) throw err();
+            char c = s.charAt(i);
+            switch (c) {
+                case '{': return object();
+                case '[': return array();
+                case '"': return string();
+                case 't': expect("true"); return Boolean.TRUE;
+                case 'f': expect("false"); return Boolean.FALSE;
+                case 'n': expect("null"); return null;
+                default: return number();
+            }
+        }
+
+        private Map<String, Object> object() throws IOException {
+            Map<String, Object> m = new LinkedHashMap<>();
+            i++; ws();
+            if (peek() == '}') { i++; return m; }
+            while (true) {
+                ws();
+                String k = string();
+                ws();
+                if (s.charAt(i++) != ':') throw err();
+                ws();
+                m.put(k, value());
+                ws();
+                char c = s.charAt(i++);
+                if (c == '}') return m;
+                if (c != ',') throw err();
+            }
+        }
+
+        private List<Object> array() throws IOException {
+            List<Object> l = new ArrayList<>();
+            i++; ws();
+            if (peek() == ']') { i++; return l; }
+            while (true) {
+                ws();
+                l.add(value());
+                ws();
+                char c = s.charAt(i++);
+                if (c == ']') return l;
+                if (c != ',') throw err();
+            }
+        }
+
+        private String string() throws IOException {
+            if (s.charAt(i) != '"') throw err();
+            i++;
+            StringBuilder b = new StringBuilder();
+            while (true) {
+                char c = s.charAt(i++);
+                if (c == '"') return b.toString();
+                if (c == '\\') {
+                    char e = s.charAt(i++);
+                    switch (e) {
+                        case 'n': b.append('\n'); break;
+                        case 't': b.append('\t'); break;
+                        case 'r': b.append('\r'); break;
+                        case 'b': b.append('\b'); break;
+                        case 'f': b.append('\f'); break;
+                        case 'u': b.append((char) Integer.parseInt(s.substring(i, i + 4), 16)); i += 4; break;
+                        default: b.append(e);
+                    }
+                } else {
+                    b.append(c);
+                }
+            }
+        }
+
+        private Object number() throws IOException {
+            int start = i;
+            while (i < s.length() && "+-0123456789.eE".indexOf(s.charAt(i)) >= 0) i++;
+            String n = s.substring(start, i);
+            if (n.isEmpty()) throw err();
+            if (n.contains(".") || n.contains("e") || n.contains("E")) return Double.parseDouble(n);
+            return Long.parseLong(n);
+        }
+
+        private void expect(String word) throws IOException {
+            if (!s.startsWith(word, i)) throw err();
+            i += word.length();
+        }
+
+        private char peek() { return i < s.length() ? s.charAt(i) : '\0'; }
+
+        private void ws() { while (i < s.length() && Character.isWhitespace(s.charAt(i))) i++; }
+
+        private IOException err() { return new IOException("couldn't read a reply from the internet"); }
+    }
+}
