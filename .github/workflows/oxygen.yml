@@ -3,7 +3,7 @@ on:
   push:
     branches: [oxygen]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: oxygen
   cancel-in-progress: true
@@ -32,12 +32,14 @@ jobs:
         run: |
           sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null
           JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
-      - uses: actions/upload-artifact@v7
+      - name: Share the pictures
         if: always()
-        with:
-          name: pictures
-          if-no-files-found: ignore
-          path: |
-            client/build/run/clientGameTest/screenshots/
-            client/build/run/clientGameTest/logs/latest.log
-            client/build/run/clientGameTest/crash-reports/
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          RUN="$GITHUB_WORKSPACE/client/build/run/clientGameTest"
+          mkdir -p "$RUNNER_TEMP/p" && cd "$RUNNER_TEMP/p" && git init -q -b oxygen-pictures
+          cp "$RUN"/screenshots/*.png . 2>/dev/null || true
+          cp "$RUN"/logs/latest.log . 2>/dev/null || true
+          cp "$RUN"/crash-reports/* . 2>/dev/null || true
+          git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Test pictures" --allow-empty
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-pictures
