@@ -5,6 +5,8 @@
 A Minecraft client with its own main menu, client menu, cosmetics and modded worlds. Nothing extra is switched on until
 you want it.
 
+![OXYGEN's main menu at sunset](docs/menu.jpg)
+
 **[Download for Windows](https://github.com/schoolmcst/minecraft-server-app/raw/oxygen/release/OXYGEN-setup.exe)**
 
 1. Open `OXYGEN-setup.exe`. Windows may say it doesn't know the app, because it isn't signed with a paid certificate:

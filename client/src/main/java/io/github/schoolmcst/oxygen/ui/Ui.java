@@ -175,7 +175,7 @@ public final class Ui {
 		if (a <= 0.01f) return;
 		if (sky) Sky.frost(g, x, y, w, h, r);
 		shadow(x, y, w, h, r, a);
-		round(x, y, w, h, r, Skin.alpha(sky ? Sky.tint() : Skin.NAVY, (sky ? 0.36f : 0.46f) * a * (1 - 0.8f * lit)));
+		round(x, y, w, h, r, Skin.alpha(sky ? Sky.tint() : Skin.NAVY, (sky ? 0.44f : 0.46f) * a * (1 - 0.8f * lit)));
 		if (lit > 0.01f) round(x, y, w, h, r, Skin.white(0.78f * lit * a));
 		shine(x, y, w, h, r, a);
 		if (lit > 0.01f) shine(x, y, w, h, r, a * lit);
