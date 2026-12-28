@@ -166,7 +166,7 @@ public final class TitleMenu {
 
 	/** Back into the last world or onto the last server with one click. */
 	private void resume(WorldPacks.Pack pack, float in) {
-		int bw = 170, bh = 29, x = Math.min(stand - bw / 2, w - 26 - bw), y = floor + 6;
+		int bw = 162, bh = 29, x = Math.min(stand - bw / 2 + 5, w - 26 - bw), y = floor + 6;
 		String what = pack != null ? "Play" : "Continue", name = pack != null ? pack.name : last.name();
 		float t = ui.anim("resume", ui.hover(x, y, bw, bh) || ui.focused("resume"), 15);
 		ui.g.pose().pushMatrix();
