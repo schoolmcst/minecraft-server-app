@@ -66,15 +66,29 @@ final class Official {
         return all.stream().noneMatch(ProcessHandle::isAlive);
     }
 
+    private static final String STORE = "Microsoft.4297127D64EC6_8wekyb3d8bbwe";
+
+    private static long changed(String file) {
+        try {
+            return Files.getLastModifiedTime(Kit.MINECRAFT.resolve(file)).toMillis();
+        } catch (IOException e) {
+            return 0;
+        }
+    }
+
     /** Opens it, wherever it is installed. */
     static boolean open() {
         List<List<String>> ways = new ArrayList<>();
         if (Kit.WINDOWS) {
+            String data = System.getenv("LOCALAPPDATA");
+            if (data != null && Files.exists(Paths.get(data, "Packages", STORE))) ways.add(List.of("explorer.exe", "shell:AppsFolder\\" + STORE + "!Minecraft"));
+            for (char d = 'C'; d <= 'F'; d++) ways.add(List.of(d + ":\\XboxGames\\Minecraft Launcher\\Content\\Minecraft.exe"));
+            int store = ways.size();
             for (String base : new String[]{System.getenv("ProgramFiles(x86)"), System.getenv("ProgramFiles")})
                 if (base != null) ways.add(List.of(Paths.get(base, "Minecraft Launcher", "MinecraftLauncher.exe").toString()));
-            for (char d = 'C'; d <= 'F'; d++) ways.add(List.of(d + ":\\XboxGames\\Minecraft Launcher\\Content\\Minecraft.exe"));
-            ways.removeIf(w -> !Files.exists(Paths.get(w.get(0))));
-            ways.add(List.of("explorer.exe", "shell:AppsFolder\\Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft")); // from the Microsoft Store
+            // With both kinds installed, the one that was used last goes first. Only the files' dates are looked at.
+            if (changed("launcher_accounts.json") > changed("launcher_accounts_microsoft_store.json")) Collections.rotate(ways, -store);
+            ways.removeIf(w -> w.size() == 1 && !Files.exists(Paths.get(w.get(0))));
         } else if (Kit.MAC) ways.add(List.of("open", "-a", "Minecraft"));
         else ways.add(List.of("minecraft-launcher"));
         for (List<String> w : ways) {

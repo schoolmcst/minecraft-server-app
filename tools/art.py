@@ -313,6 +313,7 @@ def menus():
     icon = i.resize((256, 256), Image.LANCZOS)
     save(icon, A, 'icon.png')
     save(icon, os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'res', 'icon.png')
+    icon.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'oxygen.ico'), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (256, 256)])
 
     pack = os.path.join(ROOT, 'resourcepacks', 'buttons')
     w = os.path.join(pack, 'assets', 'minecraft', 'textures', 'gui', 'sprites', 'widget')

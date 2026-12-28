@@ -1,21 +1,20 @@
+# Builds OXYGEN, plays it on Linux and on Windows, makes the Windows installer, and when everything passed and there is a
+# new version number, puts it in release/ where the launcher looks for updates.
 name: OXYGEN
 on:
   push:
     branches: [oxygen]
     paths-ignore: ['release/**', '**.md']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: oxygen
   cancel-in-progress: true
 jobs:
-  test:
-    name: Test
+  build:
+    name: Build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      PICS: /tmp/pics
-      MC: /tmp/mc
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -27,59 +26,151 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('client/gradle.properties', 'client/build.gradle') }}
           restore-keys: gradle-
-      - name: Get a screen
-        run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri xdotool imagemagick openbox > /dev/null && mkdir -p $PICS
       - name: Build the client
         working-directory: client
-        run: ./gradlew --no-daemon build testJar copyTestApi && ls -la build/libs
+        run: ./gradlew --no-daemon build testJar copyTestApi
       - name: Build the launcher
         run: launcher/build.sh
+      - name: Put it together
+        run: |
+          python3 tools/release.py dist client/build/libs launcher/build
+          mkdir dist/test && cp client/build/libs/*-test.jar client/build/libs/fabric-client-gametest-api*.jar dist/test/
+          ls -la dist dist/test
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist }
+
+  linux:
+    name: Linux
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: temurin }
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('client/gradle.properties', 'client/build.gradle') }}
+          restore-keys: gradle-
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - name: Get a screen
+        run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri xdotool imagemagick > /dev/null && mkdir -p /tmp/pics
       - name: Every screen in the real game
         working-directory: client
         run: JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
-      - name: Set it up with the launcher
-        run: |
-          python3 tools/release.py /tmp/release client/build/libs launcher/build
-          (cd /tmp/release && python3 -m http.server 8098 > /dev/null 2>&1 &) ; sleep 1
-          mkdir -p $MC/mods/x && printf '{"schemaVersion":1,"id":"decoy","version":"1"}' > $MC/mods/x/fabric.mod.json
-          (cd $MC/mods/x && zip -q ../decoy.jar fabric.mod.json) && rm -r $MC/mods/x
-          echo '{"profiles":{},"settings":{},"version":4}' > $MC/launcher_profiles.json
-          L="java -Doxygen.home=/tmp/oxhome -Doxygen.minecraft=$MC -Doxygen.release=http://localhost:8098/ -Doxygen.noupdate=true"
-          $L -jar launcher/build/oxygen-launcher.jar --prepare 26.4.1 | uniq
-          $L -jar launcher/build/oxygen-launcher.jar --prepare 1.21.11 | tail -2
-          $L -jar launcher/build/oxygen-launcher.jar --prepare 1.8.9 | tail -1
-          find $MC -path '*/oxygen/*' -type f | sort
-          xvfb-run -a -s "-screen 0 960x620x24" bash -c "$L -jar launcher/build/oxygen-launcher.jar & sleep 12; import -window root $PICS/launcher.png; kill \$!"
-      - name: Start it and make a modded world like a player would
-        run: |
-          cp client/build/libs/*-test.jar client/build/libs/fabric-client-gametest-api*.jar $MC/oxygen/26.4.1/mods/
-          A=~/.gradle/caches/fabric-loom/assets
-          xvfb-run -a -s "-screen 0 1280x720x24" python3 tools/ministart.py $MC oxygen-26.4.1 $A -Dfabric.client.gametest -Doxygen.test=make -Doxygen.dryrun=/tmp/command.txt
-          cp $MC/screenshots/*.png $PICS/
-      - name: Restart into it with OXYGEN's own command
-        run: |
-          sed -i 's/-Doxygen.test=make/-Doxygen.test=inside/; /-Doxygen.dryrun=/d' $MC/oxygen-worlds/.start.txt
-          cat $MC/oxygen-worlds/.start.txt | cut -c1-160
-          mapfile -t CMD < /tmp/command.txt
-          cd $MC && xvfb-run -a -s "-screen 0 1280x720x24" "${CMD[@]}"
-          cp $MC/oxygen-worlds/*/screenshots/*.png $PICS/
-      - name: Play by hand, without the test tool
-        timeout-minutes: 8
-        run: |
-          rm -f $MC/oxygen/26.4.1/mods/*-test.jar $MC/oxygen/26.4.1/mods/fabric-client-gametest-api*.jar
-          sed -i '/fabric.client.gametest/d; /-Doxygen.test=/d' $MC/oxygen-worlds/.start.txt
-          mapfile -t CMD < /tmp/command.txt
-          (cd $MC && xvfb-run -a -s "-screen 0 1400x860x24" bash $GITHUB_WORKSPACE/tools/hand.sh world $PICS "${CMD[@]}")
-          xvfb-run -a -s "-screen 0 1400x860x24" bash tools/hand.sh title $PICS python3 tools/ministart.py $MC oxygen-26.4.1 ~/.gradle/caches/fabric-loom/assets
-      - name: Share the pictures
+      - name: The whole chain, like a player
+        run: LC_ALL=C.UTF-8 RUNNER_TEMP=/tmp/chain xvfb-run -a -s "-screen 0 1400x860x24" python3 tools/chain.py dist /tmp/pics ~/.gradle/caches/fabric-loom/assets
+      - name: Collect the pictures
         if: always()
+        run: |
+          RUN=client/build/run/clientGameTest
+          cp $RUN/screenshots/*.png /tmp/pics/ 2>/dev/null || true
+          cp $RUN/logs/latest.log /tmp/pics/screens.log 2>/dev/null || true
+          cp $RUN/crash-reports/* "/tmp/chain/Zoé test/.minecraft/crash-reports/"* "/tmp/chain/Zoé test/.minecraft/oxygen-worlds/"*/crash-reports/* /tmp/pics/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pics-linux, path: /tmp/pics }
+
+  windows:
+    name: Windows
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 35
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: temurin }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - name: Get a graphics driver that needs no graphics card
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download -R pal1000/mesa-dist-win -p 'mesa3d-*-release-msvc.7z' -D "$RUNNER_TEMP/mesa"
+          7z x -y -o"$RUNNER_TEMP/mesa" "$RUNNER_TEMP"/mesa/*.7z > /dev/null
+          cp "$RUNNER_TEMP"/mesa/x64/{opengl32,libgallium_wgl}.dll "$(cygpath "$JAVA_HOME")/bin/"
+          python -m pip install -q pillow
+      - name: The whole chain, like a player
+        env: { PYTHONUTF8: '1', GALLIUM_DRIVER: llvmpipe }
+        run: python tools/chain.py dist pics
+      - name: Collect the crash reports
+        if: always()
+        run: find "$RUNNER_TEMP" -path '*crash-reports*' -type f -exec cp {} pics/ \; || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pics-windows, path: pics }
+
+  setup:
+    name: Installer
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: temurin }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - name: Make the installer
+        run: |
+          which wix candle light || true; ls "/c/Program Files (x86)" | grep -i wix || true
+          if ! which wix > /dev/null && ! ls -d /c/Program*/WiX* "/c/Program Files (x86)"/WiX* > /dev/null 2>&1; then
+            dotnet tool install --global wix --version 5.0.2
+            export PATH="$PATH:$USERPROFILE/.dotnet/tools"
+            wix extension add -g WixToolset.Util.wixext/5.0.2 && wix extension add -g WixToolset.UI.wixext/5.0.2
+          fi
+          V=$(sed -n 's/.*VERSION = "\([^"]*\)".*/\1/p' launcher/src/Kit.java | head -1)
+          mkdir in && cp dist/oxygen-launcher.jar in/
+          MODS=$(jdeps --print-module-deps --ignore-missing-deps --multi-release 25 dist/oxygen-launcher.jar) && echo "needs $MODS"
+          jpackage --type exe --name OXYGEN --app-version "$V" --vendor schoolmcst --description "OXYGEN" \
+            --input in --main-jar oxygen-launcher.jar --main-class Starter --icon launcher/oxygen.ico --add-modules "$MODS" \
+            --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands --compress zip-9" \
+            --java-options "-XX:+UseSerialGC" --java-options "-XX:TieredStopAtLevel=1" --java-options "-Xmx400m" \
+            --win-per-user-install --install-dir "Programs\\OXYGEN" --win-shortcut --win-menu --win-menu-group OXYGEN \
+            --win-upgrade-uuid 6f1b8a52-3c5e-4b77-9d0a-08e0f5a26410 --dest out
+          mv out/*.exe out/OXYGEN-setup.exe && ls -la out
+      - name: Install it and open it
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force pics | Out-Null
+          $p = Start-Process -Wait -PassThru -FilePath out\OXYGEN-setup.exe -ArgumentList '/qn'
+          "setup ended with $($p.ExitCode)"
+          $exe = "$env:LOCALAPPDATA\Programs\OXYGEN\OXYGEN.exe"
+          Get-ChildItem "$env:LOCALAPPDATA\Programs\OXYGEN", "$env:USERPROFILE\Desktop", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\OXYGEN" -ErrorAction SilentlyContinue | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
+          if (!(Test-Path $exe)) { throw 'OXYGEN.exe is missing' }
+          Start-Process python -ArgumentList '-m', 'http.server', '8098', '-d', 'dist' -WindowStyle Hidden
+          $env:JAVA_TOOL_OPTIONS = '-Doxygen.release=http://localhost:8098/'
+          $app = Start-Process -PassThru -FilePath $exe
+          Start-Sleep 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $i.Save("$PWD\pics\setup-opened.png")
+          Get-Process | Where-Object { $_.ProcessName -like 'OXYGEN*' } | Select-Object ProcessName, Id, MainWindowTitle, WorkingSet64 | Format-Table | Out-String
+          if (!(Get-Process | Where-Object { $_.MainWindowTitle -like 'OXYGEN*' })) { throw 'no OXYGEN window' }
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: out/OXYGEN-setup.exe }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pics-setup, path: pics }
+
+  pictures:
+    name: Pictures
+    needs: [linux, windows, setup]
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'pics-*', path: p }
+      - name: Share the test pictures
         env: { TOKEN: '${{ github.token }}' }
         run: |
-          mkdir -p "$RUNNER_TEMP/p" && cd "$RUNNER_TEMP/p" && git init -q -b oxygen-pictures
-          RUN="$GITHUB_WORKSPACE/client/build/run/clientGameTest"
-          cp "$RUN"/screenshots/*.png $PICS/* . 2>/dev/null || true
-          cp "$RUN"/logs/latest.log screens.log 2>/dev/null || true
-          cp $MC/logs/latest.log real.log 2>/dev/null || true
-          cp "$RUN"/crash-reports/* $MC/crash-reports/* $MC/oxygen-worlds/*/crash-reports/* . 2>/dev/null || true
-          git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Test pictures" --allow-empty
+          cd p && git init -q -b oxygen-pictures && git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Test pictures"
           git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-pictures

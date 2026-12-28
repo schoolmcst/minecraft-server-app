@@ -146,11 +146,13 @@ final class Kit {
 
         static Object parse(String text) throws IOException {
             Json j = new Json(text);
-            j.ws();
-            Object v = j.value();
-            j.ws();
-            if (j.i != j.s.length()) throw new IOException("unexpected data in a reply from the internet");
-            return v;
+            try {
+                j.ws();
+                Object v = j.value();
+                j.ws();
+                if (j.i == j.s.length()) return v;
+            } catch (RuntimeException ignored) { } // cut off, or a Wi-Fi sign-in page instead of the answer
+            throw new IOException("unexpected data in a reply from the internet");
         }
 
         /** Walks nested objects by key; returns null if any step is missing. */

@@ -29,7 +29,10 @@ final class Catalog {
 
     static Catalog load() throws IOException, InterruptedException {
         Catalog c = new Catalog();
-        Object rel = Kit.cached("release", BASE + "version.json?t=" + System.currentTimeMillis() / 60000);
+        Object rel = null;
+        try {
+            rel = Kit.cached("release", BASE + "version.json?t=" + System.currentTimeMillis() / 60000);
+        } catch (IOException ignored) { } // the versions still start, only without OXYGEN's own menus
         if (Kit.Json.get(rel, "clients") instanceof Map<?, ?> m)
             m.forEach((k, v) -> c.clients.put(k.toString(), new Client(Kit.Json.str(v, "file"), Kit.Json.str(v, "sha256"), Kit.Json.str(v, "version"))));
         for (Object n : Kit.Json.list(rel, "notes")) c.notes.add(n.toString());

@@ -6,6 +6,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -47,7 +48,8 @@ final class Relaunch {
 		Files.createDirectories(file.getParent());
 		StringBuilder b = new StringBuilder();
 		for (String a : jvm) b.append('"').append(a.replace("\\", "\\\\").replace("\"", "\\\"")).append("\"\n");
-		Files.writeString(file, b);
+		// java reads this file in the computer's own text encoding, which on Windows isn't UTF-8 (a user folder like "Zoé")
+		Files.writeString(file, b, Charset.forName(System.getProperty("sun.jnu.encoding", System.getProperty("native.encoding", "UTF-8"))));
 
 		List<String> cmd = new ArrayList<>(List.of(java, "@" + file, main()));
 		String[] args = FabricLoader.getInstance().getLaunchArguments(false);
