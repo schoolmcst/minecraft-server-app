@@ -247,6 +247,8 @@ def capes():
         put(flat(10, 2, dark), 24, 0), put(flat(10, 2, dark), 34, 0), put(flat(2, 20, dark), 22, 2), put(flat(2, 20, dark), 34, 2)
         put(wing, 24, 2), put(wing.transpose(Image.FLIP_LEFT_RIGHT), 36, 2)
         save(sheet, A, 'textures', 'cape', name + '.png')
+        with open(os.path.join(A, 'textures', 'cape', name + '.png.mcmeta'), 'w') as f:
+            json.dump({'texture': {'blur': True, 'clamp': True}}, f)
 
 
 # ------------------------------------------------------------------ wings
@@ -334,7 +336,7 @@ def menus():
     sprite('button_disabled', plate(200, 20, rgb('#0D1A25', 190), rgb('#3B5160', 110)), 200, 20, 3)
     sprite('slider', plate(200, 20, rgb('#0D1A25', 225), ln), 200, 20, 3)
     sprite('slider_highlighted', plate(200, 20, rgb('#0D1A25', 235), rgb('#E6F4FB')), 200, 20, 3)
-    sprite('slider_handle', plate(8, 20, rgb('#DDEAF1'), rgb('#0D1A25')), 8, 20, 2)
+    sprite('slider_handle', plate(8, 20, rgb('#3C6079'), rgb('#A9C4D4')), 8, 20, 2)
     sprite('slider_handle_highlighted', plate(8, 20, rgb(CORAL), rgb('#FFF2F0')), 8, 20, 2)
     sprite('text_field', plate(200, 20, rgb('#08121A', 235), ln), 200, 20, 3)
     sprite('text_field_highlighted', plate(200, 20, rgb('#08121A', 245), rgb(CORAL)), 200, 20, 3)

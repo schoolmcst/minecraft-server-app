@@ -6,6 +6,6 @@
 	"environment": "client",
 	"license": "All-Rights-Reserved",
 	"entrypoints": {
-		"fabric-client-gametest": ["io.github.schoolmcst.oxygen.test.ScreensTest"]
+		"fabric-client-gametest": ["io.github.schoolmcst.oxygen.test.ScreensTest", "io.github.schoolmcst.oxygen.test.ModdedWorldTest"]
 	}
 }

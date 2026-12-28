@@ -1,0 +1,93 @@
+package io.github.schoolmcst.oxygen.test;
+
+import io.github.schoolmcst.oxygen.ui.OxScreen;
+import io.github.schoolmcst.oxygen.worlds.ModPickerScreen;
+import io.github.schoolmcst.oxygen.worlds.PacksScreen;
+import io.github.schoolmcst.oxygen.worlds.RestartScreen;
+import io.github.schoolmcst.oxygen.worlds.WorldPacks;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * Makes a modded world with real mods from Modrinth ("make"), then runs inside it after the restart ("inside").
+ * The second run is started by the build with exactly the command OXYGEN itself would have used.
+ */
+public class ModdedWorldTest implements FabricClientGameTest {
+	private ClientGameTestContext c;
+
+	private void press(String id) {
+		c.runOnClient(mc -> {
+			if (!((OxScreen) mc.gui.screen()).ui.press(id)) throw new AssertionError("No button " + id);
+		});
+		c.waitTicks(3);
+	}
+
+	private void type(int box, String text) {
+		c.runOnClient(mc -> ((EditBox) mc.gui.screen().children().stream().filter(x -> x instanceof EditBox).toList().get(box)).setValue(text));
+	}
+
+	private void shot(String name) {
+		c.waitTicks(12);
+		c.takeScreenshot(name);
+	}
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		c = context;
+		String part = System.getProperty("oxygen.test");
+		if (part == null) return;
+		System.out.println("OXYGEN mods: " + FabricLoader.getInstance().getAllMods().stream().filter(m -> m.getContainingMod().isEmpty()).map(m -> m.getMetadata().getId() + " " + m.getMetadata().getVersion()).sorted().toList());
+		if (part.equals("make")) make();
+		else inside();
+	}
+
+	private void make() {
+		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+		shot("real-title");
+		c.runOnClient(mc -> mc.gui.setScreen(new PacksScreen(mc.gui.screen())));
+		c.waitTicks(3);
+		press("new");
+		type(0, "Test Island");
+		type(1, "AppleSkin");
+		c.waitTicks(100);
+		press("addr0");
+		type(1, "");
+		press("k1"); // Adventure
+		c.waitTicks(100);
+		press("addr0");
+		shot("real-picked");
+		press("go");
+		c.waitFor(mc -> mc.gui.screen() instanceof RestartScreen || (mc.gui.screen() instanceof ModPickerScreen p && p.trouble() != null), 20 * 240);
+		shot("real-ready");
+		c.runOnClient(mc -> { if (mc.gui.screen() instanceof ModPickerScreen p) throw new AssertionError(p.trouble()); });
+		press("go");
+		c.waitFor(mc -> Files.exists(Path.of(System.getProperty("oxygen.dryrun"))), 200);
+	}
+
+	private void inside() {
+		WorldPacks.Pack p = WorldPacks.current();
+		if (p == null) throw new AssertionError("Not in a modded world");
+		System.out.println("OXYGEN pack: " + p.name + " with " + p.mods.size() + " mods");
+		if (!FabricLoader.getInstance().isModLoaded("appleskin")) throw new AssertionError("The picked mod is missing");
+		c.waitFor(mc -> mc.gui.screen() instanceof CreateWorldScreen, 20 * 60);
+		shot("inside-create");
+		c.clickScreenButton("selectWorld.create");
+		c.waitFor(mc -> mc.level != null && mc.player != null && mc.gui.screen() == null, 20 * 180);
+		c.waitTicks(80);
+		shot("inside-world");
+		c.runOnClient(mc -> mc.disconnectWithSavingScreen());
+		c.waitFor(mc -> mc.level == null, 20 * 60);
+		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+		c.waitTicks(20);
+		shot("inside-title");
+		Path save = FabricLoader.getInstance().getGameDir().resolve("saves").resolve(p.name).resolve("level.dat");
+		if (!Files.exists(save)) throw new AssertionError("World not saved at " + save);
+	}
+}

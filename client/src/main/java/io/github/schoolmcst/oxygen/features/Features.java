@@ -27,6 +27,7 @@ public final class Features {
 
 	public static final List<Feature> ALL = new ArrayList<>();
 	public static final List<HudFeature> HUD = new ArrayList<>();
+	public static HudFeature POTIONS;
 	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS;
 
 	private static final long STARTED = System.currentTimeMillis();
@@ -66,15 +67,15 @@ public final class Features {
 			return l;
 		})).with(new Option.Flip("f.coords.facing", "Show the direction", true));
 		add(new Keys());
-		add(new HudFeature("cps", "CPS", "Clicks per second, left and right", 0f, 0.55f, mc -> List.of(Clicks.left() + " | " + Clicks.right() + " CPS")));
+		add(new HudFeature("cps", "CPS", "Clicks per second, left and right", 0f, 0.62f, mc -> List.of(Clicks.left() + " | " + Clicks.right() + " CPS")));
 		add(new Worn());
-		add(new Potions());
-		add(new HudFeature("food", "Food and saturation", "The hidden saturation number that heals you", 0.72f, 1f, mc -> {
+		POTIONS = add(new Potions());
+		add(new HudFeature("food", "Food and saturation", "The hidden saturation number that heals you", 0f, 1f, mc -> {
 			if (mc.player == null) return null;
 			return List.of(String.format(Locale.ROOT, "Food %d  Sat %.1f", mc.player.getFoodData().getFoodLevel(), mc.player.getFoodData().getSaturationLevel()));
 		}));
-		add(new HudFeature("combo", "Combo", "Hits in a row without being hit back", 0.5f, 0.62f, mc -> Combo.count() < 2 ? null : List.of(Combo.count() + " hits")));
-		add(new HudFeature("held", "Item count", "How many of the held item you carry", 0.62f, 0.9f, mc -> {
+		add(new HudFeature("combo", "Combo", "Hits in a row without being hit back", 0.5f, 0.6f, mc -> Combo.count() < 2 ? null : List.of(Combo.count() + " hits")));
+		add(new HudFeature("held", "Item count", "How many of the held item you carry", 0f, 0.93f, mc -> {
 			if (mc.player == null) return null;
 			ItemStack held = mc.player.getInventory().getSelectedItem();
 			if (held.isEmpty()) return null;
@@ -135,7 +136,7 @@ public final class Features {
 	// ---------------------------------------------------------------- the ones with their own drawing
 
 	private static final class Keys extends HudFeature {
-		Keys() { super("keys", "Keystrokes", "Shows the keys and buttons you press", 0f, 0.4f, mc -> null); }
+		Keys() { super("keys", "Keystrokes", "Shows the keys and buttons you press", 0f, 0.36f, mc -> null); }
 
 		@Override
 		public int[] measure(Ui ui, Minecraft mc, boolean sample) { return new int[]{58, 70}; }
@@ -165,7 +166,7 @@ public final class Features {
 
 	private static final class Worn extends HudFeature {
 		Worn() {
-			super("armor", "Armor status", "What you wear and hold, and how worn out it is", 1f, 0.6f, mc -> null);
+			super("armor", "Armor status", "What you wear and hold, and how worn out it is", 1f, 1f, mc -> null);
 			with(new Option.Flip("f.armor.percent", "Show percent", true));
 		}
 
@@ -203,7 +204,7 @@ public final class Features {
 	}
 
 	private static final class Potions extends HudFeature {
-		Potions() { super("potions", "Effect timers", "Your potion effects and how long they last", 0f, 0.8f, mc -> null); }
+		Potions() { super("potions", "Effect timers", "Your potion effects and how long they last", 1f, 0.52f, mc -> null); }
 
 		private static List<MobEffectInstance> effects(Minecraft mc) {
 			if (mc.player == null) return List.of();

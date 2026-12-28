@@ -6,6 +6,7 @@ import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.servers.LastPlayed;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.Skin;
+import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.ui.Ui;
 import io.github.schoolmcst.oxygen.worlds.PacksScreen;
 import io.github.schoolmcst.oxygen.worlds.WorldPacks;
@@ -54,9 +55,10 @@ public final class TitleMenu {
 		ui.begin(g);
 		float in = Math.clamp((System.nanoTime() - shown) / 6e8f, 0f, 1f);
 
-		boolean wide = w >= 430;
+		boolean wide = w >= 400;
 		int gap = 4, margin = wide ? Math.max(18, w / 18) : 12;
-		int tableW = wide ? Math.min(330, (int) (w * 0.6)) : w - margin * 2;
+		boolean side = wide && (last != null || WorldPacks.current() != null);
+		int tableW = side ? Math.min(330, (int) (w * 0.62)) : Math.min(420, w - margin * 2);
 		int tileW = (tableW - gap * 2) / 3, tileH = Math.clamp((h - 118) / 2, 44, 74);
 		int blockH = 50 + tileH * 2 + gap + 8;
 		int top = Math.max(10, (h - 22 - blockH) / 2), x0 = margin;
@@ -80,18 +82,23 @@ public final class TitleMenu {
 		// ---- back to where you were
 		WorldPacks.Pack pack = WorldPacks.current();
 		if (last != null || pack != null) {
-			int cw = wide ? w - x0 - tableW - margin - 12 : 0, cx = x0 + tableW + 12;
-			if (cw >= 96) card(cx, y0, Math.min(cw, 170), tileH * 2 + gap, pack);
+			int cw = side ? w - x0 - tableW - margin - 8 : 0, cx = x0 + tableW + 8;
+			if (cw >= 92) card(cx, y0, Math.min(cw, 170), tileH * 2 + gap, pack);
 		}
 
 		// ---- bottom row
-		int by = h - 19, bx = x0 - 6;
-		bx += ui.button("quit", "Quit", bx, by, 0, 15, Ui.Kind.GHOST, true, mc::stop) + 2;
-		bx += ui.button("lang", "Language", bx, by, 0, 15, Ui.Kind.GHOST, true, () -> go(new LanguageSelectScreen(screen, mc.options, mc.getLanguageManager()))) + 2;
-		if (mc.allowsRealms()) bx += ui.button("realms", "Realms", bx, by, 0, 15, Ui.Kind.GHOST, true, () -> go(new RealmsMainScreen(screen))) + 2;
-		String note = "OXYGEN " + Oxygen.version() + "  ·  Minecraft © Mojang. Not an official Minecraft product.";
-		int space = w - bx - margin - 6;
-		if (space > 120) ui.right(Skin.body(ui.trim(note, space)), w - margin, by + 4, 0xA8F3F8FB);
+		boolean day = Sky.brightBelow();
+		Ui.Kind plain = day ? Ui.Kind.DARK : Ui.Kind.GHOST;
+		int by = h - 19, bx = x0 - 8;
+		bx += ui.button("quit", "Quit", bx, by, 0, 15, plain, true, mc::stop);
+		bx += ui.button("lang", "Language", bx, by, 0, 15, plain, true, () -> go(new LanguageSelectScreen(screen, mc.options, mc.getLanguageManager())));
+		if (mc.allowsRealms()) bx += ui.button("realms", "Realms", bx, by, 0, 15, plain, true, () -> go(new RealmsMainScreen(screen)));
+		int space = w - bx - margin - 6, soft = day ? 0xB40A1620 : 0xB4F3F8FB;
+		for (String note : new String[]{"OXYGEN " + Oxygen.version() + "  ·  Minecraft © Mojang. Not an official Minecraft product", "Not an official Minecraft product  ·  " + Oxygen.version(), "Not an official Minecraft product"}) {
+			if (ui.width(Skin.body(note)) > space) continue;
+			ui.right(Skin.body(note), w - margin, by + 4, soft);
+			break;
+		}
 		ui.end(w, h);
 	}
 

@@ -68,6 +68,8 @@ public final class Oxygen implements ClientModInitializer {
 
 		HudElementRegistry.addLast(id("hud"), HudLayer::draw);
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, Crosshair::replace);
+		// The game's own effect pictures would only repeat what the timers show.
+		HudElementRegistry.replaceElement(VanillaHudElements.MOB_EFFECTS, original -> g -> { if (!Features.POTIONS.on()) original.extractRenderState(g); });
 
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> guard("Features", () -> Features.tick(mc)));
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {

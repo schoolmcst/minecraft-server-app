@@ -63,9 +63,9 @@ public final class ClientMenu extends OxScreen {
 		ph = Math.min(height - 16, 276);
 		px = (width - pw) / 2;
 		py = (height - ph) / 2;
-		cx = px + 88;
+		cx = px + 96;
 		cy = py + 10;
-		cw = pw - 98;
+		cw = pw - 106;
 		ch = ph - 20;
 	}
 
@@ -92,7 +92,7 @@ public final class ClientMenu extends OxScreen {
 		ui.panel(px, py, pw, ph, Skin.GLASS, Skin.LINE);
 
 		// ---- left side
-		ui.fill(px + 1, py + 1, 77, ph - 2, 0x40050D14);
+		ui.fill(px + 1, py + 1, 86, ph - 2, 0x40050D14);
 		ui.plate(px + 10, py + 10, 22, 22, Skin.accent());
 		ui.center(Skin.heavy("O₂"), px + 21, py + 17, Skin.INK);
 		ui.heavy("OXYGEN", px + 37, py + 13, Skin.TEXT);
@@ -100,11 +100,11 @@ public final class ClientMenu extends OxScreen {
 		int y = py + 42;
 		for (Page p : Page.values()) y = nav(p.name(), p.symbol, p.label, p.color, page == p, y, () -> show(p));
 		y += 5;
-		ui.fill(px + 10, y, 58, 1, Skin.LINE);
+		ui.fill(px + 10, y, 68, 1, Skin.LINE);
 		y += 6;
 		y = nav("servers", "Mp", "Servers", Skin.SKY, false, y, () -> minecraft.gui.setScreen(new ServersScreen(this)));
 		nav("worlds", "Mw", "Modded", Skin.MINT, false, y, () -> minecraft.gui.setScreen(new PacksScreen(this)));
-		ui.button("close", "Close", px + 8, py + ph - 25, 62, 17, Ui.Kind.GLASS, true, this::onClose);
+		ui.button("close", "Close", px + 8, py + ph - 25, 72, 17, Ui.Kind.GLASS, true, this::onClose);
 
 		switch (page) {
 			case FEATURES -> {
@@ -118,13 +118,13 @@ public final class ClientMenu extends OxScreen {
 	}
 
 	private int nav(String id, String symbol, String label, int color, boolean on, int y, Runnable act) {
-		int x = px + 6, w = 66, h = 19;
+		int x = px + 6, w = 76, h = 19;
 		float t = ui.anim("n:" + id, ui.hover(x, y, w, h) || ui.focused("nav" + id), 18);
 		if (on) ui.plate(x, y, w, h, 0x34D4E9F4);
 		else if (t > 0.01f) ui.plate(x, y, w, h, Skin.alpha(0x22D4E9F4, t));
 		if (on) ui.fill(x, y + 3, 2, h - 6, color);
 		ui.heavy(symbol, x + 7, y + 6, on || t > 0.5f ? color : Skin.alpha(color, 0.75f));
-		ui.text(label, x + 24, y + 6, on ? Skin.TEXT : Skin.mix(Skin.MUTED, Skin.TEXT, t));
+		ui.text(label, x + 27, y + 6, on ? Skin.TEXT : Skin.mix(Skin.MUTED, Skin.TEXT, t));
 		if (ui.focused("nav" + id)) ui.edge(x - 1, y - 1, w + 2, h + 2, Skin.TEXT);
 		ui.zone("nav" + id, x, y, w, h, act);
 		return y + h + 2;
@@ -371,6 +371,7 @@ public final class ClientMenu extends OxScreen {
 		y = option(ui, new Option.Color("look.accent", "Accent color", 0), y);
 		y = option(ui, new Option.Flip("look.title", "OXYGEN main menu", true), y);
 		y = option(ui, new Option.Flip("look.clockSky", "Menu sky follows my clock", true), y);
+		y = option(ui, new Option.Flip("look.skyAll", "Same sky behind the game's own menus", true), y);
 		y = option(ui, new Option.Slide("hud.back", "Dark plate behind on-screen info", 0, 100, 5, 55, v -> Math.round(v) + "%"), y);
 		y = option(ui, new Option.Act("Shaders", "Open", () -> ShaderScreen.open(this)), y);
 		ui.wrap("The new buttons in the game's own menus are a resource pack. Turn them off in Options, Resource Packs.", cx + 2, y + 6, cw - 6, Skin.MUTED, 3);

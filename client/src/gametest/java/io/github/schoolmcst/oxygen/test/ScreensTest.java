@@ -39,6 +39,7 @@ public class ScreensTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (System.getProperty("oxygen.test") != null) return; // the modded world test has this run
 		c = context;
 		c.getInput().resizeWindow(1280, 720);
 		c.runOnClient(mc -> mc.options.guiScale().set(3));
@@ -78,9 +79,16 @@ public class ScreensTest implements FabricClientGameTest {
 			c.getInput().holdKey(InputConstants.KEY_W);
 			shot("game-everything");
 			c.getInput().releaseKey(InputConstants.KEY_W);
+			float wide = c.computeOnClient(mc -> mc.gameRenderer.mainCamera().getFov());
 			c.getInput().holdKey(InputConstants.KEY_C);
 			shot("game-zoom");
+			float close = c.computeOnClient(mc -> mc.gameRenderer.mainCamera().getFov());
+			c.getInput().scroll(3);
+			c.waitTicks(4);
+			float closer = c.computeOnClient(mc -> mc.gameRenderer.mainCamera().getFov());
 			c.getInput().releaseKey(InputConstants.KEY_C);
+			System.out.println("OXYGEN zoom: " + wide + " -> " + close + " -> " + closer);
+			if (!(close < wide / 3 && closer < close * 0.8f)) throw new AssertionError("Zoom does not zoom");
 			c.runOnClient(mc -> mc.gui.setScreen(new HudEditor(null)));
 			shot("hud-editor");
 			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
@@ -88,6 +96,36 @@ public class ScreensTest implements FabricClientGameTest {
 			shot("menu-in-game");
 			c.runOnClient(mc -> mc.gui.setScreen(null));
 			c.runOnClient(mc -> { for (Feature f : Features.ALL) f.set(false); });
+			world.getServer().runCommand("time set midnight");
+			world.getServer().runCommand("setblock 0 -60 12 minecraft:gold_block");
+			shot("night-plain");
+			c.runOnClient(mc -> Features.BRIGHT.set(true));
+			shot("night-bright");
+			c.runOnClient(mc -> Features.BRIGHT.set(false));
+			world.getServer().runCommand("time set noon");
+			world.getServer().runCommand("effect clear @p");
+			world.getServer().runCommand("gamemode survival @p");
+			world.getServer().runCommand("setblock ~ ~ ~ minecraft:fire");
+			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~ minecraft:lava");
+			c.waitTicks(6);
+			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~ minecraft:air");
+			c.waitTicks(3);
+			c.takeScreenshot("fire-plain");
+			c.runOnClient(mc -> Features.LOW_FIRE.set(true));
+			c.waitTicks(3);
+			c.takeScreenshot("fire-low");
+			c.runOnClient(mc -> Features.LOW_FIRE.set(false));
+			c.runOnClient(mc -> Features.WAYPOINTS.set(true));
+			world.getServer().runCommand("kill @p");
+			c.waitTicks(30);
+			c.takeScreenshot("died");
+			c.runOnClient(mc -> mc.player.respawn());
+			c.waitTicks(30);
+			c.runOnClient(mc -> mc.gui.setScreen(null));
+			world.getServer().runCommand("execute as @p at @s run tp @s 0 -60 -30 0 0");
+			c.waitTicks(20);
+			shot("waypoint");
+			c.runOnClient(mc -> Features.WAYPOINTS.set(false));
 
 			c.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 			for (String[] wear : new String[][]{{"aurora", "orbit"}, {"tide", "halo"}, {"", "glasswings"}, {"", "emberwings"}}) {
@@ -109,6 +147,14 @@ public class ScreensTest implements FabricClientGameTest {
 			c.runOnClient(mc -> mc.gui.setScreen(null));
 		}
 		c.waitForScreen(TitleScreen.class);
-		shot("title-after");
+		c.waitTicks(20);
+		for (int[] s : new int[][]{{1920, 1080, 4}, {1920, 1080, 3}, {1280, 720, 3}, {1280, 720, 2}, {854, 480, 2}}) {
+			c.getInput().resizeWindow(s[0], s[1]);
+			c.runOnClient(mc -> mc.options.guiScale().set(s[2]));
+			c.runOnClient(mc -> mc.resizeGui());
+			shot("title-" + s[0] + "x" + s[1] + "-" + s[2]);
+			open("menu-" + s[0] + "x" + s[1] + "-" + s[2], t -> new ClientMenu(t, ClientMenu.Page.COSMETICS));
+			c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+		}
 	}
 }

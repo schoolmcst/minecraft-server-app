@@ -59,6 +59,12 @@ public final class Sky {
 		return t.getHour() + t.getMinute() / 60f;
 	}
 
+	/** True while the lower part of the sky is bright, so lettering on it has to be dark. */
+	public static boolean brightBelow() {
+		float h = hour();
+		return h > 6.4f && h < 18f;
+	}
+
 	public static void draw(GuiGraphicsExtractor g, int w, int h) {
 		float hour = hour();
 		int i = 0;

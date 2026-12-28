@@ -244,6 +244,9 @@ public final class ModPickerScreen extends OxScreen {
 		ui.fill(x + 12, y + 44, (int) ((w - 24) * (all == 0 ? 0 : Math.min(1.0, got / (double) all))), 4, Skin.accent());
 	}
 
+	/** What went wrong, or null. */
+	public String trouble() { return problem; }
+
 	@Override
 	public boolean shouldCloseOnEsc() { return job == null; }
 }

@@ -21,7 +21,7 @@ import java.util.function.DoubleConsumer;
  * registers itself while being drawn, and clicks and keys are then sent to it.
  */
 public final class Ui {
-	public enum Kind { PRIMARY, GLASS, GHOST, DANGER }
+	public enum Kind { PRIMARY, GLASS, GHOST, DANGER, DARK }
 
 	private record Zone(String id, int x, int y, int w, int h, Runnable click, Runnable altClick, DoubleConsumer drag) {
 		boolean has(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
@@ -202,6 +202,10 @@ public final class Ui {
 			fill = Skin.alpha(0xFFFFFFFF, t * 0.10f);
 			line = 0;
 			ink = Skin.mix(Skin.MUTED, Skin.TEXT, t);
+		} else if (kind == Kind.DARK) { // straight on a bright sky
+			fill = Skin.alpha(Skin.INK, t * 0.16f);
+			line = 0;
+			ink = Skin.alpha(Skin.INK, 0.78f + 0.22f * t);
 		} else if (kind == Kind.DANGER) {
 			ink = Skin.mix(0xFFFFB4AD, 0xFFFFFFFF, t);
 			fill = Skin.mix(Skin.GLASS, 0xF0722018, t);
@@ -236,7 +240,6 @@ public final class Ui {
 		plate(x, y, 22, 11, Skin.mix(0x3CD4E9F4, Skin.accent(), t));
 		int kx = x + 1 + Math.round(11 * t);
 		plate(kx, y + 1, 9, 9, Skin.mix(0xFFB9CBD6, 0xFFFFFFFF, t));
-		if (t < 0.5f) plate(kx + 3, y + 4, 3, 3, 0xFF1D3242);
 	}
 
 	public void slider(String id, int x, int y, int w, double value, DoubleConsumer change) {
@@ -348,6 +351,17 @@ public final class Ui {
 		for (Zone z : zones) {
 			if (z.id.equals(focus) && z.click != null) {
 				sound();
+				z.click.run();
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Presses something by its name, as if it were clicked. Used by the picture tests. */
+	public boolean press(String id) {
+		for (Zone z : zones) {
+			if (z.id.equals(id) && z.click != null) {
 				z.click.run();
 				return true;
 			}

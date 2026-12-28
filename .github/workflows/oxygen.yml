@@ -32,6 +32,29 @@ jobs:
         run: |
           sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null
           JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
+      - name: Get Sodium and Iris for this Minecraft
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.parse, urllib.request
+          mc = dict(l.strip().split('=', 1) for l in open('gradle.properties') if '=' in l)['minecraft_version']
+          os.makedirs('build/real/mods', exist_ok=True)
+          def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'schoolmcst/oxygen-client build'})).read()
+          for p in ('sodium', 'iris'):
+              v = json.loads(get(f'https://api.modrinth.com/v2/project/{p}/version?loaders=' + urllib.parse.quote('["fabric"]') + '&game_versions=' + urllib.parse.quote(json.dumps([mc]))))
+              print(p, [(x['version_number'], x['version_type']) for x in v][:4])
+              if v:
+                  f = next((x for x in v[0]['files'] if x['primary']), v[0]['files'][0])
+                  open('build/real/mods/' + f['filename'], 'wb').write(get(f['url']))
+          PY
+      - name: Make a modded world like a player would
+        run: ./gradlew --no-daemon realGame
+      - name: Restart into it with OXYGEN's own command
+        run: |
+          cd build/real
+          sed -i 's/-Doxygen.test=make/-Doxygen.test=inside/; /-Doxygen.dryrun=/d' oxygen-worlds/.start.txt
+          mapfile -t CMD < command.txt
+          printf '%s\n' "${CMD[@]}" | sed 's/^/  /'
+          xvfb-run -a -s "-screen 0 1280x720x24" "${CMD[@]}"
       - name: Share the pictures
         if: always()
         env: { TOKEN: '${{ github.token }}' }
@@ -40,6 +63,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/p" && cd "$RUNNER_TEMP/p" && git init -q -b oxygen-pictures
           cp "$RUN"/screenshots/*.png . 2>/dev/null || true
           cp "$RUN"/logs/latest.log . 2>/dev/null || true
+          R="$GITHUB_WORKSPACE/client/build/real"
+          cp "$R"/screenshots/*.png . 2>/dev/null || true
+          cp "$R"/logs/latest.log real.log 2>/dev/null || true
+          cp "$R"/crash-reports/* . 2>/dev/null || true
+          for d in "$R"/oxygen-worlds/*/; do cp "$d"screenshots/*.png . 2>/dev/null || true; cp "$d"logs/latest.log inside.log 2>/dev/null || true; cp "$d"pack.json . 2>/dev/null || true; cp "$d"crash-reports/* . 2>/dev/null || true; done
           cp "$RUN"/crash-reports/* . 2>/dev/null || true
           git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Test pictures" --allow-empty
           git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-pictures

@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 /** Base of every OXYGEN screen. */
 public abstract class OxScreen extends Screen {
 	protected final Screen back;
-	protected final Ui ui = new Ui();
+	public final Ui ui = new Ui();
 
 	protected OxScreen(String title, Screen back) {
 		super(Component.literal(title));
