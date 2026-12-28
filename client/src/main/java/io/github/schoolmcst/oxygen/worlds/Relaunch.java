@@ -1,0 +1,96 @@
+package io.github.schoolmcst.oxygen.worlds;
+
+import io.github.schoolmcst.oxygen.Config;
+import io.github.schoolmcst.oxygen.Oxygen;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/** Starts the same game again with another folder and set of mods, the way the Minecraft Launcher started this one. */
+final class Relaunch {
+	private Relaunch() { }
+
+	private static final String KNOT = "net.fabricmc.loader.impl.launch.knot.KnotClient";
+	private static final Set<String> OURS = Set.of("--gameDir", "--resourcePackDir", "--quickPlayPath", "--quickPlaySingleplayer", "--quickPlayMultiplayer", "--quickPlayRealms");
+
+	/** The full command. {@code pack} is null for the normal game. */
+	static List<String> command(WorldPacks.Pack pack) throws IOException {
+		Path home = Config.home();
+		boolean win = System.getProperty("os.name", "").toLowerCase().contains("win");
+		String java = ProcessHandle.current().info().command().filter(c -> Files.exists(Path.of(c)))
+				.orElse(Path.of(System.getProperty("java.home"), "bin", win ? "javaw.exe" : "java").toString());
+
+		List<String> jvm = new ArrayList<>();
+		for (String a : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
+			if (a.startsWith("-Doxygen.home=") || a.startsWith("-Doxygen.pack=") || a.startsWith("-Dfabric.addMods=")) continue;
+			jvm.add(a);
+		}
+		if (pack != null) {
+			jvm.add("-Doxygen.home=" + home);
+			jvm.add("-Doxygen.pack=" + pack.id);
+			jvm.add("-Dfabric.addMods=" + home.resolve("mods"));
+		}
+		jvm.add("-cp");
+		jvm.add(System.getProperty("java.class.path"));
+
+		// Windows limits how long a command may be, so these go into a file. The sign-in stays out of it.
+		Path file = home.resolve("oxygen-worlds").resolve(".start.txt");
+		Files.createDirectories(file.getParent());
+		StringBuilder b = new StringBuilder();
+		for (String a : jvm) b.append('"').append(a.replace("\\", "\\\\").replace("\"", "\\\"")).append("\"\n");
+		Files.writeString(file, b);
+
+		List<String> cmd = new ArrayList<>(List.of(java, "@" + file, main()));
+		String[] args = FabricLoader.getInstance().getLaunchArguments(false);
+		for (int i = 0; i < args.length; i++) {
+			if (OURS.contains(args[i])) {
+				i++;
+				continue;
+			}
+			cmd.add(args[i]);
+		}
+		cmd.add("--gameDir");
+		cmd.add((pack == null ? home : pack.folder()).toString());
+		if (pack != null) {
+			cmd.add("--resourcePackDir");
+			cmd.add(home.resolve("resourcepacks").toString());
+		}
+		return cmd;
+	}
+
+	private static String main() {
+		String c = System.getProperty("sun.java.command", "");
+		int sp = c.indexOf(' ');
+		String first = sp < 0 ? c : c.substring(0, sp);
+		return first.startsWith("net.fabricmc.") ? first : KNOT;
+	}
+
+	static Process start(WorldPacks.Pack pack) throws IOException {
+		if (pack != null) copySettings(pack);
+		Config.save();
+		List<String> cmd = command(pack);
+		String dry = System.getProperty("oxygen.dryrun");
+		if (dry != null) {
+			Files.write(Path.of(dry), cmd);
+			return null;
+		}
+		Oxygen.LOG.info("Restarting into {}", pack == null ? "the normal game" : pack.name);
+		return new ProcessBuilder(cmd).directory(Path.of(System.getProperty("user.dir")).toFile())
+				.redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+	}
+
+	/** A new modded world starts with your own controls, video settings and servers. */
+	private static void copySettings(WorldPacks.Pack pack) throws IOException {
+		Files.createDirectories(pack.folder());
+		for (String n : List.of("options.txt", "servers.dat")) {
+			Path from = Config.home().resolve(n), to = pack.folder().resolve(n);
+			if (Files.exists(from) && !Files.exists(to)) Files.copy(from, to);
+		}
+	}
+}

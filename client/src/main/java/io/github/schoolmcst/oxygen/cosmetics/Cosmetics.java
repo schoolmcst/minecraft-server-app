@@ -1,0 +1,92 @@
+package io.github.schoolmcst.oxygen.cosmetics;
+
+import io.github.schoolmcst.oxygen.Config;
+import io.github.schoolmcst.oxygen.Oxygen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+/** Everything you can wear. All free, all drawn for OXYGEN. Only you see it for now. */
+public final class Cosmetics {
+	private Cosmetics() { }
+
+	public record Cape(String id, String name) {
+		public Identifier texture() { return Oxygen.id("textures/cape/" + id + ".png"); }
+	}
+
+	public record Trail(String id, String name, int color, Supplier<ParticleOptions> what, int every, double rise) { }
+
+	public record Extra(String id, String name, int color) { }
+
+	/** Cape pictures are this many times finer than the game's own 64 by 32. */
+	public static final int CAPE_W = 512, CAPE_H = 256;
+
+	public static final List<Cape> CAPES = List.of(
+			new Cape("o2", "O₂"), new Cape("bubbles", "Bubbles"), new Cape("aurora", "Aurora"), new Cape("tide", "Tide"),
+			new Cape("ember", "Ember"), new Cape("canopy", "Canopy"), new Cape("sunrise", "Sunrise"), new Cape("frost", "Frost"),
+			new Cape("night", "Night sky"), new Cape("table", "Periodic"), new Cape("lab", "Lab notes"), new Cape("petal", "Petals"));
+
+	public static final List<Trail> TRAILS = List.of(
+			new Trail("o2", "O₂ dust", 0xFFFF6257, () -> new DustParticleOptions(0xFF6257, 1.1f), 1, 0.15),
+			new Trail("mint", "Mint dust", 0xFF7FE0B0, () -> new DustParticleOptions(0x7FE0B0, 1.1f), 1, 0.15),
+			new Trail("stars", "Stardust", 0xFFF6F1E4, () -> ParticleTypes.END_ROD, 3, 0.1),
+			new Trail("embers", "Embers", 0xFFFFA24D, () -> ParticleTypes.SMALL_FLAME, 2, 0.1),
+			new Trail("snow", "Snow", 0xFFE8F6FF, () -> ParticleTypes.SNOWFLAKE, 1, 0.3),
+			new Trail("hearts", "Hearts", 0xFFFF7C93, () -> ParticleTypes.HEART, 6, 0.4),
+			new Trail("notes", "Notes", 0xFF9DE36B, () -> ParticleTypes.NOTE, 5, 0.4),
+			new Trail("blossom", "Blossom", 0xFFFFB7D5, () -> ParticleTypes.CHERRY_LEAVES, 2, 0.9),
+			new Trail("sparks", "Sparks", 0xFFFFE27A, () -> ParticleTypes.ELECTRIC_SPARK, 1, 0.2),
+			new Trail("souls", "Blue fire", 0xFF61E3E8, () -> ParticleTypes.SOUL_FIRE_FLAME, 2, 0.1));
+
+	public static final List<Extra> EXTRAS = List.of(
+			new Extra("orbit", "Orbiting atoms", 0xFFFF6257), new Extra("halo", "Halo", 0xFFFFD166),
+			new Extra("glasswings", "Glass wings", 0xFF9FE3F2), new Extra("emberwings", "Ember wings", 0xFFFF9A4D));
+
+	public static String worn(String slot) { return Config.str("wear." + slot, ""); }
+
+	public static void wear(String slot, String id) { Config.set("wear." + slot, id.equals(worn(slot)) ? "" : id); }
+
+	public static Cape cape() {
+		String id = worn("cape");
+		for (Cape c : CAPES) if (c.id.equals(id)) return c;
+		return null;
+	}
+
+	private static Vec3 before;
+	private static int ticks;
+
+	public static void tickTrail(Minecraft mc) {
+		LocalPlayer p = mc.player;
+		ClientLevel level = mc.level;
+		if (p == null || level == null || mc.isPaused()) {
+			before = null;
+			return;
+		}
+		Vec3 now = p.position();
+		Vec3 was = before;
+		before = now;
+		if (was == null || p.isInvisible() || p.isSpectator() || p.isShiftKeyDown()) return;
+		double moved = Math.hypot(now.x - was.x, now.z - was.z);
+		if (moved < 0.05 || moved > 8) return;
+		String id = worn("trail");
+		for (Trail t : TRAILS) {
+			if (!t.id.equals(id) || ++ticks % t.every != 0) continue;
+			RandomSource r = p.getRandom();
+			ParticleOptions what = t.what.get();
+			for (int i = 0; i < (t.every == 1 ? 2 : 1); i++) {
+				double k = r.nextDouble();
+				level.addParticle(what, was.x + (now.x - was.x) * k + (r.nextDouble() - 0.5) * 0.45, now.y + 0.05 + r.nextDouble() * t.rise,
+						was.z + (now.z - was.z) * k + (r.nextDouble() - 0.5) * 0.45, 0, 0.01, 0);
+			}
+		}
+	}
+}

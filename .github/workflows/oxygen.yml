@@ -8,10 +8,10 @@ concurrency:
   group: oxygen
   cancel-in-progress: true
 jobs:
-  names:
-    name: Game names
+  client:
+    name: Client
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults: { run: { working-directory: client } }
     steps:
       - uses: actions/checkout@v6
@@ -24,9 +24,20 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('client/gradle.properties', 'client/build.gradle') }}
           restore-keys: gradle-
-      - name: Compile
-        run: ./gradlew --no-daemon -q classes gametestClasses
-      - name: Read names
+      - name: Build
+        run: ./gradlew --no-daemon build
+      - uses: actions/upload-artifact@v7
+        with: { name: jar, path: client/build/libs/ }
+      - name: Try it in the real game
         run: |
-          CP=$(./gradlew --no-daemon -q printClasspath | sed -n 's/^CP=//p')
-          ../tools/signatures.sh "$CP" ../tools/classes.txt
+          sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null
+          JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          if-no-files-found: ignore
+          path: |
+            client/build/run/clientGameTest/screenshots/
+            client/build/run/clientGameTest/logs/latest.log
+            client/build/run/clientGameTest/crash-reports/

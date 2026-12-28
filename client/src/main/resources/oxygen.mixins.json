@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "io.github.schoolmcst.oxygen.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AvatarRendererMixin",
+		"CameraMixin",
+		"LightmapMixin",
+		"MouseHandlerMixin",
+		"ScreenEffectMixin",
+		"TitleScreenMixin",
+		"WeatherMixin"
+	],
+	"injectors": { "defaultRequire": 1 }
+}

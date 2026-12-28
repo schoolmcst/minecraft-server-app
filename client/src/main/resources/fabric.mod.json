@@ -11,6 +11,8 @@
 	"entrypoints": {
 		"client": ["io.github.schoolmcst.oxygen.Oxygen"]
 	},
+	"mixins": ["oxygen.mixins.json"],
+	"icon": "assets/oxygen/icon.png",
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~${minecraft}",
