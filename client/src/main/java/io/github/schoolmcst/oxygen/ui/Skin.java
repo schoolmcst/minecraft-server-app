@@ -32,17 +32,31 @@ public final class Skin {
 	public static final int[] ACCENTS = {CORAL, SUN, MINT, SKY, LILAC, 0xFFFF9BD0, SAND, 0xFFE6EEF2};
 	public static final String[] ACCENT_NAMES = {"Coral", "Sun", "Mint", "Sky", "Lilac", "Pink", "Sand", "White"};
 
-	private static final FontDescription BODY = font("body"), SMALL = font("small"), HEAVY = font("heavy"), TITLE = font("title"), SYMBOL = font("symbol");
+	private static final FontDescription[] BODY = font("body"), SMALL = font("small"), HEAVY = font("heavy"), TITLE = font("title"), SYMBOL = font("symbol");
 	private static Font typing;
+	private static float zoom = 1;
 
-	private static FontDescription font(String name) { return new FontDescription.Resource(Oxygen.id(name)); }
+	/** Every kind of lettering exists once per GUI scale: letters are only smooth when they were drawn for exactly that size. */
+	private static FontDescription[] font(String name) {
+		FontDescription[] f = new FontDescription[8];
+		for (int i = 0; i < f.length; i++) f[i] = new FontDescription.Resource(Oxygen.id(name + (i + 1)));
+		return f;
+	}
+
+	private static FontDescription sharp(FontDescription[] f) { return f[Math.clamp(Math.round(Minecraft.getInstance().getWindow().getGuiScale() * zoom), 1, f.length) - 1]; }
+
+	/** Lettering from here on is drawn this much larger, so take a finer one. Set it back to 1 afterwards. */
+	public static void zoom(float z) { zoom = z; }
 
 	public static int accent() {
 		int i = Config.integer("look.accent", 0);
 		return ACCENTS[Math.floorMod(i, ACCENTS.length)];
 	}
 
-	private static Component in(String s, FontDescription f) { return Component.literal(s).withStyle(st -> st.withFont(f)); }
+	private static Component in(String s, FontDescription[] f) {
+		FontDescription d = sharp(f);
+		return Component.literal(s).withStyle(st -> st.withFont(d));
+	}
 
 	public static Component body(String s) { return in(s, BODY); }
 
@@ -61,7 +75,7 @@ public final class Skin {
 			Font.Provider real = ((FontAccessor) Minecraft.getInstance().font).oxygen$provider();
 			typing = new Font(new Font.Provider() {
 				@Override
-				public GlyphSource glyphs(FontDescription d) { return real.glyphs(d.equals(FontDescription.DEFAULT) ? BODY : d); }
+				public GlyphSource glyphs(FontDescription d) { return real.glyphs(d.equals(FontDescription.DEFAULT) ? sharp(BODY) : d); }
 
 				@Override
 				public EffectGlyph effect() { return real.effect(); }

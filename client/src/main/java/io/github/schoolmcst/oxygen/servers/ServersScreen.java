@@ -87,7 +87,7 @@ public final class ServersScreen extends OxScreen {
 	protected void init() {
 		if (saved == null) load();
 		String n = name == null ? "" : name.getValue(), a = address == null ? "" : address.getValue();
-		int w = 236, x = (width - w) / 2 + 25, y = height / 2 - 28;
+		int w = 236, x = (width - w) / 2 + 25, y = height / 2 - 29;
 		name = box(x, y, w - 50, "Name", 60);
 		address = box(x, y + 25, w - 50, "Address, like play.example.net", 128);
 		name.setValue(n);

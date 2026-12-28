@@ -61,12 +61,12 @@ public final class Features {
 	public static void init() {
 		// ------------------------------------------------ on screen
 		add(new HudFeature("fps", "FPS", "Frames per second", 0f, 0f, mc -> List.of(mc.getFps() + " FPS")));
-		add(new HudFeature("ping", "Ping", "Delay to the server", 0f, 0.07f, mc -> {
+		add(new HudFeature("ping", "Ping", "Delay to the server", 0f, 0.085f, mc -> {
 			if (mc.getConnection() == null || mc.player == null) return null;
 			PlayerInfo i = mc.getConnection().getPlayerInfo(mc.player.getUUID());
 			return List.of((i == null ? 0 : i.getLatency()) + " ms");
 		}));
-		add(new HudFeature("coords", "Coordinates", "Where you are", 0f, 0.14f, mc -> {
+		add(new HudFeature("coords", "Coordinates", "Where you are", 0f, 0.178f, mc -> {
 			if (mc.player == null) return null;
 			List<String> l = new ArrayList<>();
 			l.add(String.format("%d  %d  %d", mc.player.blockPosition().getX(), mc.player.blockPosition().getY(), mc.player.blockPosition().getZ()));
@@ -74,7 +74,7 @@ public final class Features {
 			return l;
 		})).with(new Option.Flip("f.coords.facing", "Show the direction", true));
 		add(new Keys());
-		add(new HudFeature("cps", "CPS", "Clicks per second", 0f, 0.62f, mc -> List.of(Clicks.left() + " | " + Clicks.right() + " CPS")));
+		add(new HudFeature("cps", "CPS", "Clicks per second", 0f, 0.655f, mc -> List.of(Clicks.left() + " | " + Clicks.right() + " CPS")));
 		add(new Worn());
 		POTIONS = add(new Potions());
 		add(new HudFeature("food", "Saturation", "Hidden food value", 0f, 1f, mc -> {
@@ -82,7 +82,7 @@ public final class Features {
 			return List.of(String.format(Locale.ROOT, "Food %d  Sat %.1f", mc.player.getFoodData().getFoodLevel(), mc.player.getFoodData().getSaturationLevel()));
 		}));
 		add(new HudFeature("combo", "Combo", "Hits in a row", 0.5f, 0.6f, mc -> Combo.count() < 2 ? null : List.of(Combo.count() + " hits")));
-		add(new HudFeature("held", "Item count", "How many you have", 0f, 0.93f, mc -> {
+		add(new HudFeature("held", "Item count", "How many you have", 0f, 0.915f, mc -> {
 			if (mc.player == null) return null;
 			ItemStack held = mc.player.getInventory().getSelectedItem();
 			if (held.isEmpty()) return null;
@@ -91,10 +91,10 @@ public final class Features {
 			return List.of(n + " × " + held.getHoverName().getString());
 		}));
 		add(new HudFeature("clock", "Clock", "The real time", 1f, 0f, mc -> List.of(clock()))).with(new Option.Flip("f.clock.day24", "24-hour clock", false));
-		add(new HudFeature("day", "Day counter", "Days in this world", 1f, 0.07f, mc -> mc.level == null ? null : List.of("Day " + (mc.level.getOverworldClockTime() / 24000 + 1))));
-		add(new HudFeature("played", "Play timer", "Since you started", 1f, 0.14f, mc -> List.of(span((System.currentTimeMillis() - STARTED) / 1000))));
-		add(new HudFeature("server", "Server name", "Where you play", 1f, 0.21f, mc -> List.of(server(mc.getCurrentServer()))));
-		add(new HudFeature("memory", "Memory", "What the game uses", 1f, 0.28f, mc -> {
+		add(new HudFeature("day", "Day counter", "Days in this world", 1f, 0.085f, mc -> mc.level == null ? null : List.of("Day " + (mc.level.getOverworldClockTime() / 24000 + 1))));
+		add(new HudFeature("played", "Play timer", "Since you started", 1f, 0.17f, mc -> List.of(span((System.currentTimeMillis() - STARTED) / 1000))));
+		add(new HudFeature("server", "Server name", "Where you play", 1f, 0.255f, mc -> List.of(server(mc.getCurrentServer()))));
+		add(new HudFeature("memory", "Memory", "What the game uses", 1f, 0.34f, mc -> {
 			Runtime r = Runtime.getRuntime();
 			long used = (r.totalMemory() - r.freeMemory()) >> 20, max = r.maxMemory() >> 20;
 			return List.of(used + " / " + max + " MB");
@@ -143,7 +143,7 @@ public final class Features {
 	// ---------------------------------------------------------------- the ones with their own drawing
 
 	private static final class Keys extends HudFeature {
-		Keys() { super("keys", "Keystrokes", "Keys you press", 0f, 0.36f, mc -> null); }
+		Keys() { super("keys", "Keystrokes", "Keys you press", 0f, 0.40f, mc -> null); }
 
 		@Override
 		public int[] measure(Ui ui, Minecraft mc, boolean sample) { return new int[]{58, 70}; }
@@ -211,7 +211,7 @@ public final class Features {
 	}
 
 	private static final class Potions extends HudFeature {
-		Potions() { super("potions", "Effect timers", "Time left on potions", 1f, 0.52f, mc -> null); }
+		Potions() { super("potions", "Effect timers", "Time left on potions", 1f, 0.60f, mc -> null); }
 
 		private static List<MobEffectInstance> effects(Minecraft mc) {
 			if (mc.player == null) return List.of();

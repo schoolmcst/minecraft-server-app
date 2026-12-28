@@ -31,12 +31,12 @@ public final class Cosmetics {
 	public static final int CAPE_W = 512, CAPE_H = 256;
 
 	public static final List<Cape> CAPES = List.of(
-			new Cape("o2", "O₂"), new Cape("bubbles", "Bubbles"), new Cape("aurora", "Aurora"), new Cape("tide", "Tide"),
+			new Cape("o2", "Oxygen"), new Cape("bubbles", "Bubbles"), new Cape("aurora", "Aurora"), new Cape("tide", "Tide"),
 			new Cape("ember", "Ember"), new Cape("canopy", "Canopy"), new Cape("sunrise", "Sunrise"), new Cape("frost", "Frost"),
 			new Cape("night", "Night sky"), new Cape("table", "Periodic"), new Cape("lab", "Lab notes"), new Cape("petal", "Petals"));
 
 	public static final List<Trail> TRAILS = List.of(
-			new Trail("o2", "O₂ dust", 0xFFFF6257, () -> new DustParticleOptions(0xFF6257, 1.1f), 1, 0.15),
+			new Trail("o2", "Oxygen dust", 0xFFFF6257, () -> new DustParticleOptions(0xFF6257, 1.1f), 1, 0.15),
 			new Trail("mint", "Mint dust", 0xFF7FE0B0, () -> new DustParticleOptions(0x7FE0B0, 1.1f), 1, 0.15),
 			new Trail("stars", "Stardust", 0xFFF6F1E4, () -> ParticleTypes.END_ROD, 3, 0.1),
 			new Trail("embers", "Embers", 0xFFFFA24D, () -> ParticleTypes.SMALL_FLAME, 2, 0.1),

@@ -395,19 +395,19 @@ def bubble_real(n=128, k=3):
     return im.resize((n, n), Image.LANCZOS)
 
 
-def lettering(text, weight, px, gap, k, w, h):
+def lettering(text, weight, px, gap, k, w, h, left=False):
     """Letters with air between them, as one smooth picture. Sizes are in the game's scaled pixels, k is how fine it is drawn."""
     q = 4
     f = ImageFont.truetype(weight, round(px * k * q))
     im = Image.new('L', (w * k * q, h * k * q), 0)
     d = ImageDraw.Draw(im)
     total = sum(f.getlength(c) for c in text) + gap * k * q * (len(text) - 1)
-    x = (im.width - total) / 2
+    x = 0 if left else (im.width - total) / 2
     for c in text:
         d.text((x, h * k * q / 2 + px * k * q * .352), c, font=f, fill=255, anchor='ls')
         x += f.getlength(c) + gap * k * q
     a = np.asarray(im.resize((w * k, h * k), Image.BOX), np.float32) / 255
-    return white(cv2.GaussianBlur(a, (0, 0), .55))
+    return white(cv2.GaussianBlur(a, (0, 0), .45))
 
 
 def menus():
@@ -419,8 +419,8 @@ def menus():
     save(white(al * 1.25), A, 'textures', 'gui', 'bubble_soft.png')
     y, x = (np.mgrid[0:128, 0:128] + .5) / 64 - 1
     save(white(np.clip(1 - np.hypot(x, y), 0, 1) ** 2 * (1 + 2 * np.clip(np.hypot(x, y), 0, 1))), A, 'textures', 'gui', 'glow.png')
-    save(lettering('OXYGEN', LIGHT, 34, 9, 5, 204, 32), A, 'textures', 'gui', 'wordmark.png')
-    save(lettering('OXYGEN', REGULAR, 10, 1.9, 5, 60, 12), A, 'textures', 'gui', 'wordmark_small.png')
+    save(lettering('OXYGEN', LIGHT, 34, 9, 6, 204, 32), A, 'textures', 'gui', 'wordmark.png')
+    save(lettering('OXYGEN', REGULAR, 10, 1.9, 6, 60, 12, True), A, 'textures', 'gui', 'wordmark_small.png')
     for n in ('bubble', 'bubble_soft', 'glow', 'wordmark', 'wordmark_small'):
         smooth_file(A, 'textures', 'gui', n + '.png')
 
@@ -517,11 +517,12 @@ def words():
         o.write(owner + '\n\n' + ofl[ofl.index('This Font Software is licensed'):])
     ttf = lambda file, size, over: {'type': 'ttf', 'file': 'oxygen:' + file + '.ttf', 'size': size, 'oversample': over, 'shift': [0.0, 0.0]}
     rest = {'type': 'reference', 'id': 'minecraft:default'}
-    for name, provs in {
-        'body': [ttf('regular', 8.2, 8.0), rest], 'small': [ttf('regular', 7.4, 8.0), rest], 'heavy': [ttf('medium', 8.5, 8.0), rest],
-        'title': [ttf('medium', 10.5, 8.0), rest], 'symbol': [ttf('light', 21.0, 6.0), rest]}.items():
-        with open(os.path.join(f, name + '.json'), 'w') as o:
-            json.dump({'providers': provs}, o, indent='\t')
+    # The game shows the drawn letters pixel by pixel, so they are only smooth when they are drawn for exactly the size of a pixel:
+    # one set for every GUI scale. Skin picks the right one.
+    for name, (file, size) in {'body': ('regular', 8.2), 'small': ('regular', 7.4), 'heavy': ('medium', 8.5), 'title': ('medium', 10.5), 'symbol': ('light', 21.0)}.items():
+        for scale in range(1, 9):
+            with open(os.path.join(f, f'{name}{scale}.json'), 'w') as o:
+                json.dump({'providers': [ttf(file, size, float(scale)), rest]}, o)
     os.makedirs(os.path.join(A, 'lang'), exist_ok=True)
     with open(os.path.join(A, 'lang', 'en_us.json'), 'w') as o:
         json.dump({'key.category.oxygen.keys': 'OXYGEN', 'key.oxygen.menu': 'Open the OXYGEN menu', 'key.oxygen.zoom': 'Zoom', 'key.oxygen.waypoint': 'Mark this place'}, o, indent='\t')

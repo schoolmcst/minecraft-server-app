@@ -82,15 +82,17 @@ public final class HudEditor extends OxScreen {
 		if (held == null) return super.mouseDragged(e, dx, dy);
 		int[] b = boxes.get(held);
 		if (b == null) return true;
-		double x = e.x() - grabX, y = e.y() - grabY, fw = Math.max(1, width - b[2]), fh = Math.max(1, height - b[3]);
+		double x = e.x() - grabX, y = e.y() - grabY, fw = Math.max(1, width - b[2] - 2 * HudLayer.AIR), fh = Math.max(1, height - b[3] - 2 * HudLayer.AIR);
 		snapX = Math.abs(x + b[2] / 2.0 - width / 2.0) < 5;
 		snapY = Math.abs(y + b[3] / 2.0 - height / 2.0) < 5;
+		x -= HudLayer.AIR;
+		y -= HudLayer.AIR;
 		if (snapX) x = fw / 2;
 		if (snapY) y = fh / 2;
-		if (x < 5) x = 3;
-		if (y < 5) y = 3;
-		if (x > fw - 5) x = fw - 3;
-		if (y > fh - 5) y = fh - 3;
+		if (x < 4) x = 0;
+		if (y < 4) y = 0;
+		if (x > fw - 4) x = fw;
+		if (y > fh - 4) y = fh;
 		held.move((float) (x / fw), (float) (y / fh));
 		return true;
 	}

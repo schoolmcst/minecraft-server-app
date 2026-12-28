@@ -132,9 +132,14 @@ public final class Sky {
 	/** What frosted glass at this place shows: the same sky with its bubbles out of focus. */
 	static void frost(GuiGraphicsExtractor g, int x, int y, int w, int h, int r) {
 		if (width == 0) return;
-		int c = Math.round(r * 0.3f); // two overlapping strips follow the round corners closely enough
-		frost(g, x + c, y, w - 2 * c, h);
-		if (c > 0) frost(g, x, y + c, w, h - 2 * c);
+		int last = -1; // overlapping strips that follow the round corners
+		for (float part : new float[]{0f, 0.1f, 0.3f, 0.6f}) {
+			int dy = Math.round(r * part), dx = Math.round(r - (float) Math.sqrt(r * r - (r - dy) * (r - dy)));
+			if (dx == last) continue;
+			frost(g, x + dx, y + dy, w - 2 * dx, h - 2 * dy);
+			last = dx;
+		}
+		frost(g, x, y + r, w, h - 2 * r);
 	}
 
 	private static void frost(GuiGraphicsExtractor g, int x, int y, int w, int h) {

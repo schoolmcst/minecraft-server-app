@@ -77,13 +77,13 @@ public final class TitleMenu {
 		if (resume) resume(x0, y, rowW, pill, pack, in);
 
 		// ---- bottom row
-		int by = h - 20, bx = margin - 10;
+		int edge = x0 - margin < 8 ? x0 : margin, by = h - 20, bx = edge - 10;
 		bx += ui.button("quit", "Quit", bx, by, 0, 15, Ui.Kind.GHOST, true, mc::stop);
 		bx += ui.button("lang", "Language", bx, by, 0, 15, Ui.Kind.GHOST, true, () -> go(new LanguageSelectScreen(screen, mc.options, mc.getLanguageManager())));
 		if (mc.allowsRealms()) bx += ui.button("realms", "Realms", bx, by, 0, 15, Ui.Kind.GHOST, true, () -> go(new RealmsMainScreen(screen)));
 		for (String note : new String[]{"Not an official Minecraft product  ·  " + Oxygen.version(), "Not an official Minecraft product"}) {
-			if (ui.width(Skin.small(note)) > w - bx - margin - 4) continue;
-			ui.right(Skin.small(note), w - margin, by + 4, Skin.white(0.72f));
+			if (ui.width(Skin.small(note)) > w - bx - edge - 4) continue;
+			ui.right(Skin.small(note), w - edge, by + 4, Skin.white(0.72f));
 			break;
 		}
 		ui.end(w, h);
@@ -97,9 +97,15 @@ public final class TitleMenu {
 		ui.g.pose().pushMatrix();
 		ui.g.pose().translate(0, (1 - part) * 8 - 2.5f * t);
 		ui.pane(x, y, w, h, 11, part, t);
-		int mid = y + h / 2;
-		ui.center(Skin.symbol(e.symbol), x + w / 2, h < 56 ? mid - 5 : mid - 3, ink);
-		ui.center(Skin.small(ui.trim(e.name, w)), x + w / 2, y + h - (h < 56 ? 14 : 18), ink);
+		float big = Math.clamp(h / 64f, 1f, 1.35f);
+		Skin.zoom(big);
+		ui.g.pose().pushMatrix();
+		ui.g.pose().translate(x + w / 2f, y + (h < 56 ? h / 2f + 2 : h * 0.52f));
+		ui.g.pose().scale(big, big);
+		ui.center(Skin.symbol(e.symbol), 0, -5, ink);
+		ui.g.pose().popMatrix();
+		Skin.zoom(1);
+		ui.center(w > 72 ? Skin.body(e.name) : Skin.small(e.name), x + w / 2, y + h - (h < 56 ? 14 : 18), ink);
 		ui.focus(id, x, y, w, h, 11);
 		ui.g.pose().popMatrix();
 		ui.zone(id, x, y - 3, w, h + 3, e.act);

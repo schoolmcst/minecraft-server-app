@@ -68,7 +68,7 @@ public final class ClientMenu extends OxScreen {
 	protected void init() {
 		layout();
 		String was = search == null ? "" : search.getValue();
-		search = box(cx + 11, cy + 6, cw - 96, "Search", 40);
+		search = box(cx + 11, cy + 5, cw - 96, "Search", 40);
 		search.setValue(was);
 		search.setResponder(s -> ui.resetScroll("features"));
 		addRenderableWidget(search);
@@ -324,7 +324,7 @@ public final class ClientMenu extends OxScreen {
 
 	private void crosshair(Ui ui) {
 		boolean on = Crosshair.on();
-		int pv = 104;
+		int pv = Math.clamp(ch - 7 - 4 * 26 + 4, 70, 104); // four rows have to fit below
 		ui.round(cx, cy, pv, pv, 10, on ? 0xFF7FB2DD : 0x40FFFFFF);
 		ui.g.enableScissor(cx, cy + pv / 2 + 12, cx + pv, cy + pv);
 		ui.round(cx, cy, pv, pv, 10, on ? 0xFF64904F : 0x26FFFFFF);
@@ -364,7 +364,7 @@ public final class ClientMenu extends OxScreen {
 		y = option(ui, new Option.Flip("look.title", "OXYGEN main menu", true), y);
 		y = option(ui, new Option.Flip("look.clockSky", "Menu sky follows my clock", true), y);
 		y = option(ui, new Option.Flip("look.skyAll", "Same sky behind the game's own menus", true), y);
-		y = option(ui, new Option.Slide("hud.back", "Dark glass behind on-screen info", 0, 100, 5, 45, v -> Math.round(v) + "%"), y);
+		y = option(ui, new Option.Slide("hud.back", "Dark glass behind the HUD", 0, 100, 5, 45, v -> Math.round(v) + "%"), y);
 		y = option(ui, new Option.Act("Shaders", "Open", () -> ShaderScreen.open(this)), y);
 		ui.wrap("The glass buttons in the game's own menus are a resource pack. Turn them off in Options, Resource Packs.", cx + 2, y + 5, cw - 6, Skin.MUTED, 3);
 	}

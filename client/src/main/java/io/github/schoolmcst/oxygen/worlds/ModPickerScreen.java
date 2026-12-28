@@ -56,8 +56,8 @@ public final class ModPickerScreen extends OxScreen {
 	protected void init() {
 		String n = name == null ? (pack == null ? "" : pack.name) : name.getValue(), s = search == null ? "" : search.getValue();
 		int x = left(), w = wide();
-		name = box(x + 23, top() + 42, w / 2 - 40, "Name your world", 40);
-		search = box(x + w / 2 + 14, top() + 42, w / 2 - 40, "Search mods", 50);
+		name = box(x + 23, top() + 41, w / 2 - 40, "Name your world", 40);
+		search = box(x + w / 2 + 14, top() + 41, w / 2 - 40, "Search mods", 50);
 		name.setValue(n);
 		search.setValue(s);
 		search.setResponder(t -> typed = System.currentTimeMillis());
