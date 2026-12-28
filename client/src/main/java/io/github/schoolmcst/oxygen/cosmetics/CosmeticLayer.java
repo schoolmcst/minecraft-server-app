@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
-/** Draws the orbiting atoms, the halo and the wings on your own character. */
+/** Draws the orbiting atoms, the halo and the wings on your own character, in a world and in the menus. */
 public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	private static final Identifier WHITE = Oxygen.id("textures/cosmetic/white.png");
 	private static final int BRIGHT = 0xF000F0;
@@ -24,7 +24,8 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 	@Override
 	public void submit(PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state, float yRot, float xRot) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || state.id != mc.player.getId() || state.isInvisible || state.isSpectator) return;
+		boolean you = state.id == Person.ID || mc.player != null && state.id == mc.player.getId();
+		if (!you || state.isInvisible || state.isSpectator) return;
 		String what = Cosmetics.worn("extra");
 		if (what.isEmpty()) return;
 		float t = state.ageInTicks;

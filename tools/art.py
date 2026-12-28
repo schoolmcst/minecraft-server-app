@@ -3,6 +3,7 @@
 import json, math, os, random, shutil
 import cv2
 import numpy as np
+from fontTools import subset
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -10,8 +11,10 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 
 A = os.path.join(ROOT, 'assets', 'oxygen')
 FONTS = '/usr/share/fonts/truetype/google-fonts/ofl/'
 HEAVY = FONTS + 'archivoblack/ArchivoBlack-Regular.ttf'  # the app icon and two capes
-LIGHT, REGULAR, MEDIUM = (FONTS + f'../Poppins-{w}.ttf' for w in ('Light', 'Regular', 'Medium'))
+REGULAR, MEDIUM = (FONTS + f'../Poppins-{w}.ttf' for w in ('Regular', 'Medium'))
 CORAL, SUN, MINT, SKY, LILAC, SAND, INK = '#FF6257', '#FFD166', '#7FE0B0', '#7CC8FF', '#BBA8FF', '#E9D6B6', '#0A1620'
+
+LADDER = [11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 29, 32, 35, 38, 42, 46, 50, 55, 60, 66, 72, 80, 88, 96, 106, 116, 128, 140]  # sizes of the main menu's lettering
 
 
 def rgb(h, a=255):
@@ -410,18 +413,80 @@ def lettering(text, weight, px, gap, k, w, h, left=False):
     return white(cv2.GaussianBlur(a, (0, 0), .45))
 
 
+def name_on_menu(k=6, w=216, h=46):
+    """The name on the main menu. The white letters carry a soft shadow with them, so they can be read on any sky."""
+    a = np.asarray(lettering('OXYGEN', MEDIUM, 39, 9.4, k, w, h), np.float32)[..., 3] / 255
+    drop = lambda blur, down, much: much * cv2.warpAffine(cv2.GaussianBlur(a, (0, 0), blur * k), np.float32([[1, 0, 0], [0, 1, down * k]]), (a.shape[1], a.shape[0]))
+    s = np.clip(drop(2.7, 1.3, .62) + drop(.7, .5, .34), 0, .75)
+    al = a + s * (1 - a)
+    y = np.linspace(0, 1, a.shape[0])[:, None, None]
+    face = np.array([255, 255, 255]) * (1 - y) + np.array([226, 240, 255]) * y
+    c = (face * a[..., None] + np.array([5, 24, 56]) * (s * (1 - a))[..., None]) / np.maximum(al, 1e-4)[..., None]
+    c[al < .002] = (5, 24, 56)
+    return Image.fromarray(np.dstack([c, al * 255]).round().astype(np.uint8), 'RGBA')
+
+
+def icons(n=128, q=4):
+    """The pictures on the buttons of the main menu, drawn in boxes of 24 by 24: eight of them, four in a row."""
+    k = n * q / 24
+    out = Image.new('RGBA', (n * 4, n * 2), (255, 255, 255, 0))
+
+    def arc(cx, cy, r, a0, a1, m=24):
+        return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / m)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / m))) for i in range(m + 1)]
+
+    def box(x0, y0, x1, y1, r):
+        return arc(x1 - r, y0 + r, r, -90, 0, 8) + arc(x1 - r, y1 - r, r, 0, 90, 8) + arc(x0 + r, y1 - r, r, 90, 180, 8) + arc(x0 + r, y0 + r, r, 180, 270, 8)
+
+    def put(i, *lines, wide=1.75, full=()):
+        im = Image.new('L', (n * q, n * q), 0)
+        d = ImageDraw.Draw(im)
+        for pts, closed in lines:
+            p = [(x * k, y * k) for x, y in pts] + ([(pts[0][0] * k, pts[0][1] * k)] if closed else [])
+            d.line(p, fill=255, width=round(wide * k), joint='curve')
+            for x, y in p:  # round corners and ends
+                d.ellipse((x - wide * k / 2, y - wide * k / 2, x + wide * k / 2, y + wide * k / 2), fill=255)
+        for pts in full:
+            d.polygon([(x * k, y * k) for x, y in pts], fill=255)
+        a = np.asarray(im.resize((n, n), Image.BOX), np.float32) / 255
+        out.paste(white(a), (i % 4 * n, i // 4 * n))
+
+    def cube(cx, cy, s):  # seen from a corner
+        dx, dy = s * .84, s * .47
+        rim = [(cx, cy - 2 * dy), (cx + dx, cy - dy), (cx + dx, cy + dy), (cx, cy + 2 * dy), (cx - dx, cy + dy), (cx - dx, cy - dy)]
+        return (rim, True), ([(cx - dx, cy - dy), (cx, cy), (cx + dx, cy - dy)], False), ([(cx, cy), (cx, cy + 2 * dy)], False)
+
+    def person(x, y):
+        return (box(x, y, x + 7, y + 7, 1.3), True)
+
+    put(0, *cube(12, 12, 10))                                                          # singleplayer: a world
+    put(1, person(3, 4), (arc(4.6, 17.2, 2.9, 180, 270, 8) + arc(8.4, 17.2, 2.9, 270, 360, 8), False), ([(1.7, 17.2), (1.7, 20)], False), ([(11.3, 17.2), (11.3, 20)], False),
+        person(14, 4), ([(14.9, 14.3), (19.2, 14.3)] + arc(19.4, 17.2, 2.9, 270, 360, 8) + [(22.3, 20)], False))   # multiplayer: friends
+    put(2, *cube(10.4, 13.4, 8.3), ([(19.4, 2), (19.4, 7.4)], False), ([(16.7, 4.7), (22.1, 4.7)], False))          # modded worlds: a world and more
+    neck = [(8.2 + 7.6 * i / 12, 3.2 + 2.4 * math.sin(math.pi * i / 12)) for i in range(13)]
+    put(3, (neck + [(20.8, 5.5), (19.4, 10.2), (16.8, 9.5), (16.8, 20.6), (7.2, 20.6), (7.2, 9.5), (4.6, 10.2), (3.2, 5.5)], True))   # cosmetics: something to wear
+    put(4, ([(3.4, 7), (12.1, 7)], False), ([(17.5, 7), (20.6, 7)], False), ([(3.4, 17), (6.5, 17)], False), ([(11.9, 17), (20.6, 17)], False),
+        (arc(14.8, 7, 2.65, 0, 360, 40), True), (arc(9.2, 17, 2.65, 0, 360, 40), True))   # client: sliders
+    gear = []
+    for i in range(8):
+        t = i * 45
+        gear += [(12 + r * math.cos(math.radians(t + a)), 12 + r * math.sin(math.radians(t + a))) for a, r in ((-13, 6.9), (-8.5, 9.4), (8.5, 9.4), (13, 6.9))]
+    put(5, (gear, True), (arc(12, 12, 3.1, 0, 360, 40), True), wide=1.7)                # options: a gear
+    tri = [(7.4, 5), (18.6, 12), (7.4, 19)]
+    put(6, (tri, True), wide=2.6, full=[tri])                                            # play
+    save(out, A, 'textures', 'gui', 'icons.png')
+
+
 def menus():
     sheet()
+    icons()
     b = bubble_real()
     save(b, A, 'textures', 'gui', 'bubble.png')
     soft = np.asarray(b.resize((64, 64), Image.LANCZOS), np.float32) / 255
     al = cv2.GaussianBlur(np.pad(soft[..., 3], 16), (0, 0), 5.5)
     save(white(al * 1.25), A, 'textures', 'gui', 'bubble_soft.png')
-    y, x = (np.mgrid[0:128, 0:128] + .5) / 64 - 1
-    save(white(np.clip(1 - np.hypot(x, y), 0, 1) ** 2 * (1 + 2 * np.clip(np.hypot(x, y), 0, 1))), A, 'textures', 'gui', 'glow.png')
-    save(lettering('OXYGEN', LIGHT, 34, 9, 6, 204, 32), A, 'textures', 'gui', 'wordmark.png')
-    save(lettering('OXYGEN', REGULAR, 10, 1.9, 6, 60, 12, True), A, 'textures', 'gui', 'wordmark_small.png')
-    for n in ('bubble', 'bubble_soft', 'glow', 'wordmark', 'wordmark_small'):
+    save(name_on_menu(), A, 'textures', 'gui', 'wordmark.png')
+    save(lettering('OXYGEN', MEDIUM, 9.6, 1.9, 6, 60, 12, True), A, 'textures', 'gui', 'wordmark_small.png')
+    for n in ('bubble', 'bubble_soft', 'icons', 'wordmark', 'wordmark_small'):
         smooth_file(A, 'textures', 'gui', n + '.png')
 
     i = Image.new('RGBA', (512, 512), rgb(CORAL))
@@ -509,7 +574,7 @@ def words():
     for d in (f, lic):
         shutil.rmtree(d, ignore_errors=True)
         os.makedirs(d)
-    for src, name in ((LIGHT, 'light'), (REGULAR, 'regular'), (MEDIUM, 'medium')):
+    for src, name in ((REGULAR, 'regular'), (MEDIUM, 'medium')):
         shutil.copy(src, os.path.join(f, name + '.ttf'))
     owner = TTFont(REGULAR)['name'].getDebugName(0)
     ofl = open(FONTS + 'firasans/OFL.txt', encoding='utf-8').read()
@@ -519,10 +584,37 @@ def words():
     rest = {'type': 'reference', 'id': 'minecraft:default'}
     # The game shows the drawn letters pixel by pixel, so they are only smooth when they are drawn for exactly the size of a pixel:
     # one set for every GUI scale. Skin picks the right one.
-    for name, (file, size) in {'body': ('regular', 8.2), 'small': ('regular', 7.4), 'heavy': ('medium', 8.5), 'title': ('medium', 10.5), 'symbol': ('light', 21.0)}.items():
+    for name, (file, size) in {'body': ('regular', 8.2), 'small': ('regular', 7.4), 'heavy': ('medium', 8.5), 'title': ('medium', 10.5)}.items():
         for scale in range(1, 9):
             with open(os.path.join(f, f'{name}{scale}.json'), 'w') as o:
                 json.dump({'providers': [ttf(file, size, float(scale)), rest]}, o)
+    # The main menu grows with the window, so its lettering comes in many sizes, named after their height in real pixels.
+    # These only need Latin letters; anything else is written by the game's own lettering. Skin.java has the same list.
+    for file, short, most in (('medium', 'm', 999), ('regular', 'r', 80)):
+        few = TTFont(os.path.join(f, file + '.ttf'))
+        o = subset.Options(layout_features=['kern'], hinting=False, notdef_outline=True)
+        cut = subset.Subsetter(o)
+        cut.populate(unicodes=list(range(0x20, 0x180)) + [0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026])
+        cut.subset(few)
+        few.save(os.path.join(f, file + '_latin.ttf'))
+        for px in LADDER:
+            if px <= most:
+                with open(os.path.join(f, f'{short}{px}.json'), 'w') as out:
+                    json.dump({'providers': [ttf(file + '_latin', float(px), 1.0)]}, out)
+    res = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'res')  # the launcher uses the same
+    for n in os.listdir(res):
+        if n != 'icon.png':
+            os.remove(os.path.join(res, n))
+    for n in ('regular', 'medium'):
+        shutil.copy(os.path.join(f, n + '.ttf'), res)
+    shutil.copy(os.path.join(lic, 'Poppins-OFL.txt'), res)
+    for n in ('bubble', 'bubble_soft', 'wordmark'):
+        shutil.copy(os.path.join(A, 'textures', 'gui', n + '.png'), res)
+    for h in ('dawn', 'day', 'dusk', 'night'):  # the landscape comes from tools/scene/make.sh
+        big = cv2.imread(os.path.join(A, 'scene', f'far_{h}.jpg'))
+        if big is not None:
+            cv2.imwrite(os.path.join(res, f'far_{h}.jpg'), cv2.resize(big, (1920, 810), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 86, cv2.IMWRITE_JPEG_OPTIMIZE, 1])
+            shutil.copy(os.path.join(A, 'scene', f'far_{h}_soft.jpg'), res)
     os.makedirs(os.path.join(A, 'lang'), exist_ok=True)
     with open(os.path.join(A, 'lang', 'en_us.json'), 'w') as o:
         json.dump({'key.category.oxygen.keys': 'OXYGEN', 'key.oxygen.menu': 'Open the OXYGEN menu', 'key.oxygen.zoom': 'Zoom', 'key.oxygen.waypoint': 'Mark this place'}, o, indent='\t')

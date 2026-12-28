@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.LevelSummary;
 import java.time.Duration;
 import java.util.function.Consumer;
 
-/** Remembers the last world or server, for the "Jump back in" card. */
+/** Remembers the last world or server, for the Continue button. */
 public final class LastPlayed {
 	private LastPlayed() { }
 

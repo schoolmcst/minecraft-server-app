@@ -2,7 +2,6 @@ package io.github.schoolmcst.oxygen.mixin;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.schoolmcst.oxygen.menu.TitleMenu;
-import io.github.schoolmcst.oxygen.ui.Sky;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -39,21 +38,32 @@ public abstract class TitleScreenMixin extends Screen {
 	@Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
 	private void oxygen$background(GuiGraphicsExtractor g, CallbackInfo ci) {
 		if (oxygen$menu == null) return;
-		Sky.draw(g, width, height);
+		oxygen$menu.background(g);
 		ci.cancel();
 	}
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
 	private void oxygen$draw(GuiGraphicsExtractor g, CallbackInfo ci) {
 		if (oxygen$menu == null) return;
-		oxygen$menu.draw(g, width, height);
+		oxygen$menu.draw(g);
 		super.extractRenderState(g);
 		ci.cancel();
 	}
 
 	@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
 	private void oxygen$click(MouseButtonEvent e, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
-		if (oxygen$menu != null) cir.setReturnValue(super.mouseClicked(e, doubled) || oxygen$menu.ui.click(e.x(), e.y(), e.button() == InputConstants.MOUSE_BUTTON_LEFT ? 0 : 1));
+		if (oxygen$menu != null) cir.setReturnValue(super.mouseClicked(e, doubled) || oxygen$menu.click(e.x(), e.y(), e.button() == InputConstants.MOUSE_BUTTON_LEFT ? 0 : 1));
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+		return oxygen$menu != null && oxygen$menu.drag(dx) || super.mouseDragged(e, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent e) {
+		if (oxygen$menu != null) oxygen$menu.release();
+		return super.mouseReleased(e);
 	}
 
 	@Override

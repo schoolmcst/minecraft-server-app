@@ -10,7 +10,7 @@ import net.minecraft.client.gui.font.glyphs.EffectGlyph;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 
-/** OXYGEN's colors and lettering. The idea behind the look: panes of clear glass in a sky that follows your clock, with bubbles drifting behind them. */
+/** OXYGEN's colors and lettering. The idea behind the look: panes of clear glass in front of islands in the sky, in the light of your own time of day. */
 public final class Skin {
 	private Skin() { }
 
@@ -32,7 +32,10 @@ public final class Skin {
 	public static final int[] ACCENTS = {CORAL, SUN, MINT, SKY, LILAC, 0xFFFF9BD0, SAND, 0xFFE6EEF2};
 	public static final String[] ACCENT_NAMES = {"Coral", "Sun", "Mint", "Sky", "Lilac", "Pink", "Sand", "White"};
 
-	private static final FontDescription[] BODY = font("body"), SMALL = font("small"), HEAVY = font("heavy"), TITLE = font("title"), SYMBOL = font("symbol");
+	private static final FontDescription[] BODY = font("body"), SMALL = font("small"), HEAVY = font("heavy"), TITLE = font("title");
+	/** Lettering of the main menu, named after its height in real pixels; tools/art.py has the same list. */
+	private static final int[] LADDER = {11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 29, 32, 35, 38, 42, 46, 50, 55, 60, 66, 72, 80, 88, 96, 106, 116, 128, 140};
+	private static final int PLAIN_MOST = 80;
 	private static Font typing;
 	private static float zoom = 1;
 
@@ -67,7 +70,21 @@ public final class Skin {
 
 	public static Component title(String s) { return in(s, TITLE); }
 
-	public static Component symbol(String s) { return in(s, SYMBOL); }
+	/** The size on the ladder that comes closest to this many pixels. */
+	static int rung(float px, boolean bold) {
+		int best = LADDER[0];
+		for (int s : LADDER) if ((bold || s <= PLAIN_MOST) && Math.abs(s - px) < Math.abs(best - px)) best = s;
+		return best;
+	}
+
+	/** Lettering that is exactly this many real pixels high; the size has to come from {@link #rung}. */
+	static Component large(String s, int rung, boolean bold) {
+		FontDescription d = new FontDescription.Resource(Oxygen.id((bold ? "m" : "r") + rung));
+		return Component.literal(s).withStyle(st -> st.withFont(d));
+	}
+
+	/** Whether the large lettering has all of these letters. */
+	static boolean latin(String s) { return s.chars().allMatch(c -> c >= 0x20 && c < 0x180 || c == 0x2013 || c == 0x2014 || c == 0x2018 || c == 0x2019 || c == 0x201C || c == 0x201D || c == 0x2022 || c == 0x2026); }
 
 	/** The game's own lettering tool, but writing like the rest of OXYGEN. For text boxes, which measure and draw by themselves. */
 	public static Font typing() {

@@ -10,6 +10,7 @@ import io.github.schoolmcst.oxygen.features.Waypoints;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
 import io.github.schoolmcst.oxygen.menu.PauseButtons;
 import io.github.schoolmcst.oxygen.servers.LastPlayed;
+import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.worlds.WorldPacks;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -78,6 +79,7 @@ public final class Oxygen implements ClientModInitializer {
 			while (waypointKey.consumeClick()) if (mc.player != null) Waypoints.addHere(mc);
 			guard("Trails", () -> Cosmetics.tickTrail(mc));
 			guard("Modded world", () -> WorldPacks.tick(mc));
+			if (mc.level != null) guard("Landscape", Sky::rest);
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Config.save());
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> LastPlayed.joined(mc));

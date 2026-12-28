@@ -16,17 +16,17 @@ public final class PauseButtons {
 
 	public static void add(Minecraft mc, Screen screen) {
 		if (!(screen instanceof PauseScreen p) || !p.showsPauseMenu()) return;
-		Screens.getWidgets(screen).add(new Tile(10, 10, "Cl", "Client", () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.FEATURES))));
-		Screens.getWidgets(screen).add(new Tile(69, 10, "Co", "Cosmetics", () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.COSMETICS))));
+		Screens.getWidgets(screen).add(new Pane(10, 10, Ui.SLIDERS, "Client", () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.FEATURES))));
+		Screens.getWidgets(screen).add(new Pane(10, 42, Ui.WEAR, "Cosmetics", () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.COSMETICS))));
 	}
 
-	private static final class Tile extends Button {
-		private final String symbol;
+	private static final class Pane extends Button {
+		private final int icon;
 		private final Ui ui = new Ui();
 
-		Tile(int x, int y, String symbol, String name, Runnable act) {
-			super(x, y, 52, 46, Component.literal(name), b -> act.run(), DEFAULT_NARRATION);
-			this.symbol = symbol;
+		Pane(int x, int y, int icon, String name, Runnable act) {
+			super(x, y, 88, 27, Component.literal(name), b -> act.run(), DEFAULT_NARRATION);
+			this.icon = icon;
 		}
 
 		@Override
@@ -35,8 +35,8 @@ public final class PauseButtons {
 			float t = ui.anim("t", isHighlighted(), 16);
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight(), ink = Skin.mix(Skin.TEXT, Skin.INK, t);
 			ui.pane(x, y, w, h, 10, 1f, t);
-			ui.center(Skin.symbol(symbol), x + w / 2, y + 18, ink);
-			ui.center(Skin.small(getMessage().getString()), x + w / 2, y + 32, ink);
+			ui.icon(icon, x + 9, y + 7, 13, ink);
+			ui.large(getMessage().getString(), x + 28, y + h / 2f + 3.2f, 9, true, ink, 0);
 		}
 	}
 }

@@ -3,6 +3,7 @@ package io.github.schoolmcst.oxygen.menu;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
+import io.github.schoolmcst.oxygen.cosmetics.Person;
 import io.github.schoolmcst.oxygen.features.Crosshair;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
@@ -12,6 +13,7 @@ import io.github.schoolmcst.oxygen.features.Option;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Skin;
+import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.ui.Ui;
 import io.github.schoolmcst.oxygen.worlds.PacksScreen;
 import io.github.schoolmcst.oxygen.worlds.ShaderScreen;
@@ -238,7 +240,6 @@ public final class ClientMenu extends OxScreen {
 				ui.resetScroll("wear");
 			}) + 2;
 		}
-		boolean person = minecraft.player != null;
 		int pv = Math.min(118, cw / 3), gw = cw - pv - 8, ly = cy + 25, lh = ch - 25;
 		int off = ui.startScroll("wear", cx, ly, gw, lh), y = ly - off, total;
 		if (wardrobe == 0) {
@@ -261,18 +262,9 @@ public final class ClientMenu extends OxScreen {
 
 		int vx = cx + gw + 8;
 		ui.round(vx, ly, pv, lh, 10, Skin.white(0.095f));
-		if (person) {
-			if (!turning) turn += 0.35f;
-			person(ui, vx + 1, ly + 1, pv - 2, lh - 26);
-			ui.center(Skin.small("Drag to turn"), vx + pv / 2, ly + lh - 26, Skin.MUTED);
-		} else {
-			Cosmetics.Cape c = Cosmetics.cape();
-			if (c != null) {
-				int ih = Math.min(lh - 60, 112), iw = ih * 10 / 16;
-				cape(ui, c, vx + (pv - iw) / 2, ly + 12, iw, ih);
-				ui.center(Skin.heavy(c.name()), vx + pv / 2, ly + 18 + ih, Skin.TEXT);
-			} else ui.wrap("Pick a cape. Join a world to see it on you.", vx + 10, ly + 14, pv - 18, Skin.MUTED, 6);
-		}
+		if (!turning) turn += 0.35f;
+		person(ui, vx + 1, ly + 1, pv - 2, lh - 26);
+		ui.center(Skin.small("Drag to turn"), vx + pv / 2, ly + lh - 26, Skin.MUTED);
 		ui.center(Skin.small("Only you see these"), vx + pv / 2, ly + lh - 15, Skin.MUTED);
 	}
 
@@ -304,6 +296,13 @@ public final class ClientMenu extends OxScreen {
 
 	/** Your own character, turning slowly. */
 	private void person(Ui ui, int x, int y, int w, int h) {
+		if (minecraft.player == null) {
+			float tall = Math.min(h * 0.74f, w * 1.25f);
+			ui.g.enableScissor(x, y, x + w, y + h);
+			Person.draw(ui.g, x + w / 2f, y + h / 2f + tall * 0.54f, tall, turn, 0, 0);
+			ui.g.disableScissor();
+			return;
+		}
 		Oxygen.guard("Character preview", () -> {
 			EntityRenderState st = minecraft.getEntityRenderDispatcher().extractEntity(minecraft.player, 1f);
 			st.lightCoords = 0xF000F0;
@@ -362,8 +361,8 @@ public final class ClientMenu extends OxScreen {
 		int y = cy;
 		y = option(ui, new Option.Color("look.accent", "Accent color", 0), y);
 		y = option(ui, new Option.Flip("look.title", "OXYGEN main menu", true), y);
-		y = option(ui, new Option.Flip("look.clockSky", "Menu sky follows my clock", true), y);
-		y = option(ui, new Option.Flip("look.skyAll", "Same sky behind the game's own menus", true), y);
+		y = option(ui, new Option.Pick("look.time", "Time of day in the menus", Sky.TIMES, 0), y);
+		y = option(ui, new Option.Flip("look.skyAll", "Islands behind the game's own menus", true), y);
 		y = option(ui, new Option.Slide("hud.back", "Dark glass behind the HUD", 0, 100, 5, 45, v -> Math.round(v) + "%"), y);
 		y = option(ui, new Option.Act("Shaders", "Open", () -> ShaderScreen.open(this)), y);
 		ui.wrap("The glass buttons in the game's own menus are a resource pack. Turn them off in Options, Resource Packs.", cx + 2, y + 5, cw - 6, Skin.MUTED, 3);
@@ -373,7 +372,7 @@ public final class ClientMenu extends OxScreen {
 
 	private boolean overPerson(double x, double y) {
 		int pv = Math.min(118, cw / 3), vx = cx + cw - pv;
-		return page == Page.COSMETICS && minecraft.player != null && x >= vx && x < vx + pv && y >= cy + 25 && y < cy + ch;
+		return page == Page.COSMETICS && x >= vx && x < vx + pv && y >= cy + 25 && y < cy + ch;
 	}
 
 	@Override

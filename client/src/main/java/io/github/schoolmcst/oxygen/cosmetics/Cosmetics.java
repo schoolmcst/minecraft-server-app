@@ -5,11 +5,14 @@ import io.github.schoolmcst.oxygen.Oxygen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.ClientAsset;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -59,6 +62,16 @@ public final class Cosmetics {
 		String id = worn("cape");
 		for (Cape c : CAPES) if (c.id.equals(id)) return c;
 		return null;
+	}
+
+	/** Puts the cape you picked on a character that is about to be drawn. */
+	public static void wearCape(AvatarRenderState who) {
+		Cape c = cape();
+		if (c == null) return;
+		PlayerSkin s = who.skin;
+		ClientAsset.Texture t = new ClientAsset.ResourceTexture(c.texture(), c.texture());
+		who.skin = new PlayerSkin(s.body(), t, t, s.model(), s.secure());
+		who.showCape = true;
 	}
 
 	private static Vec3 before;

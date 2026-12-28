@@ -25,14 +25,16 @@ final class Window extends JFrame {
     private final JTextField search = new JTextField() {
         @Override
         protected void paintComponent(Graphics g0) {
-            super.paintComponent(g0);
-            if (!getText().isEmpty()) return;
             Graphics2D g = Look.smooth(g0);
-            g.setFont(getFont());
-            g.setColor(new Color(0x7F96A4));
-            FontMetrics m = g.getFontMetrics();
-            g.drawString("Search versions", getInsets().left, (getHeight() - m.getHeight()) / 2f + m.getAscent());
+            g.setColor(Look.white(isFocusOwner() ? 48 : 30));
+            g.fill(Look.round(0.5, 0.5, getWidth() - 1, getHeight() - 1, getHeight() / 2.0));
+            if (getText().isEmpty()) {
+                g.setFont(getFont());
+                g.setColor(Look.white(160));
+                g.drawString("Search versions", getInsets().left, Look.middle(this, g.getFontMetrics()));
+            }
             g.dispose();
+            super.paintComponent(g0);
         }
     };
     private final Map<Show, JToggleButton> chips = new EnumMap<>(Show.class);
@@ -56,7 +58,8 @@ final class Window extends JFrame {
         setMinimumSize(new Dimension(820, 540));
         setSize(960, 620);
         setLocationRelativeTo(null);
-        JPanel all = new JPanel(new BorderLayout());
+        Look.Air all = new Look.Air();
+        all.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
         all.add(left(), BorderLayout.WEST);
         all.add(right(), BorderLayout.CENTER);
         setContentPane(all);
@@ -68,18 +71,23 @@ final class Window extends JFrame {
     // ------------------------------------------------------------------ left: the versions
 
     private JComponent left() {
-        JPanel p = new JPanel(new BorderLayout(0, 10));
-        p.setBackground(Look.INK);
-        p.setBorder(BorderFactory.createEmptyBorder(16, 14, 14, 10));
-        p.setPreferredSize(new Dimension(268, 100));
+        JPanel p = new JPanel(new BorderLayout(0, 8)) {
+            @Override
+            protected void paintComponent(Graphics g) { Look.pane(g, this, 18); }
+        };
+        p.setOpaque(false);
+        p.setBorder(BorderFactory.createEmptyBorder(16, 14, 12, 10));
+        p.setPreferredSize(new Dimension(256, 100));
         JPanel top = new JPanel();
         top.setOpaque(false);
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        search.setFont(Look.body(14.5f));
+        search.setOpaque(false);
+        search.setFont(Look.body(14f));
         search.setForeground(Look.TEXT);
-        search.setBackground(Look.WELL);
-        search.setCaretColor(Look.CORAL);
-        search.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(0x2B3F4E)), BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+        search.setCaretColor(Look.TEXT);
+        search.setSelectionColor(Look.white(90));
+        search.setSelectedTextColor(Look.TEXT);
+        search.setBorder(BorderFactory.createEmptyBorder(8, 15, 8, 15));
         search.setAlignmentX(0);
         search.setMaximumSize(new Dimension(1000, 38));
         search.getAccessibleContext().setAccessibleName("Search versions");
@@ -88,30 +96,24 @@ final class Window extends JFrame {
             public void removeUpdate(DocumentEvent e) { refill(); }
             public void changedUpdate(DocumentEvent e) { refill(); }
         });
-        JLabel h = new JLabel("Minecraft versions");
-        h.setFont(Look.heavy(14f));
-        h.setForeground(Look.TEXT);
-        h.setAlignmentX(0);
-        top.add(h);
-        top.add(Box.createVerticalStrut(10));
         top.add(search);
         top.add(Box.createVerticalStrut(8));
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 5));
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 3));
         row.setOpaque(false);
         row.setAlignmentX(0);
-        row.setBorder(BorderFactory.createEmptyBorder(0, -5, 0, 0));
+        row.setBorder(BorderFactory.createEmptyBorder(0, -3, 0, 0));
         for (Show s : Show.values()) {
             JToggleButton b = new Chip(s.label, s == show, () -> pick(s));
             chips.put(s, b);
             row.add(b);
         }
-        row.setPreferredSize(new Dimension(230, 66));
-        row.setMaximumSize(new Dimension(1000, 66));
+        row.setPreferredSize(new Dimension(228, 60));
+        row.setMaximumSize(new Dimension(1000, 60));
         top.add(row);
         p.add(top, BorderLayout.NORTH);
 
-        list.setBackground(Look.INK);
-        list.setFixedCellHeight(42);
+        list.setOpaque(false);
+        list.setFixedCellHeight(44);
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         list.setCellRenderer(new Row());
         list.addListSelectionListener(e -> {
@@ -123,11 +125,13 @@ final class Window extends JFrame {
         });
         JScrollPane s = new JScrollPane(list, ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         s.setBorder(null);
-        s.getViewport().setBackground(Look.INK);
+        s.setOpaque(false);
+        s.getViewport().setOpaque(false);
+        s.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
         s.getVerticalScrollBar().setUnitIncrement(18);
         s.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
         s.getVerticalScrollBar().setUI(new Bar());
-        s.getVerticalScrollBar().setBackground(Look.INK);
+        s.getVerticalScrollBar().setOpaque(false);
         s.getVerticalScrollBar().setBorder(null);
         p.add(s, BorderLayout.CENTER);
         return p;
@@ -187,9 +191,12 @@ final class Window extends JFrame {
     // ------------------------------------------------------------------ right: the chosen one
 
     private JComponent right() {
-        JPanel south = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        south.setBackground(Look.GLASS);
-        south.setBorder(BorderFactory.createEmptyBorder(11, 14, 11, 10));
+        JPanel south = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)) {
+            @Override
+            protected void paintComponent(Graphics g) { Look.pane(g, this, getHeight() / 2); }
+        };
+        south.setOpaque(false);
+        south.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         south.add(boost);
         memory.setFont(Look.body(14f));
         memory.setForeground(Look.TEXT);
@@ -198,7 +205,10 @@ final class Window extends JFrame {
         south.add(new Look.Btn("+", false, () -> memory(1)));
         south.add(folder);
         JPanel p = new JPanel(new BorderLayout());
+        p.setOpaque(false);
+        p.setBorder(BorderFactory.createEmptyBorder(0, 22, 0, 0));
         hero.setLayout(null);
+        hero.setOpaque(false);
         hero.add(play);
         p.add(hero, BorderLayout.CENTER);
         p.add(south, BorderLayout.SOUTH);
@@ -219,90 +229,84 @@ final class Window extends JFrame {
 
     private void memoryText() { memory.setText(gb() == 0 ? "Memory: automatic" : "Memory: " + gb() + " GB"); }
 
-    private final class Hero extends Look.Air {
+    private final class Hero extends JPanel {
         @Override
         public void doLayout() {
             Dimension d = play.getPreferredSize();
-            play.setBounds(34, Math.min(getHeight() - 92, 292), Math.max(170, d.width), 54);
+            play.setBounds(8, 236, Math.max(168, d.width), 50);
         }
 
         @Override
         protected void paintComponent(Graphics g0) {
-            super.paintComponent(g0);
             Graphics2D g = Look.smooth(g0);
-            g.setColor(Look.CORAL);
-            g.fill(Look.plate(34, 30, 70, 70));
-            g.setColor(Look.INK);
-            g.setFont(Look.heavy(13f));
-            g.drawString("8", 42, 48);
-            g.setFont(Look.heavy(44f));
-            FontMetrics m = g.getFontMetrics();
-            g.drawString("O", 69 - m.stringWidth("O") / 2f, 87);
-            g.setColor(Look.TEXT);
-            g.setFont(Look.heavy(42f));
-            g.drawString("OXYGEN", 118, 76);
+            int x = 10, w = Math.min(330, getWidth() - 40);
+            g.drawImage(Look.WORDMARK, x, 22, w, Math.round(w * Look.WORDMARK.getHeight() / (float) Look.WORDMARK.getWidth()), null);
+            g.setColor(Look.MUTED);
             g.setFont(Look.body(14f));
-            g.drawString("Your Minecraft client  ·  " + Kit.VERSION, 121, 97);
+            g.drawString("Your Minecraft client  ·  " + Kit.VERSION, x + 1, 100);
 
-            g.setFont(Look.heavy(29f));
-            g.drawString(title, 34, 156);
+            g.setColor(Look.TEXT);
+            g.setFont(Look.heavy(26f));
+            g.drawString(title, x, 172);
             if (chosen != null) {
-                int x = 34;
-                x = badge(g, x, "Mn", "OXYGEN menu", chosen.menu, Look.CORAL);
-                x = badge(g, x, "Fp", "FPS boost", chosen.boost && boost.isSelected(), Look.MINT);
-                badge(g, x, "Sh", "Shaders", chosen.shaders && boost.isSelected(), Look.SUN);
+                int cx = x;
+                cx = check(g, cx, "OXYGEN menu", chosen.menu);
+                cx = check(g, cx, "FPS boost", chosen.boost && boost.isSelected());
+                check(g, cx, "Shaders", chosen.shaders && boost.isSelected());
             }
-            int y = play.getY() + play.getHeight() + 14;
-            g.setColor(new Color(10, 22, 32, 205));
-            g.setFont(Look.body(14f));
-            List<String> lines = wrap(g, line, getWidth() - 100);
-            int w = 0;
-            for (String s : lines) w = Math.max(w, g.getFontMetrics().stringWidth(s));
-            int h = lines.size() * 19 + 13 + (share >= 0 ? 12 : 0);
-            if (share >= 0) w = Math.max(w, 260);
-            y = Math.min(y, getHeight() - h - 8);
-            g.fill(Look.plate(34, y, w + 24, h));
-            g.setColor(bad ? new Color(0xFFB4AD) : Look.TEXT);
-            for (int i = 0; i < lines.size(); i++) g.drawString(lines.get(i), 46, y + 20 + i * 19);
+            int y = play.getY() + play.getHeight() + 34;
+            g.setFont(Look.body(14.5f));
+            g.setColor(bad ? Look.WARN : Look.white(225));
+            for (String s : wrap(g, line, getWidth() - 40)) {
+                g.drawString(s, x, y);
+                y += 21;
+            }
             if (share >= 0) {
-                int by = y + h - 13;
-                g.setColor(new Color(212, 233, 244, 70));
-                g.fillRect(46, by, w, 4);
+                double bw = Math.min(320, getWidth() - 40);
+                g.setColor(Look.white(54));
+                g.fill(Look.round(x, y - 6, bw, 5, 2.5));
                 g.setColor(Look.CORAL);
-                g.fillRect(46, by, (int) (w * share), 4);
+                g.fill(Look.round(x, y - 6, Math.max(5, bw * share), 5, 2.5));
+                y += 16;
             }
             if (!news.isEmpty() && share < 0) {
-                g.setFont(Look.body(14f));
+                g.setFont(Look.body(13.5f));
                 List<String> all = new ArrayList<>();
-                for (String n : news) all.addAll(wrap(g, n, getWidth() - 110));
-                int top = y + h + 12, tall = all.size() * 19 + 40, wide = 150;
-                for (String s : all) wide = Math.max(wide, g.getFontMetrics().stringWidth(s));
-                if (top + tall < getHeight() - 6) {
-                    g.setColor(new Color(10, 22, 32, 205));
-                    g.fill(Look.plate(34, top, wide + 24, tall));
-                    g.setFont(Look.heavy(14f));
-                    g.setColor(Look.SUN);
-                    g.drawString("New in OXYGEN", 46, top + 24);
-                    g.setFont(Look.body(14f));
+                for (String n : news) all.addAll(wrap(g, n, getWidth() - 40));
+                if (y + 22 + all.size() * 20 < getHeight() - 6) {
+                    g.setFont(Look.heavy(14.5f));
                     g.setColor(Look.TEXT);
-                    for (int i = 0; i < all.size(); i++) g.drawString(all.get(i), 46, top + 45 + i * 19);
+                    g.drawString("New in this update", x, y + 18);
+                    g.setFont(Look.body(13.5f));
+                    g.setColor(Look.MUTED);
+                    for (int i = 0; i < all.size(); i++) g.drawString(all.get(i), x, y + 40 + i * 20);
                 }
             }
             g.dispose();
         }
 
-        private int badge(Graphics2D g, int x, String symbol, String name, boolean on, Color c) {
-            int w = 112, h = 84, y = 178;
-            g.setColor(on ? Look.GLASS : new Color(14, 28, 40, 150));
-            g.fill(Look.plate(x, y, w, h));
-            g.setColor(on ? c : new Color(0x5B7180));
-            g.fillRect(x + 3, y, w - 6, 5);
-            g.setFont(Look.heavy(30f));
-            g.drawString(symbol, x + 11, y + 48);
-            g.setFont(Look.body(13f));
-            g.setColor(on ? Look.TEXT : Look.MUTED);
-            g.drawString(name, x + 12, y + 70);
-            return x + w + 8;
+        /** Something this version comes with, or a pale circle when it doesn't. */
+        private int check(Graphics2D g, int x, String name, boolean on) {
+            int y = 193;
+            if (on) {
+                g.setColor(Look.white(235));
+                g.fill(new java.awt.geom.Ellipse2D.Double(x, y, 17, 17));
+                g.setColor(Look.INK);
+                g.setStroke(new BasicStroke(1.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                java.awt.geom.Path2D p = new java.awt.geom.Path2D.Double();
+                p.moveTo(x + 5, y + 8.8);
+                p.lineTo(x + 7.6, y + 11.4);
+                p.lineTo(x + 12.2, y + 6.2);
+                g.draw(p);
+            } else {
+                g.setColor(Look.white(90));
+                g.setStroke(new BasicStroke(1.4f));
+                g.draw(new java.awt.geom.Ellipse2D.Double(x + 0.8, y + 0.8, 15.4, 15.4));
+            }
+            g.setFont(Look.body(14f));
+            g.setColor(on ? Look.TEXT : Look.white(120));
+            g.drawString(name, x + 24, y + 13.6f);
+            return x + 24 + g.getFontMetrics().stringWidth(name) + 22;
         }
 
         private static List<String> wrap(Graphics2D g, String s, int w) {
@@ -416,7 +420,8 @@ final class Window extends JFrame {
     private static final class Chip extends JToggleButton {
         Chip(String t, boolean on, Runnable act) {
             super(t, on);
-            setFont(Look.heavy(11f));
+            setFont(Look.body(12.5f));
+            setOpaque(false);
             setContentAreaFilled(false);
             setBorderPainted(false);
             setFocusPainted(false);
@@ -425,21 +430,21 @@ final class Window extends JFrame {
         }
 
         @Override
-        public Dimension getPreferredSize() { return new Dimension(getFontMetrics(getFont()).stringWidth(getText()) + 20, 25); }
+        public Dimension getPreferredSize() { return new Dimension(getFontMetrics(getFont()).stringWidth(getText()) + 22, 26); }
 
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Look.smooth(g0);
-            g.setColor(isSelected() ? Look.TEXT : getModel().isRollover() ? new Color(0x2C4353) : new Color(0x1D303E));
-            g.fill(Look.plate(0, 0, getWidth(), getHeight()));
+            g.setColor(isSelected() ? Look.white(235) : getModel().isRollover() ? Look.white(40) : Look.white(0));
+            g.fill(Look.round(0.5, 0.5, getWidth() - 1, getHeight() - 1, 12.5));
             if (isFocusOwner()) {
-                g.setColor(Look.CORAL);
-                g.draw(Look.plate(0, 0, getWidth() - 1, getHeight() - 1));
+                g.setColor(Look.white(200));
+                g.draw(Look.round(0.5, 0.5, getWidth() - 1, getHeight() - 1, 12.5));
             }
             g.setFont(getFont());
-            g.setColor(isSelected() ? Look.INK : Look.MUTED);
+            g.setColor(isSelected() ? Look.INK : Look.white(205));
             FontMetrics m = g.getFontMetrics();
-            g.drawString(getText(), (getWidth() - m.stringWidth(getText())) / 2f, (getHeight() - m.getHeight()) / 2f + m.getAscent());
+            g.drawString(getText(), (getWidth() - m.stringWidth(getText())) / 2f, Look.middle(this, m));
             g.dispose();
         }
     }
@@ -460,30 +465,28 @@ final class Window extends JFrame {
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Look.smooth(g0);
             if (on) {
-                g.setColor(Look.GLASS_UP);
-                g.fill(Look.plate(0, 1, getWidth() - 6, getHeight() - 3));
-                g.setColor(Look.CORAL);
-                g.fillRect(0, 8, 3, getHeight() - 17);
+                g.setColor(Look.white(46));
+                g.fill(Look.round(0, 1, getWidth() - 7, getHeight() - 3, 12));
             }
-            g.setFont(Look.heavy(14f));
+            g.setFont(Look.heavy(14.5f));
             g.setColor(Look.TEXT);
             String id = v.id;
-            while (id.length() > 3 && g.getFontMetrics().stringWidth(id) > getWidth() - 74) id = id.substring(0, id.length() - 2) + "…";
-            g.drawString(id, 12, 18);
+            while (id.length() > 3 && g.getFontMetrics().stringWidth(id) > getWidth() - 92) id = id.substring(0, id.length() - 2) + "…";
+            g.drawString(id, 13, 19);
             g.setFont(Look.body(12f));
-            g.setColor(Look.MUTED);
-            g.drawString(v.date, 12, 33);
-            int x = getWidth() - 34;
+            g.setColor(Look.white(165));
+            g.drawString(v.date, 13, 35);
+            String tag = v.menu ? "OXYGEN" : v.boost ? "FPS" : "";
+            g.setFont(v.menu ? Look.heavy(10.5f) : Look.body(12f));
+            int tw = g.getFontMetrics().stringWidth(tag), x = getWidth() - 21 - tw;
             if (v.menu) {
-                g.setColor(Look.CORAL);
-                g.fill(Look.plate(x, 9, 22, 22));
+                g.setColor(Look.white(235));
+                g.fill(Look.round(x - 9, 12.5, tw + 18, 18, 9));
                 g.setColor(Look.INK);
-                g.setFont(Look.heavy(14f));
-                g.drawString("O", x + 5.2f, 25.5f);
-            } else if (v.boost) {
-                g.setFont(Look.body(12f));
-                g.setColor(Look.MINT);
-                g.drawString("FPS", x, 25);
+                g.drawString(tag, x, 25.3f);
+            } else {
+                g.setColor(Look.white(165));
+                g.drawString(tag, x, 26);
             }
             g.dispose();
         }
@@ -503,15 +506,14 @@ final class Window extends JFrame {
         protected JButton createIncreaseButton(int o) { return none(); }
 
         @Override
-        protected void paintTrack(Graphics g, JComponent c, Rectangle r) {
-            g.setColor(new Color(0x12212D));
-            g.fillRect(r.x, r.y, r.width, r.height);
-        }
+        protected void paintTrack(Graphics g, JComponent c, Rectangle r) { }
 
         @Override
-        protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
-            g.setColor(new Color(0x5B7485));
-            g.fillRect(r.x + 2, r.y, r.width - 4, r.height);
+        protected void paintThumb(Graphics g0, JComponent c, Rectangle r) {
+            Graphics2D g = Look.smooth(g0);
+            g.setColor(Look.white(isDragging || isThumbRollover() ? 165 : 105));
+            g.fill(Look.round(r.x + r.width - 4, r.y + 1, 4, r.height - 2, 2));
+            g.dispose();
         }
     }
 }

@@ -34,10 +34,12 @@ public final class Ui {
 	public GuiGraphicsExtractor g;
 	public final Font font = Minecraft.getInstance().font;
 	public int mx, my;
+	/** How large one unit of this menu is in the game's scaled pixels. Only the main menu has its own units. */
+	public float scale = 1;
 	private int clipX0 = Integer.MIN_VALUE, clipY0, clipX1, clipY1;
 	private boolean clipped;
 	private boolean blocked;
-	/** True in the menus outside of a world, where OXYGEN's sky is the background. */
+	/** True in the menus outside of a world, where OXYGEN's landscape is the background. */
 	private boolean sky;
 
 	private List<Zone> zones = new ArrayList<>();
@@ -57,8 +59,8 @@ public final class Ui {
 
 	public void begin(GuiGraphicsExtractor graphics) {
 		g = graphics;
-		mx = g.mouseX();
-		my = g.mouseY();
+		mx = (int) Math.floor(g.mouseX() / scale);
+		my = (int) Math.floor(g.mouseY() / scale);
 		long now = System.nanoTime();
 		dt = Math.min(0.1f, (now - last) / 1e9f);
 		last = now;
@@ -165,19 +167,24 @@ public final class Ui {
 
 	public void disc(int x, int y, int s, int color) { image(SHEET, x, y, s, s, 0, 136, 128, 128, 512, 512, color); }
 
-	/** A pane of frosted glass. In the menus it blurs the sky behind it, over a world the game has already blurred everything. */
+	/** A pane of frosted glass. In the menus it blurs the landscape behind it, over a world the game has already blurred everything. */
 	public void pane(int x, int y, int w, int h, int r) { pane(x, y, w, h, r, 1f, 0f); }
 
 	/** {@code a} is how much of it is there while it fades in, {@code lit} turns it into white glass. */
 	public void pane(int x, int y, int w, int h, int r, float a, float lit) {
 		if (a <= 0.01f) return;
 		if (sky) Sky.frost(g, x, y, w, h, r);
-		int out = Math.round(r * 1.8f), s = out - r;
-		nine(SHADOW, x - s, y - s, w + 2 * s, h + 2 * s, out, Skin.alpha(0xFF04142C, 0.32f * a));
+		shadow(x, y, w, h, r, a);
 		round(x, y, w, h, r, Skin.alpha(sky ? Sky.tint() : Skin.NAVY, (sky ? 0.36f : 0.46f) * a * (1 - 0.8f * lit)));
-		if (lit > 0.01f) round(x, y, w, h, r, Skin.white(0.46f * lit * a));
+		if (lit > 0.01f) round(x, y, w, h, r, Skin.white(0.78f * lit * a));
 		shine(x, y, w, h, r, a);
 		if (lit > 0.01f) shine(x, y, w, h, r, a * lit);
+	}
+
+	/** What a pane throws around itself; the place of the pane itself stays free. */
+	public void shadow(int x, int y, int w, int h, int r, float a) {
+		int out = Math.round(r * 1.8f), s = out - r;
+		nine(SHADOW, x - s, y - s, w + 2 * s, h + 2 * s, out, Skin.alpha(0xFF04142C, 0.32f * a));
 	}
 
 	/** A pane that lies on top of another one. */
@@ -206,12 +213,22 @@ public final class Ui {
 		round(x, y, Math.max(h, (int) Math.round(w * Math.clamp(part, 0, 1))), h, h / 2, Skin.accent());
 	}
 
-	/** The name, {@code size} 1 is 204 by 32. */
-	public void wordmark(int cx, int cy, float size, float a) {
+	/** The name in large letters. They are 203 wide and 27 high; x, y is where the O begins. */
+	public void wordmark(float x, float y, float a) {
 		g.pose().pushMatrix();
-		g.pose().translate(cx, cy);
-		g.pose().scale(size, size);
-		image(WORDMARK, -102, -16, 204, 32, Skin.white(a));
+		g.pose().translate(x - 6.5f, y - 9.5f);
+		image(WORDMARK, 0, 0, 216, 46, Skin.white(a));
+		g.pose().popMatrix();
+	}
+
+	private static final Identifier ICONS = Oxygen.id("textures/gui/icons.png");
+	public static final int WORLD = 0, FRIENDS = 1, MODDED = 2, WEAR = 3, SLIDERS = 4, GEAR = 5, PLAY = 6;
+
+	public void icon(int which, float x, float y, float size, int color) {
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(size / 24, size / 24);
+		image(ICONS, 0, 0, 24, 24, which % 4 * 128, which / 4 * 128, 128, 128, 512, 256, color);
 		g.pose().popMatrix();
 	}
 
@@ -227,6 +244,52 @@ public final class Ui {
 	}
 
 	// ---------------------------------------------------------------- lettering
+
+	/**
+	 * Lettering of any size, drawn dot for dot on the screen so that it is always crisp. {@code base} is the line it stands
+	 * on; {@code side} is 0 when x is its left end, 0.5 for the middle and 1 for the right end. Returns how wide it is.
+	 */
+	public float large(String s, float x, float base, float size, boolean bold, int color, float side) {
+		float dots = Minecraft.getInstance().getWindow().getGuiScale(), one = g.pose().m00() * dots; // real pixels in one unit
+		if (!Skin.latin(s)) { // other alphabets: the game's own letters, enlarged
+			Component c = bold ? Skin.heavy(s) : Skin.body(s);
+			float k = size / 8.6f, w = font.width(c) * k;
+			g.pose().pushMatrix();
+			g.pose().translate(x - w * side, base - 7 * k);
+			g.pose().scale(k, k);
+			g.text(font, c, 0, 0, color, false);
+			g.pose().popMatrix();
+			return w;
+		}
+		Component c = Skin.large(s, Skin.rung(size * one, bold), bold);
+		int w = font.width(c);
+		int px = Math.round(x * one + g.pose().m20() * dots - w * side), py = Math.round(base * one + g.pose().m21() * dots);
+		if (color >>> 24 > 3) {
+			g.pose().pushMatrix();
+			g.pose().identity().scale(1 / dots, 1 / dots);
+			g.pose().translate(px, py - 7); // the game puts the line 7 below the top
+			g.text(font, c, 0, 0, color, false);
+			g.pose().popMatrix();
+		}
+		return w / one;
+	}
+
+	/** The same with a soft shadow, for lettering that stands right in the landscape. */
+	public float largeOnSky(String s, float x, float base, float size, boolean bold, int color, float side) {
+		float a = (color >>> 24) / 255f;
+		large(s, x, base + size * 0.15f, size, bold, Skin.alpha(0xFF04142E, 0.22f * a), side);
+		large(s, x, base + size * 0.06f, size, bold, Skin.alpha(0xFF04142E, 0.50f * a), side);
+		return large(s, x, base, size, bold, color, side);
+	}
+
+	public float largeWidth(String s, float size, boolean bold) { return large(s, 0, 0, size, bold, 0, 0); }
+
+	public String trimLarge(String s, float size, boolean bold, float width) {
+		if (largeWidth(s, size, bold) <= width) return s;
+		int n = s.length();
+		while (n > 1 && largeWidth(s.substring(0, n).stripTrailing() + "…", size, bold) > width) n--;
+		return s.substring(0, n).stripTrailing() + "…";
+	}
 
 	public int width(Component c) { return font.width(c); }
 
@@ -391,6 +454,8 @@ public final class Ui {
 	}
 
 	public boolean scroll(double x, double y, double amount) {
+		x /= scale;
+		y /= scale;
 		for (Scroller s : scrollers.reversed()) {
 			if (x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h && s.max > 0) {
 				scrolls.put(s.id, (float) Math.clamp(scrolls.getOrDefault(s.id, 0f) - amount * 26, 0, s.max));
@@ -403,6 +468,8 @@ public final class Ui {
 	// ---------------------------------------------------------------- input
 
 	public boolean click(double x, double y, int button) {
+		x /= scale;
+		y /= scale;
 		for (Zone z : zones.reversed()) {
 			if (!z.has(x, y)) continue;
 			focus = null;
@@ -422,7 +489,7 @@ public final class Ui {
 
 	public boolean drag(double x) {
 		if (dragging == null) return false;
-		dragging.drag.accept(x);
+		dragging.drag.accept(x / scale);
 		return true;
 	}
 
@@ -452,7 +519,7 @@ public final class Ui {
 	/** The middle of every button, for {@link Tell}. */
 	public String places() {
 		StringBuilder b = new StringBuilder();
-		for (Zone z : zones) if (z.click != null) b.append(" | ").append(z.id).append(" @").append(z.x + z.w / 2).append(',').append(z.y + z.h / 2);
+		for (Zone z : zones) if (z.click != null) b.append(" | ").append(z.id).append(" @").append(Math.round((z.x + z.w / 2f) * scale)).append(',').append(Math.round((z.y + z.h / 2f) * scale));
 		return b.toString();
 	}
 

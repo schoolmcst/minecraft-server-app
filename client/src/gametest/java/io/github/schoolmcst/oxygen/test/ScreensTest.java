@@ -54,10 +54,15 @@ public class ScreensTest implements FabricClientGameTest {
 		c.runOnClient(mc -> mc.options.guiScale().set(3));
 		c.runOnClient(mc -> mc.getWindow().setGuiScale(3));
 		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
-		for (float h : new float[]{12, 19, 5}) {
+		String[] extras = {"", "glasswings", "halo", "emberwings", "orbit"};
+		float[] hours = {12, 18.6f, 23, 6.5f, 17.2f};
+		for (int i = 0; i < hours.length; i++) {
+			float h = hours[i];
 			c.runOnClient(mc -> Sky.pretendHour(h));
+			set("wear.extra", extras[i]);
 			shot("title-" + (int) h);
 		}
+		set("wear.extra", "");
 		open("menu-features", t -> new ClientMenu(t, ClientMenu.Page.FEATURES));
 		press("o:coords");
 		shot("feature-settings");
@@ -88,6 +93,7 @@ public class ScreensTest implements FabricClientGameTest {
 		open("options", t -> new OptionsScreen(t, net.minecraft.client.Minecraft.getInstance().options));
 
 		c.runOnClient(mc -> Sky.pretendHour(12));
+		set("wear.cape", "");
 		try (TestSingleplayerContext world = c.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			world.getServer().runCommand("time set noon");
@@ -180,7 +186,10 @@ public class ScreensTest implements FabricClientGameTest {
 		}
 		c.waitForScreen(TitleScreen.class);
 		c.waitTicks(20);
-		for (int[] s : new int[][]{{1920, 1080, 4}, {1920, 1080, 3}, {1280, 720, 3}, {1280, 720, 2}, {854, 480, 2}}) {
+		int n = 0;
+		for (int[] s : new int[][]{{1920, 1080, 4}, {1920, 1080, 3}, {1920, 1080, 2}, {1280, 720, 3}, {1280, 720, 2}, {854, 480, 2}, {1720, 720, 3}, {1024, 768, 3}}) {
+			float hour = new float[]{12, 18.6f, 23, 6.5f}[n++ % 4];
+			c.runOnClient(mc -> Sky.pretendHour(hour));
 			c.getInput().resizeWindow(s[0], s[1]);
 			c.runOnClient(mc -> mc.options.guiScale().set(s[2]));
 			c.runOnClient(mc -> mc.resizeGui());
