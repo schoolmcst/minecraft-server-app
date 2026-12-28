@@ -1,0 +1,19 @@
+{
+  "launcher": {
+    "version": "0.1.0",
+    "file": "oxygen-launcher.jar",
+    "sha256": "3a15afa8a970785b8f178b3fb63b64fa87830b34825367bfb52c3082b08b190a"
+  },
+  "clients": {
+    "26.4.1": {
+      "version": "0.1.0",
+      "file": "oxygen-client-0.1.0-mc26.4.1.jar",
+      "sha256": "c9150d3752d34d21d8212ed834d47d9efb7ba87e5d92a156cd34195a1272e1a2"
+    }
+  },
+  "notes": [
+    "First version: OXYGEN's own main menu, client menu, cosmetics, servers page and modded worlds, for Minecraft 26.4.1.",
+    "22 switchable features, all off until you turn them on.",
+    "The launcher starts every Minecraft version, with the FPS boost and shaders where Sodium and Iris exist."
+  ]
+}
