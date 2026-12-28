@@ -1,19 +1,20 @@
 {
   "launcher": {
-    "version": "0.1.0",
+    "version": "0.2.0",
     "file": "oxygen-launcher.jar",
-    "sha256": "599b53f897a749539bc45ec02cece29c932b9bf218830a68ce20e50d7d2e26ff"
+    "sha256": "76c3edd9b3240039b017f70731d3c74f5ddbd8f624ad57d80d68b87ce2a426ed"
   },
   "clients": {
     "26.4.1": {
-      "version": "0.1.1",
-      "file": "oxygen-client-0.1.1-mc26.4.1.jar",
-      "sha256": "741cb37933bf33d77d29bf3a3a55d191a3667393f9832b2b3247f15ab1694161"
+      "version": "0.2.0",
+      "file": "oxygen-client-0.2.0-mc26.4.1.jar",
+      "sha256": "11f58d46da6cba44c98840ff9d775090e4c5e981bf896fcdcb602d0ad6f08fd3"
     }
   },
   "notes": [
-    "Leaving a server brings you back to OXYGEN's Servers page.",
-    "Joining a server the first time goes straight on to that server after the game's notice.",
-    "The mod picker shows what OXYGEN already includes."
+    "A new, much bigger main menu: large glass buttons, your own player with everything it wears, and islands in the sky behind it.",
+    "Morning, day, sunset and night follow your clock. In Client, Look you can also keep the one you like best.",
+    "Continue takes you straight back into your last world or onto your last server.",
+    "Frosted glass in every other menu and in the launcher, with clearer lettering and less clutter."
   ]
 }
