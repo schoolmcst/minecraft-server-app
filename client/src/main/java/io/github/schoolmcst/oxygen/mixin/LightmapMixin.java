@@ -19,6 +19,7 @@ public abstract class LightmapMixin {
 		boolean on = Features.BRIGHT.on();
 		if (on) {
 			state.nightVisionEffectIntensity = 1f;
+			state.ambientColor = LightmapRenderStateExtractor.WHITE;
 			state.darknessEffectScale = 0f;
 		}
 		if (on != oxygen$was) state.needsUpdate = true;

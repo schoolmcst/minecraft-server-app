@@ -6,6 +6,7 @@ import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
@@ -151,8 +152,14 @@ public final class WorldPacks {
 	private static void create(Minecraft mc, Screen from, Pack p) {
 		CreateWorldScreen.openFresh(mc, () -> mc.gui.setScreen(from));
 		if (p != null && mc.gui.screen() instanceof CreateWorldScreen c) {
+			// The box belongs to the game's own screen; writing in it also tells the screen the name.
+			for (var e : c.children()) {
+				if (e instanceof EditBox box) {
+					box.setValue(p.name);
+					break;
+				}
+			}
 			c.getUiState().setName(p.name);
-			c.resize(c.width, c.height);
 		}
 	}
 

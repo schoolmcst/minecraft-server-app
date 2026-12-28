@@ -58,8 +58,8 @@ public final class TitleMenu {
 		boolean wide = w >= 400;
 		int gap = 4, margin = wide ? Math.max(18, w / 18) : 12;
 		boolean side = wide && (last != null || WorldPacks.current() != null);
-		int tableW = side ? Math.min(330, (int) (w * 0.62)) : Math.min(420, w - margin * 2);
-		int tileW = (tableW - gap * 2) / 3, tileH = Math.clamp((h - 118) / 2, 44, 74);
+		int tableW = side ? Math.min(450, (int) (w * 0.62)) : Math.min(520, w - margin * 2);
+		int tileW = (tableW - gap * 2) / 3, tileH = Math.clamp((h - 118) / 2, 44, 104);
 		int blockH = 50 + tileH * 2 + gap + 8;
 		int top = Math.max(10, (h - 22 - blockH) / 2), x0 = margin;
 
@@ -83,7 +83,7 @@ public final class TitleMenu {
 		WorldPacks.Pack pack = WorldPacks.current();
 		if (last != null || pack != null) {
 			int cw = side ? w - x0 - tableW - margin - 8 : 0, cx = x0 + tableW + 8;
-			if (cw >= 92) card(cx, y0, Math.min(cw, 170), tileH * 2 + gap, pack);
+			if (cw >= 92) card(cx, y0, Math.min(cw, 220), tileH * 2 + gap, pack);
 		}
 
 		// ---- bottom row

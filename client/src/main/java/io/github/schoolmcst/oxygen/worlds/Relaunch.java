@@ -34,7 +34,10 @@ final class Relaunch {
 		if (pack != null) {
 			jvm.add("-Doxygen.home=" + home);
 			jvm.add("-Doxygen.pack=" + pack.id);
-			jvm.add("-Dfabric.addMods=" + home.resolve("mods"));
+			// Started from the OXYGEN launcher, OXYGEN's own mods have a folder of their own (fabric.modsFolder, passed on above),
+			// so the world's mods are the extra ones. Otherwise the world's folder comes first and ours are the extra ones.
+			boolean own = System.getProperty("fabric.modsFolder") != null;
+			jvm.add("-Dfabric.addMods=" + (own ? pack.folder().resolve("mods") : home.resolve("mods")));
 		}
 		jvm.add("-cp");
 		jvm.add(System.getProperty("java.class.path"));

@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 
@@ -85,9 +86,10 @@ public class ModdedWorldTest implements FabricClientGameTest {
 		c.waitFor(mc -> mc.level != null && mc.player != null && mc.gui.screen() == null, 20 * 180);
 		c.waitTicks(80);
 		shot("inside-world");
-		c.runOnClient(mc -> mc.disconnectWithSavingScreen());
-		c.waitFor(mc -> mc.level == null, 20 * 60);
-		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
+		c.waitTicks(5);
+		c.clickScreenButton("menu.returnToMenu");
+		c.waitFor(mc -> mc.level == null && mc.gui.screen() instanceof TitleScreen, 20 * 60);
 		c.waitTicks(20);
 		shot("inside-title");
 		Path save = FabricLoader.getInstance().getGameDir().resolve("saves").resolve(p.name).resolve("level.dat");
