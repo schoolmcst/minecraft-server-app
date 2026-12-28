@@ -34,7 +34,7 @@ public final class Zoom {
 
 	public static boolean scrolled(double amount) {
 		if (!held()) return false;
-		wanted = Math.clamp((wanted == 0 ? 4 : wanted) * Math.pow(1.18, Math.signum(amount)), 1.5, 40);
+		wanted = Math.clamp((wanted == 0 ? 4 : wanted) * Math.pow(1.18, Math.clamp(amount, -4, 4)), 1.5, 40);
 		return true;
 	}
 }
