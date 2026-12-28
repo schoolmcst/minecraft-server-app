@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 public final class Tell {
 	public static final boolean ON = Boolean.getBoolean("oxygen.clicks");
 	public static Ui shown; // the OXYGEN buttons that were drawn last
+	private static Screen on;
 	private static String last = "";
 
 	private Tell() { }
@@ -24,6 +25,10 @@ public final class Tell {
 	static void tick(Minecraft mc) {
 		if (!ON) return;
 		Screen s = mc.gui.screen();
+		if (s != on) {
+			on = s;
+			shown = null;
+		}
 		StringBuilder b = new StringBuilder("OXYGEN screen ");
 		if (s == null) b.append("none");
 		else {
@@ -32,7 +37,6 @@ public final class Tell {
 				if (w.isActive()) b.append(" | ").append(w.getMessage().getString()).append(" @").append(w.getX() + w.getWidth() / 2).append(',').append(w.getY() + w.getHeight() / 2);
 			if (shown != null) b.append(shown.places());
 		}
-		shown = null;
 		if (b.toString().equals(last)) return;
 		last = b.toString();
 		Oxygen.LOG.info(last);
