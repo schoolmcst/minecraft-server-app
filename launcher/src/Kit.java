@@ -31,8 +31,8 @@ final class Kit {
     private static Path home() {
         String t = System.getProperty("oxygen.home");
         if (t != null) return Paths.get(t).toAbsolutePath();
-        String la = System.getenv("LOCALAPPDATA");
-        return la != null ? Paths.get(la, "OXYGEN") : Paths.get(System.getProperty("user.home"), MAC ? "Library/Application Support/OXYGEN" : ".oxygen");
+        String ad = System.getenv("APPDATA"); // next to .minecraft; the installer puts the program itself in LOCALAPPDATA\OXYGEN
+        return ad != null ? Paths.get(ad, "OXYGEN") : Paths.get(System.getProperty("user.home"), MAC ? "Library/Application Support/OXYGEN" : ".oxygen");
     }
 
     private static Path minecraft() {

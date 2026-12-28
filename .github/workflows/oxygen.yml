@@ -58,7 +58,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist }
       - name: Get a screen
-        run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri xdotool imagemagick > /dev/null && mkdir -p /tmp/pics
+        run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri xdotool x11-utils imagemagick > /dev/null && mkdir -p /tmp/pics
       - name: Every screen in the real game
         working-directory: client
         run: JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
@@ -131,8 +131,8 @@ jobs:
             --input in --main-jar oxygen-launcher.jar --main-class Starter --icon launcher/oxygen.ico --add-modules "$MODS" \
             --jlink-options "--strip-debug --no-man-pages --no-header-files --strip-native-commands --compress zip-9" \
             --java-options "-XX:+UseSerialGC" --java-options "-XX:TieredStopAtLevel=1" --java-options "-Xmx400m" \
-            --win-per-user-install --install-dir "Programs\\OXYGEN" --win-shortcut --win-menu --win-menu-group OXYGEN \
-            --win-upgrade-uuid 6f1b8a52-3c5e-4b77-9d0a-08e0f5a26410 --dest out
+            --win-per-user-install --win-shortcut --win-menu --win-menu-group OXYGEN \
+            --win-upgrade-uuid 6f1b8a52-3c5e-4b77-9d0a-08e0f5a26410 --dest out --verbose > jpackage.log 2>&1 || { grep -i "error\|warning" jpackage.log | head -40; exit 1; }
           mv out/*.exe out/OXYGEN-setup.exe && ls -la out
       - name: Install it and open it
         shell: pwsh
@@ -140,8 +140,8 @@ jobs:
           New-Item -ItemType Directory -Force pics | Out-Null
           $p = Start-Process -Wait -PassThru -FilePath out\OXYGEN-setup.exe -ArgumentList '/qn'
           "setup ended with $($p.ExitCode)"
-          $exe = "$env:LOCALAPPDATA\Programs\OXYGEN\OXYGEN.exe"
-          Get-ChildItem "$env:LOCALAPPDATA\Programs\OXYGEN", "$env:USERPROFILE\Desktop", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\OXYGEN" -ErrorAction SilentlyContinue | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
+          $exe = "$env:LOCALAPPDATA\OXYGEN\OXYGEN.exe"
+          Get-ChildItem "$env:LOCALAPPDATA\OXYGEN", "$env:USERPROFILE\Desktop", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\OXYGEN" -ErrorAction SilentlyContinue | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
           if (!(Test-Path $exe)) { throw 'OXYGEN.exe is missing' }
           Start-Process python -ArgumentList '-m', 'http.server', '8098', '-d', 'dist' -WindowStyle Hidden
           $env:JAVA_TOOL_OPTIONS = '-Doxygen.release=http://localhost:8098/'

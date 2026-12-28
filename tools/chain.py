@@ -3,7 +3,7 @@
    the launcher sets versions up, the game starts from the file it wrote, a modded world gets made, the game restarts into it,
    and at the end everything again with real clicks and key presses, without any test tool.
       chain.py <folder with the release and test jars> <folder for pictures> [assets folder]"""
-import functools, glob, hashlib, http.server, json, os, re, shutil, subprocess, sys, threading, time, urllib.request, zipfile
+import glob, hashlib, http.server, json, os, re, shutil, subprocess, sys, threading, time, urllib.request, zipfile
 
 DIST, PICS = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ASSETS = os.path.abspath(sys.argv[3]) if len(sys.argv) > 3 else None
@@ -120,9 +120,12 @@ def run(name, cmd, secs):
 
 def stacks(pid, name):
     try:
-        open(os.path.join(PICS, name + '-stacks.txt'), 'wb').write(subprocess.run(['jstack', str(pid)], capture_output=True, timeout=30).stdout)
+        out = subprocess.run(['jstack', str(pid)], capture_output=True, timeout=30).stdout.decode('utf-8', 'replace')
+        open(os.path.join(PICS, name + '-stacks.txt'), 'w', encoding='utf-8').write(out)
+        return out
     except Exception as e:
         print('no stacks:', e)
+        return ''
 
 
 # ---------------------------------------------------------------- a real window, real clicks
@@ -152,10 +155,10 @@ class Window:
             self.id = found[0] if found else None
         else:
             self.id = None
-            for i in self.sh('xdotool', 'search', '--name', '^Minecraft').split():
-                g = dict(l.split('=', 1) for l in self.sh('xdotool', 'getwindowgeometry', '--shell', i).splitlines() if '=' in l)
-                if int(g.get('WIDTH', 0)) >= 800:
-                    self.id, self.w, self.h = i, int(g['WIDTH']), int(g['HEIGHT'])
+            for l in self.sh('xwininfo', '-root', '-tree').splitlines():
+                m = re.match(r'\s+(0x[0-9a-f]+) .*?(\d+)x(\d+)\+', l)
+                if m and int(m[2]) >= 800 and self.id is None:
+                    self.id, self.w, self.h = m[1], int(m[2]), int(m[3])
         if self.id is None:
             return False
         if WIN:
@@ -252,9 +255,17 @@ class Game:
 # ---------------------------------------------------------------- the chain
 
 part('Setting up with the launcher')
-handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=DIST)
-handler.log_message = lambda *a: None
-server = http.server.ThreadingHTTPServer(('127.0.0.1', 8098), handler)
+
+
+class Files(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *a):
+        super().__init__(*a, directory=DIST)
+
+    def log_message(self, *a):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 8098), Files)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 with zipfile.ZipFile(os.path.join(MC, 'mods', 'decoy.jar'), 'w') as z:  # the player's own mods folder must stay out of it
     z.writestr('fabric.mod.json', '{"schemaVersion":1,"id":"decoy","version":"1"}')
@@ -321,11 +332,13 @@ if g.clicks() - before > 1:
     time.sleep(1)
 g.win.click(213, 174)
 g.wait('Stopping (singleplayer )?server', 30)
-g.wait('All dimensions are saved', 60)
-time.sleep(12)
+time.sleep(25)
 g.win.find()
 g.win.picture('left')
-stacks(g.p.pid, 'after-leaving')
+now = stacks(g.p.pid, 'after-leaving')
+if '"Render thread"' not in now or '"Server thread"' in now or '.disconnect' in now:
+    fail('leaving the world never finished')
+print('left the world, back at the title')
 kill()
 
 g = Game('title', command('oxygen-' + GAME))
