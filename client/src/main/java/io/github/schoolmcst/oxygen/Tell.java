@@ -29,7 +29,7 @@ public final class Tell {
 		else {
 			b.append(s.getClass().getSimpleName()).append(' ').append(s.width).append('x').append(s.height);
 			for (AbstractWidget w : Screens.getWidgets(s))
-				if (w.visible && w.active) b.append(" | ").append(w.getMessage().getString()).append(" @").append(w.getX() + w.getWidth() / 2).append(',').append(w.getY() + w.getHeight() / 2);
+				if (w.isActive()) b.append(" | ").append(w.getMessage().getString()).append(" @").append(w.getX() + w.getWidth() / 2).append(',').append(w.getY() + w.getHeight() / 2);
 			if (shown != null) b.append(shown.places());
 		}
 		shown = null;
