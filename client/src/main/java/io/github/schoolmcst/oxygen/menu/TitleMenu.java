@@ -166,16 +166,17 @@ public final class TitleMenu {
 
 	/** Back into the last world or onto the last server with one click. */
 	private void resume(WorldPacks.Pack pack, float in) {
-		int bw = 162, bh = 29, x = Math.min(stand - bw / 2 + 5, w - 26 - bw), y = floor + 6;
+		int bw = 152, bh = 33, x = Math.min(stand - bw / 2 + 4, w - 26 - bw), y = floor + 4;
 		String what = pack != null ? "Play" : "Continue", name = pack != null ? pack.name : last.name();
 		float t = ui.anim("resume", ui.hover(x, y, bw, bh) || ui.focused("resume"), 15);
+		int ink = Skin.alpha(Skin.INK, in);
 		ui.g.pose().pushMatrix();
 		ui.g.pose().translate(0, -1.5f * t);
 		ui.shadow(x, y, bw, bh, bh / 2, in);
 		ui.round(x, y, bw, bh, bh / 2, Skin.white((0.90f + 0.10f * t) * in));
-		ui.icon(Ui.PLAY, x + 13, y + (bh - 12) / 2f, 12, Skin.alpha(Skin.INK, in));
-		float used = 30 + ui.large(what, x + 30, y + bh / 2f + 4.1f, 11.5f, true, Skin.alpha(Skin.INK, in), 0);
-		ui.large(ui.trimLarge(name, 9, false, bw - used - 23), x + bw - 15, y + bh / 2f + 3.4f, 9, false, Skin.alpha(Skin.INK, 0.72f * in), 1);
+		ui.icon(Ui.PLAY, x + 13, y + (bh - 14) / 2f, 14, ink);
+		ui.large(what, x + 36, y + 15, 11, true, ink, 0);
+		ui.large(ui.trimLarge(name, 8.4f, false, bw - 36 - 13), x + 36, y + 25.4f, 8.4f, false, Skin.alpha(Skin.INK, 0.74f * in), 0);
 		ui.focus("resume", x, y, bw, bh, bh / 2);
 		ui.g.pose().popMatrix();
 		ui.zone("resume", x, y, bw, bh, pack != null ? () -> WorldPacks.enter(screen) : () -> LastPlayed.play(mc, screen, last));

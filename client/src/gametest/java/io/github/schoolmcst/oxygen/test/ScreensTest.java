@@ -187,12 +187,16 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitForScreen(TitleScreen.class);
 		c.waitTicks(20);
 		int n = 0;
+		set("last.server.ip", "localhost:26"); // as if a server had been the last thing
+		set("last.server.name", "Friend's server");
+		set("last.server.when", System.currentTimeMillis() + 60_000);
 		for (int[] s : new int[][]{{1920, 1080, 4}, {1920, 1080, 3}, {1920, 1080, 2}, {1280, 720, 3}, {1280, 720, 2}, {854, 480, 2}, {1720, 720, 3}, {1024, 768, 3}}) {
 			float hour = new float[]{12, 18.6f, 23, 6.5f}[n++ % 4];
 			c.runOnClient(mc -> Sky.pretendHour(hour));
 			c.getInput().resizeWindow(s[0], s[1]);
 			c.runOnClient(mc -> mc.options.guiScale().set(s[2]));
 			c.runOnClient(mc -> mc.resizeGui());
+			if (s[2] == 2) set("last.server.name", "The Building Club of Friends");
 			shot("title-" + s[0] + "x" + s[1] + "-" + s[2]);
 			open("menu-" + s[0] + "x" + s[1] + "-" + s[2], t -> new ClientMenu(t, ClientMenu.Page.COSMETICS));
 			c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
