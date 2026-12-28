@@ -101,7 +101,20 @@ def command(vid, extra=()):
             '--userType', 'legacy', '--versionType', 'release', '--width', '854' if WIN else '1280', '--height', '480' if WIN else '720']
 
 
-def run(name, cmd, secs):
+def native_crash(name, folder):
+    """When the Java program itself crashed, it leaves a file that says in which library. Returns that line."""
+    where = ''
+    for f in glob.glob(os.path.join(glob.escape(folder), 'hs_err_pid*.log')):
+        t = open(f, encoding='utf-8', errors='replace').read()
+        m = re.search(r'# Problematic frame:\s*\n# (.*)', t)
+        where = m[1].strip() if m else 'unknown place'
+        print(f'{name} crashed in: {where}')
+        print('\n'.join(re.findall(r'(?s)(?:Native frames|Java frames).*?\n\n', t))[:3500])
+        shutil.move(f, os.path.join(PICS, f'{name}-{os.path.basename(f)}'))
+    return where
+
+
+def run(name, cmd, secs, again=True):
     log = os.path.join(PICS, name + '.log')
     with open(log, 'wb') as f:
         p = subprocess.Popen(cmd, cwd=MC, stdout=f, stderr=subprocess.STDOUT)
@@ -114,6 +127,10 @@ def run(name, cmd, secs):
     text = open(log, encoding='utf-8', errors='replace').read()
     print('\n'.join(l[:220] for l in text.splitlines() if 'OXYGEN' in l or 'oxygen' in l.lower() and 'ERROR' in l)[-3000:])
     if code != 0:
+        where = native_crash(name, MC)
+        if again and re.search('libgallium|opengl32|vulkan_lvp|libvulkan_lvp', where):
+            print("That is this test machine's software graphics driver, which players don't have. Trying once more.")
+            return run(name, cmd, secs, False)
         print(text[-5000:])
         fail(f'{name}: {code}')
 
@@ -245,6 +262,7 @@ class Game:
             if re.search(what, self.text()):
                 return
             if self.p.poll() is not None:
+                native_crash(self.name, MC)
                 print(self.text()[-4000:])
                 fail(f'{self.name}: the game closed early ({self.p.returncode})')
             time.sleep(1)
