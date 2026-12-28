@@ -5,6 +5,7 @@
 	"client": [
 		"AvatarRendererMixin",
 		"CameraMixin",
+		"GuiMixin",
 		"LightmapMixin",
 		"MouseHandlerMixin",
 		"ScreenEffectMixin",

@@ -197,13 +197,17 @@ class Window:
         else:
             self.sh('xdotool', 'click', '1')
 
-    def escape(self):
+    def key(self, name):
         if WIN:
-            self.u.keybd_event(0x1B, 1, 0, 0)
-            time.sleep(0.06)
-            self.u.keybd_event(0x1B, 1, 2, 0)
+            code, scan = {'Escape': (0x1B, 1), 'Shift_R': (0xA1, 0x36)}[name]
+            self.u.keybd_event(code, scan, 0, 0)
+            time.sleep(0.08)
+            self.u.keybd_event(code, scan, 2, 0)
         else:
-            self.sh('xdotool', 'key', 'Escape')
+            self.sh('xdotool', 'key', name)
+
+    def escape(self):
+        self.key('Escape')
 
     def picture(self, name):
         to = os.path.join(PICS, f'hand-{name}.png')
@@ -249,6 +253,14 @@ class Game:
         self.win.picture(self.name + '-stuck')
         stacks(self.p.pid, self.name)
         fail(f'{self.name}: never saw "{what}"')
+
+    def times(self, what, n, secs):
+        end = time.time() + secs
+        while time.time() < end:
+            if len(re.findall(what, self.text())) >= n:
+                return
+            time.sleep(1)
+        fail(f'{self.name}: saw "{what}" only {len(re.findall(what, self.text()))} times')
 
     def clicks(self):
         return len(re.findall('OXYGEN click', self.text()))
@@ -421,28 +433,70 @@ time.sleep(5)
 g.win.picture('servers')
 g.press('join0')
 g.until('Notice', 10)
-time.sleep(1)
+time.sleep(3)
 g.win.picture('notice')
+g.press('Do not show this screen again')
 g.press('Proceed')
-h.wait('Player0 joined the game', 60)
+h.times('Player0 joined the game', 1, 60)
 g.until('none', 60)
 time.sleep(8)
 g.win.find()
 g.win.picture('joined')
-g.win.escape()
-time.sleep(2)
-g.win.picture('joined-pause')
-g.press('Disconnect')
-h.wait('Player0 left the game', 30)
-g.until('ServersScreen|TitleScreen', 30)
-time.sleep(4)
-g.win.picture('after-server')
-if g.screen()[0] == 'ServersScreen':
+
+
+def leave(n):
+    g.win.find()
     g.win.escape()
+    time.sleep(2)
+    g.press('Disconnect')
+    h.times('Player0 left the game', n, 30)
+    g.until('ServersScreen', 30)
+    time.sleep(3)
+
+
+leave(1)
+g.win.picture('after-server')
+g.press('full')
+g.until('JoinMultiplayerScreen', 10)
+g.press('Back')
+g.until('ServersScreen', 10)
+g.press('back')
 g.until('TitleScreen', 10)
 time.sleep(3)
 g.win.picture('jump-back')
-print('joined a server and left it again; the menu offers', [b for b in g.screen()[1]])
+g.press('resume')
+h.times('Player0 joined the game', 2, 60)
+g.until('none', 60)
+time.sleep(3)
+leave(2)
+g.press('back')
+g.until('TitleScreen', 10)
+print('joined from the Servers page and from the card, and left again')
+
+g.press('el:Sp')
+g.press('Create New World', 60)
+g.wait('Player0 joined the game', 240)
+g.until('none', 60)
+time.sleep(12)
+g.win.find()
+if g.screen()[0] == 'none':
+    g.win.key('Shift_R')
+g.until('ClientMenu|PauseScreen', 10)
+if g.screen()[0] == 'PauseScreen':
+    g.press('Client')
+g.until('ClientMenu', 10)
+time.sleep(1)
+g.win.picture('menu-in-world')
+g.press('navservers')
+g.until('ServersScreen', 10)
+g.press('join0')
+h.times('Player0 joined the game', 3, 90)
+g.until('none', 60)
+time.sleep(5)
+g.win.picture('switched')
+if not re.search('Saving worlds', g.text()):
+    fail('the world was not saved before joining')
+print('went from a world of their own straight to a server')
 open(os.path.join(WORK, 'stop'), 'w').close()
 kill()
 print('\nall fine')

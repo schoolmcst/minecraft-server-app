@@ -11,6 +11,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -37,6 +39,11 @@ public final class Features {
 		ALL.add(f);
 		if (f instanceof HudFeature h) HUD.add(h);
 		return f;
+	}
+
+	private static String server(ServerData s) {
+		if (s == null) return "Singleplayer";
+		return s.name == null || s.name.isBlank() || s.name.equals(I18n.get("selectServer.defaultName")) ? s.ip : s.name;
 	}
 
 	private static String clock() {
@@ -86,7 +93,7 @@ public final class Features {
 		add(new HudFeature("clock", "Clock", "The real time", 1f, 0f, mc -> List.of(clock()))).with(new Option.Flip("f.clock.day24", "24-hour clock", false));
 		add(new HudFeature("day", "Day counter", "How many days this world has seen", 1f, 0.07f, mc -> mc.level == null ? null : List.of("Day " + (mc.level.getOverworldClockTime() / 24000 + 1))));
 		add(new HudFeature("played", "Play timer", "Time since you started the game", 1f, 0.14f, mc -> List.of(span((System.currentTimeMillis() - STARTED) / 1000))));
-		add(new HudFeature("server", "Server name", "Which server you are on", 1f, 0.21f, mc -> List.of(mc.getCurrentServer() == null ? "Singleplayer" : mc.getCurrentServer().ip)));
+		add(new HudFeature("server", "Server name", "Which server you are on", 1f, 0.21f, mc -> List.of(server(mc.getCurrentServer()))));
 		add(new HudFeature("memory", "Memory", "How much memory the game uses", 1f, 0.28f, mc -> {
 			Runtime r = Runtime.getRuntime();
 			long used = (r.totalMemory() - r.freeMemory()) >> 20, max = r.maxMemory() >> 20;

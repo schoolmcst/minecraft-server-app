@@ -1,6 +1,6 @@
 package io.github.schoolmcst.oxygen.servers;
 
-import io.github.schoolmcst.oxygen.Oxygen;
+import io.github.schoolmcst.oxygen.menu.TitleMenu;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Ui;
@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.multiplayer.ServerData;
@@ -18,6 +19,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.server.network.EventLoopGroupHolder;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,7 +43,21 @@ public final class ServersScreen extends OxScreen {
 	private EditBox name, address;
 	private String note;
 
+	private static WeakReference<Screen> full = new WeakReference<>(null);
+
 	public ServersScreen(Screen back) { super("Servers", back); }
+
+	/** This page in place of the game's own list, unless that one was asked for with "Full list". */
+	public static Screen instead(Screen s) {
+		if (s == null || s.getClass() != JoinMultiplayerScreen.class || !TitleMenu.enabled() || full.refersTo(s)) return s;
+		return new ServersScreen(new TitleScreen());
+	}
+
+	private void openFull() {
+		Screen s = new JoinMultiplayerScreen(this);
+		full = new WeakReference<>(s);
+		minecraft.gui.setScreen(s);
+	}
 
 	private void load() {
 		rows.clear();
@@ -142,7 +158,7 @@ public final class ServersScreen extends OxScreen {
 			setFocused(name);
 		});
 		bx -= 62;
-		ui.button("full", "Full list", bx, top + 10, 58, 18, Ui.Kind.GLASS, true, () -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this)));
+		ui.button("full", "Full list", bx, top + 10, 58, 18, Ui.Kind.GLASS, true, this::openFull);
 		bx -= 62;
 		ui.button("again", "Refresh", bx, top + 10, 58, 18, Ui.Kind.GLASS, true, this::load);
 

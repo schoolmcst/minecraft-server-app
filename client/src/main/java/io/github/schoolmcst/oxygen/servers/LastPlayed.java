@@ -5,6 +5,7 @@ import io.github.schoolmcst.oxygen.Oxygen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -60,6 +61,8 @@ public final class LastPlayed {
 	}
 
 	public static void join(Minecraft mc, Screen back, ServerData s) {
+		// From inside a world the game leaves it first, so there is no going back to a menu of that world.
+		if (mc.level != null) back = new ServersScreen(new TitleScreen());
 		ConnectScreen.startConnecting(back, mc, ServerAddress.parseString(s.ip), s, false, null);
 	}
 }
