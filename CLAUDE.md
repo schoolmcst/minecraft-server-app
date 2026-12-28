@@ -39,7 +39,8 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
   version file the way that launcher does.
 - If a Windows run fails with 3221225477 while the game starts, that is GitHub's machine: run it again.
 - Test pictures: put `[pictures]` in the commit message and the run pushes its pictures and logs to a branch
-  `oxygen-pictures`. Look at them, then delete that branch again.
+  `oxygen-pictures`. Deleting branches was refused from Claude's session (403), so that branch and `oxygen-try` (a
+  finished one-time test) stay until the owner deletes them on GitHub. Neither is used by anything.
 - This sandbox can't reach Mojang, Fabric or Gradle, so real builds only happen on GitHub Actions. Job logs:
   `gh api repos/schoolmcst/minecraft-server-app/actions/jobs/<id>/logs`.
 
