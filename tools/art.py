@@ -528,10 +528,10 @@ def buttons(icon):
         img = np.dstack([np.clip(rgb3, 0, 255), alpha * body * 255]).round().astype(np.uint8)
         return Image.fromarray(img, 'RGBA')
 
-    def sprite(name, im, W, H, border=None):
-        save(im, gui, 'sprites', 'widget', name + '.png')
+    def sprite(name, im, W, H, border=None, folder='widget'):
+        save(im, gui, 'sprites', folder, name + '.png')
         if border:
-            with open(os.path.join(gui, 'sprites', 'widget', name + '.png.mcmeta'), 'w') as f:
+            with open(os.path.join(gui, 'sprites', folder, name + '.png.mcmeta'), 'w') as f:
                 json.dump({'gui': {'scaling': {'type': 'nine_slice', 'width': W, 'height': H, 'border': border, 'stretch_inner': True}}}, f)
 
     navy = lambda a: (8, 28, 52, a)
@@ -540,8 +540,8 @@ def buttons(icon):
     sprite('button_disabled', shape(28, 20, 7, navy(70), .25, .35), 28, 20, 9)
     sprite('slider', shape(28, 20, 7, navy(120), .3, .7), 28, 20, 9)
     sprite('slider_highlighted', shape(28, 20, 7, navy(120), .5, 1.1), 28, 20, 9)
-    sprite('slider_handle', shape(8, 20, 4, (255, 255, 255, 112), 0, .7), 8, 20)
-    sprite('slider_handle_highlighted', shape(8, 20, 4, (255, 255, 255, 165), 0, 1), 8, 20)
+    sprite('slider_handle', shape(8, 20, 4, (255, 255, 255, 66), 0, 1.1), 8, 20)  # clear, so the text under it can still be read
+    sprite('slider_handle_highlighted', shape(8, 20, 4, (255, 255, 255, 104), 0, 1.4), 8, 20)
     sprite('text_field', shape(28, 20, 6, navy(120), .25, .7), 28, 20, 8)
     sprite('text_field_highlighted', shape(28, 20, 6, navy(140), .35, 1.25), 28, 20, 8)
     box = shape(17, 17, 5, navy(110), .5, .9)
@@ -554,6 +554,9 @@ def buttons(icon):
     for n, tint, sh, rm in (('tab', navy(80), .4, .5), ('tab_highlighted', (120, 180, 228, 90), .9, .9), ('tab_selected', (150, 200, 240, 96), 1.2, 1), ('tab_selected_highlighted', (160, 208, 246, 120), 1.3, 1.2)):
         tall = shape(40, 36, 7, tint, sh, rm).crop((0, 0, 40 * K, 24 * K))
         sprite(n, tall, 40, 24, {'left': 9, 'top': 9, 'right': 9, 'bottom': 0})
+    hint = Image.new('RGBA', (40 * K, 40 * K), (8, 28, 52, 0))  # the game leaves 7 free pixels around the hints it shows at the mouse
+    hint.paste(shape(26, 26, 6, navy(238), .35, .8), (7 * K, 7 * K))
+    sprite('background', hint, 40, 40, 14, 'tooltip'), sprite('frame', Image.new('RGBA', (16, 16), (0, 0, 0, 0)), 16, 16, None, 'tooltip')
     sprite('scroller', shape(6, 32, 2.6, (255, 255, 255, 150), 0, 0), 6, 32, 2)
     sprite('scroller_background', shape(6, 32, 2.6, navy(90), 0, 0), 6, 32, 2)
 

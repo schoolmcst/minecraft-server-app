@@ -21,6 +21,13 @@ def clean(b, passes=4):
         L = acc / np.maximum(wsum, 1e-6)[..., None]; G = L.mean(2)
     return L * al
 
+def lift(c, b, exposure, much=0.125):
+    """A little blue light from everywhere, so that deep shadows keep their color instead of turning black."""
+    solid = np.clip(np.linalg.norm(b[..., 6:9], axis=2, keepdims=True) * 1.5, 0, 1)
+    al = np.maximum(b[..., 3:6], 0.02)
+    least = np.array([0.80, 0.95, 1.15], np.float32) * (much / exposure)
+    return c + (np.sqrt((c / al) ** 2 + least ** 2) * al - c) * solid
+
 def tone(c, exposure, sat=1.05):
     c = np.maximum(c * exposure, 0)
     l = (c * [0.2126, 0.7152, 0.0722]).sum(2, keepdims=True)
@@ -38,13 +45,13 @@ def blurred(a, s):
 if __name__ == '__main__':  # develop.py <hour> <folder with the .bin files> <folder for the pictures>
     hour, src, out = sys.argv[1:4]
     b, ex = load(f'{src}/far-{hour}.bin')
-    s = tone(clean(b), ex).astype(np.float32)
+    s = tone(lift(clean(b), b, ex), ex).astype(np.float32)
     save(f'{out}/far_{hour}.jpg', s)
     small = cv2.resize(s, (640, 270), interpolation=cv2.INTER_AREA)
     save(f'{out}/far_{hour}_soft.jpg', blurred(small, 3.4), 92)  # what frosted glass shows
     b, ex = load(f'{src}/near-{hour}.bin')
     cover = np.clip(b[..., 10], 0, 1); q = b.copy(); q[..., :10] /= np.maximum(b[..., 10:11], 1e-3)
-    s = tone(clean(q), ex).astype(np.float32) * (cover[..., None] > 0)
+    s = tone(lift(clean(q), q, ex), ex).astype(np.float32) * (cover[..., None] > 0)
     # the color goes on a little past the edge, so that no dark rim shows
     k = cover[..., None]; c, w = s * k, k.copy()
     for r in (1.2, 3, 8, 24, 80):

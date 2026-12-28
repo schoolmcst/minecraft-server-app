@@ -1,0 +1,3 @@
+# Classes of the game to look up with "[look] [names]" in a commit message, one per line. * in front: with the code.
+net.minecraft.client.gui.GuiGraphicsExtractor
+*net.minecraft.client.renderer.texture.TextureManager

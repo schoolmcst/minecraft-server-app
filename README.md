@@ -22,8 +22,8 @@ That way isn't tested as much as Windows.
 
 ## In the game (Minecraft 26.4.1)
 
-- **Main menu**: Singleplayer, Multiplayer, Modded worlds, Cosmetics, Client and Options, plus a card to jump back into
-  the last world or server. The sky follows your real clock.
+- **Main menu**: large glass buttons, your own player wearing what you picked, and islands in the sky in the light of your
+  own time of day. **Continue** takes you straight back into the last world or server.
 - **Client menu** (Right Shift): 22 features, **all off** until you turn them on.
   - On screen: FPS, ping, coordinates, keystrokes, clicks per second, armor, effect timers, food, combo, item count,
     clock, day counter, play timer, server name, memory. Drag them anywhere, scroll to change the size.
@@ -39,8 +39,8 @@ That way isn't tested as much as Windows.
 
 ## Other Minecraft versions
 
-The launcher lists every version, from the newest snapshot to the oldest ones. A red **O** means OXYGEN's own menus are
-there. **FPS** means it starts with the FPS boost, and with shaders where Iris supports it. The rest start as plain
+The launcher lists every version, from the newest snapshot to the oldest ones. **OXYGEN** next to a version means OXYGEN's
+own menus are there. **FPS** means it starts with the FPS boost, and with shaders where Iris supports it. The rest start as plain
 Minecraft.
 
 ## Good to know
@@ -56,7 +56,6 @@ Minecraft.
 ## Made with
 
 [Fabric](https://fabricmc.net), [Sodium](https://modrinth.com/mod/sodium) for speed and [Iris](https://modrinth.com/mod/iris)
-for shaders. They are downloaded from their own pages, not copied here. Fonts: Archivo Black and Fira Sans (SIL Open Font
-License).
+for shaders. They are downloaded from their own pages, not copied here. Font: Poppins (SIL Open Font License).
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

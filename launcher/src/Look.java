@@ -15,9 +15,9 @@ final class Look {
     private Look() { }
 
     static final Color INK = new Color(0x0B2743), TEXT = Color.WHITE, MUTED = white(190), CORAL = new Color(0xFF6A5E), WARN = new Color(0xFFC2BC);
-    private static final Font LIGHT = font("light.ttf"), REGULAR = font("regular.ttf"), MEDIUM = font("medium.ttf");
-    static final BufferedImage ICON = image("icon.png"), WORDMARK = trimmed(image("wordmark.png"));
-    private static final BufferedImage BUBBLE = image("bubble.png"), SOFT = image("bubble_soft.png"), GLOW = image("glow.png");
+    private static final Font REGULAR = font("regular.ttf"), MEDIUM = font("medium.ttf");
+    static final BufferedImage ICON = image("icon.png"), WORDMARK = image("wordmark.png");
+    private static final BufferedImage BUBBLE = image("bubble.png"), SOFT = image("bubble_soft.png");
 
     static Color white(int a) { return new Color(255, 255, 255, a); }
 
@@ -41,20 +41,6 @@ final class Look {
         }
     }
 
-    /** Without the empty space at the sides. */
-    private static BufferedImage trimmed(BufferedImage i) {
-        int a = i.getWidth(), b = 0;
-        for (int x = 0; x < i.getWidth(); x++)
-            for (int y = 0; y < i.getHeight(); y++)
-                if (i.getRGB(x, y) >>> 24 > 20) {
-                    a = Math.min(a, x);
-                    b = Math.max(b, x);
-                }
-        return b <= a ? i : i.getSubimage(a, 0, b - a + 1, i.getHeight());
-    }
-
-    static Font light(float s) { return LIGHT.deriveFont(s); }
-
     static Font body(float s) { return REGULAR.deriveFont(s); }
 
     static Font heavy(float s) { return MEDIUM.deriveFont(s); }
@@ -77,21 +63,23 @@ final class Look {
                 Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t), Math.round(a.getAlpha() + (b.getAlpha() - a.getAlpha()) * t));
     }
 
-    /** Lays a pane of frosted glass over the whole of a component: the sky behind it, out of focus, with light on top. */
-    static void pane(Graphics g0, JComponent c, int r) {
+    /** Lays a pane of frosted glass over the whole of a component: the landscape behind it, out of focus, with light on top. */
+    static void pane(Graphics g, JComponent c, int r) { pane(g, c, 0, 0, c.getWidth(), c.getHeight(), r); }
+
+    static void pane(Graphics g0, JComponent c, int x, int y, int w, int h, int r) {
         Air air = (Air) SwingUtilities.getAncestorOfClass(Air.class, c);
-        int w = c.getWidth(), h = c.getHeight();
         Graphics2D g = smooth(g0);
+        g.translate(x, y);
         if (air != null) {
-            Point p = SwingUtilities.convertPoint(c, 0, 0, air);
+            Point p = SwingUtilities.convertPoint(c, x, y, air);
             Graphics2D b = (Graphics2D) g.create();
             b.clip(round(0.5, 0.5, w - 1, h - 1, r));
             b.translate(-p.x, -p.y);
-            air.back(b);
+            air.soft(b);
             air.bubbles(b, SOFT, 1.5f, new Rectangle(p.x, p.y, w, h));
             b.dispose();
             Color t = air.tint();
-            g.setColor(new Color(t.getRed(), t.getGreen(), t.getBlue(), 92));
+            g.setColor(new Color(t.getRed(), t.getGreen(), t.getBlue(), 118));
             g.fill(round(0.5, 0.5, w - 1, h - 1, r));
         }
         g.setPaint(new LinearGradientPaint(0, 0, 0, h, new float[]{0, 0.12f, 0.5f, 1}, new Color[]{white(44), white(20), white(10), white(18)}));
@@ -179,23 +167,24 @@ final class Look {
         }
     }
 
-    /** The sky behind everything: the colors of your own time of day, with bubbles drifting up. */
+    /** The landscape behind everything, the same as in the game: in the light of your own time of day, with bubbles drifting up. */
     static class Air extends JPanel {
-        /** hour, top, middle, bottom, light, strength of the light */
-        private static final Object[][] HOURS = {
-                {0f, 0x040817, 0x0C1938, 0x1D3864, 0xA9C8FF, 0.22f}, {4.5f, 0x070E26, 0x182A55, 0x39507F, 0xA9C8FF, 0.16f}, {6f, 0x1D2D62, 0x6C5586, 0xC97F72, 0xFFC08F, 0.44f},
-                {8f, 0x21599E, 0x3F84BC, 0x5F98B8, 0xFFEBCB, 0.36f}, {12f, 0x1C58A4, 0x2C78BC, 0x4893C6, 0xFFFFFF, 0.32f}, {16.5f, 0x1F559C, 0x3C7DB4, 0x6697B0, 0xFFE6BE, 0.36f},
-                {18.5f, 0x232757, 0x6E4274, 0xC2635A, 0xFFB888, 0.46f}, {20.5f, 0x0A1130, 0x232C5C, 0x4F4674, 0xB9C8FF, 0.18f}, {24f, 0x040817, 0x0C1938, 0x1D3864, 0xA9C8FF, 0.22f}};
-        private final float[][] b = new float[20][];
+        private static final String[] LIGHTS = {"night", "dawn", "day", "dusk"};
+        private static final Color[] GLASS = {new Color(0x0A1C44), new Color(0x35345E), new Color(0x11386E), new Color(0x3C2356)};
+        /** Pairs of hours; in between, the light turns into dawn, day, dusk and night. */
+        private static final float[] TURNS = {4.4f, 5.8f, 7f, 8.6f, 16.4f, 18f, 19.4f, 20.8f};
+        private final BufferedImage[] sharp = new BufferedImage[4], soft = new BufferedImage[4];
+        private final float[][] b = new float[14][];
         private final long start = System.nanoTime();
-        private BufferedImage back; // sky and light only change slowly, so they are drawn once in a while
+        private BufferedImage back, blurred; // the landscape in the size of the window; it only changes slowly
         private long drawn;
-        private Color top = Color.BLUE;
+        private int now, next;
+        private float part;
 
         Air() {
             super(new BorderLayout());
             Random r = new Random(8);
-            for (int i = 0; i < b.length; i++) b[i] = new float[]{r.nextFloat(), 12 + r.nextFloat() * r.nextFloat() * 92, r.nextFloat() * 1000, 0.6f + r.nextFloat() * 0.6f};
+            for (int i = 0; i < b.length; i++) b[i] = new float[]{r.nextFloat(), 8 + r.nextFloat() * r.nextFloat() * 40, r.nextFloat() * 1000, 0.6f + r.nextFloat() * 0.6f};
             new Timer(40, e -> {
                 java.awt.Window w = SwingUtilities.getWindowAncestor(this);
                 if (isShowing() && w != null && w.isActive()) repaint(); // it rests while another window is in front
@@ -209,51 +198,54 @@ final class Look {
             return n.getHour() + n.getMinute() / 60f;
         }
 
-        Color tint() { return mix(top, Color.BLACK, 0.26f); }
+        Color tint() { return mix(GLASS[now], GLASS[next], part); }
 
-        /** The sky without its bubbles. */
-        void back(Graphics2D g) {
+        private void light() {
+            float h = hour();
+            now = next = 0;
+            part = 0;
+            for (int i = 0; i < 4; i++) {
+                if (h >= TURNS[i * 2 + 1]) now = (i + 1) % 4;
+                else if (h > TURNS[i * 2]) {
+                    next = (i + 1) % 4;
+                    part = (h - TURNS[i * 2]) / (TURNS[i * 2 + 1] - TURNS[i * 2]);
+                }
+            }
+            if (part == 0) next = now;
+        }
+
+        private BufferedImage picture(BufferedImage[] of, int which, String end) {
+            if (of[which] == null) of[which] = image("far_" + LIGHTS[which] + end + ".jpg");
+            return of[which];
+        }
+
+        private void prepare(Graphics2D g) {
             double k = g.getDeviceConfiguration() == null ? 1 : g.getDeviceConfiguration().getDefaultTransform().getScaleX();
             int w = (int) Math.ceil(getWidth() * k), h = (int) Math.ceil(getHeight() * k);
-            if (w < 1 || h < 1) return;
-            if (back == null || back.getWidth() != w || back.getHeight() != h || System.nanoTime() - drawn > 60_000_000_000L) {
-                back = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-                drawn = System.nanoTime();
-                Graphics2D d = smooth(back.createGraphics());
-                sky(d, w, h);
-                d.dispose();
+            if (w < 1 || h < 1 || back != null && back.getWidth() == w && back.getHeight() == h && System.nanoTime() - drawn < 60_000_000_000L) return;
+            drawn = System.nanoTime();
+            light();
+            back = fill(w, h, sharp, "");
+            blurred = fill(w, h, soft, "_soft");
+        }
+
+        /** The picture for this hour, large enough to cover everything. */
+        private BufferedImage fill(int w, int h, BufferedImage[] of, String end) {
+            BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = smooth(out.createGraphics());
+            for (int i = 0; i < (part > 0 ? 2 : 1); i++) {
+                BufferedImage p = picture(of, i == 0 ? now : next, end);
+                double s = Math.max(w / (double) p.getWidth(), h / (double) p.getHeight());
+                if (i == 1) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, part));
+                g.drawImage(p, new AffineTransform(s, 0, 0, s, 0, (h - p.getHeight() * s) / 2), null); // from the left, so that the tree in the bubble is next to the card
             }
-            g.drawImage(back, 0, 0, getWidth(), getHeight(), null);
+            g.dispose();
+            return out;
         }
 
-        private void sky(Graphics2D g, int w, int h) {
-            float hour = hour();
-            int i = 0;
-            while (i < HOURS.length - 2 && (float) HOURS[i + 1][0] <= hour) i++;
-            Object[] a = HOURS[i], z = HOURS[i + 1];
-            float t = (hour - (float) a[0]) / ((float) z[0] - (float) a[0]);
-            Color[] c = new Color[4];
-            for (int k = 0; k < 4; k++) c[k] = mix(new Color((int) a[k + 1]), new Color((int) z[k + 1]), t);
-            top = c[0];
-            g.setPaint(new LinearGradientPaint(0, 0, 0, h, new float[]{0, 0.56f, 1}, new Color[]{c[0], c[1], c[2]}));
-            g.fillRect(0, 0, w, h);
-            float strong = (float) a[5] + ((float) z[5] - (float) a[5]) * t, day = Math.clamp(Math.min(hour - 4.8f, 20.2f - hour) / 1.2f, 0f, 1f), p = (hour - 5.5f) / 14f;
-            glow(g, w, h, 0.10f + 0.80f * p, 0.94f - 1.10f * (float) Math.sin(Math.PI * Math.clamp(p, 0f, 1f)), 0.85f, c[3], strong * day);
-            glow(g, w, h, 0.82f, 0.02f, 0.7f, c[3], strong * (1 - day));
-            glow(g, w, h, 0.14f, 1.02f, 0.8f, mix(c[2], Color.WHITE, 0.45f), 0.20f);
-        }
-
-        private static void glow(Graphics2D g, int w, int h, float x, float y, float size, Color c, float a) {
-            if (a < 0.01f) return;
-            BufferedImage t = new BufferedImage(GLOW.getWidth(), GLOW.getHeight(), BufferedImage.TYPE_INT_ARGB_PRE);
-            Graphics2D d = t.createGraphics();
-            d.drawImage(GLOW, 0, 0, null);
-            d.setComposite(AlphaComposite.SrcIn);
-            d.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.round(a * 255)));
-            d.fillRect(0, 0, t.getWidth(), t.getHeight());
-            d.dispose();
-            int s = Math.round(w * size);
-            g.drawImage(t, Math.round(x * w - s / 2f), Math.round(y * h - s / 2f), s, s, null);
+        void soft(Graphics2D g) {
+            prepare(g);
+            g.drawImage(blurred, 0, 0, getWidth(), getHeight(), null);
         }
 
         void bubbles(Graphics2D g, BufferedImage picture, float grow, Rectangle where) {
@@ -264,7 +256,7 @@ final class Look {
                 size *= grow;
                 Rectangle2D r = new Rectangle2D.Float(cx - size / 2, cy - size / 2, size, size);
                 if (where != null && !r.intersects(where)) continue;
-                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.min(1f, 0.5f + 0.5f * x[1] / 104f)));
+                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
                 g.drawImage(picture, new AffineTransform(size / picture.getWidth(), 0, 0, size / picture.getHeight(), r.getX(), r.getY()), null);
             }
             g.setComposite(AlphaComposite.SrcOver);
@@ -273,7 +265,8 @@ final class Look {
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = smooth(g0);
-            back(g);
+            prepare(g);
+            g.drawImage(back, 0, 0, getWidth(), getHeight(), null);
             bubbles(g, BUBBLE, 1f, null);
             g.dispose();
         }

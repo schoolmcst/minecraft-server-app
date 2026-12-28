@@ -147,8 +147,8 @@ public final class TitleMenu {
 		ui.g.pose().pushMatrix();
 		ui.g.pose().translate((part - 1) * 18, -1.5f * t);
 		ui.pane(x, y, SMALL_W, SMALL_H, 10, part, t);
-		ui.icon(e.icon, x + 8, y + (SMALL_H - 13) / 2f, 13, ink);
-		ui.large(e.name, x + 25, y + SMALL_H / 2f + 3.2f, 9, true, ink, 0);
+		ui.icon(e.icon, x + 7.5f, y + (SMALL_H - 12.5f) / 2f, 12.5f, ink);
+		ui.large(e.name, x + 23.5f, y + SMALL_H / 2f + 3.2f, 9, true, ink, 0);
 		ui.focus(id, x, y, SMALL_W, SMALL_H, 10);
 		ui.g.pose().popMatrix();
 		ui.zone(id, x, y, SMALL_W, SMALL_H, e.act);
@@ -166,7 +166,7 @@ public final class TitleMenu {
 
 	/** Back into the last world or onto the last server with one click. */
 	private void resume(WorldPacks.Pack pack, float in) {
-		int bw = 154, bh = 29, x = Math.min(stand - 62, w - 26 - bw), y = floor + 6;
+		int bw = 170, bh = 29, x = Math.min(stand - bw / 2, w - 26 - bw), y = floor + 6;
 		String what = pack != null ? "Play" : "Continue", name = pack != null ? pack.name : last.name();
 		float t = ui.anim("resume", ui.hover(x, y, bw, bh) || ui.focused("resume"), 15);
 		ui.g.pose().pushMatrix();
@@ -175,7 +175,7 @@ public final class TitleMenu {
 		ui.round(x, y, bw, bh, bh / 2, Skin.white((0.90f + 0.10f * t) * in));
 		ui.icon(Ui.PLAY, x + 13, y + (bh - 12) / 2f, 12, Skin.alpha(Skin.INK, in));
 		float used = 30 + ui.large(what, x + 30, y + bh / 2f + 4.1f, 11.5f, true, Skin.alpha(Skin.INK, in), 0);
-		ui.large(ui.trimLarge(name, 9, false, bw - used - 25), x + bw - 15, y + bh / 2f + 3.4f, 9, false, Skin.alpha(Skin.INK, 0.72f * in), 1);
+		ui.large(ui.trimLarge(name, 9, false, bw - used - 23), x + bw - 15, y + bh / 2f + 3.4f, 9, false, Skin.alpha(Skin.INK, 0.72f * in), 1);
 		ui.focus("resume", x, y, bw, bh, bh / 2);
 		ui.g.pose().popMatrix();
 		ui.zone("resume", x, y, bw, bh, pack != null ? () -> WorldPacks.enter(screen) : () -> LastPlayed.play(mc, screen, last));
@@ -196,7 +196,7 @@ public final class TitleMenu {
 		}
 		float dx = (ui.mx - stand) / 240f, dy = (ui.my - (floor - TALL * 0.88f)) / 150f;
 		ui.g.nextStratum();
-		Person.draw(ui.g, stand * k + Sky.swayX() * k / real, floor * k + Sky.swayY() * k / real, TALL * k, turn + 12, Math.clamp(dx, -1f, 1f), Math.clamp(dy, -1f, 1f));
+		Person.draw(ui.g, stand * k + Sky.swayX() * k / real, floor * k + Sky.swayY() * k / real, TALL * k, turn + 9, Math.clamp(dx, -1f, 1f), Math.clamp(dy, -1f, 1f));
 		ui.g.nextStratum();
 	}
 

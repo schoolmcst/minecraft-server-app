@@ -65,9 +65,9 @@ public final class Person {
 			s.ageInTicks = t;
 			s.capeLean = 5 + 2.5f * (float) Math.sin(t * 0.06f); // a little wind
 			s.capeLean2 = 2 * (float) Math.sin(t * 0.043f);
-			s.bodyRot = 180 + turn - 9 * lookX;
-			s.yRot = -30 * lookX;
-			s.xRot = 20 * lookY;
+			s.bodyRot = 180 + turn - 6 * lookX;
+			s.yRot = -21 * lookX;
+			s.xRot = 16 * lookY;
 			float block = tall / TALL, middle = y - tall / 2;
 			// room for wings at the sides and a halo on top
 			int x0 = (int) Math.floor(x - 1.3f * block), x1 = (int) Math.ceil(x + 1.3f * block);

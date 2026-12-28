@@ -1,6 +1,6 @@
 # What's new
 
-- New glass look: frosted panes with your sky and drifting bubbles behind them, in every OXYGEN menu.
-- A cleaner main menu: one row of glass, and your last world or server right below it.
-- Lighter, crisper lettering at every screen size, and shorter texts that no longer get cut off.
-- On-screen info has round corners and more air. The game's own buttons are glass, too.
+- A new, much bigger main menu: large glass buttons, your own player with everything it wears, and islands in the sky behind it.
+- Morning, day, sunset and night follow your clock. In Client, Look you can also keep the one you like best.
+- Continue takes you straight back into your last world or onto your last server.
+- Frosted glass in every other menu and in the launcher, with clearer lettering and less clutter.

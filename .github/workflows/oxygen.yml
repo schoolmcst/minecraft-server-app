@@ -32,23 +32,20 @@ jobs:
       - name: Build
         working-directory: client
         run: ./gradlew --no-daemon build
+      # "[names]": look up classes of the game, for writing code against them. A line in tools/names.txt is a class; with a * in
+      # front of it the code is written down, too
       - name: Names in the game
-        if: always()
+        if: always() && contains(github.event.head_commit.message, '[names]')
         run: |
-          mkdir -p /tmp/names; J=$(find ~/.gradle/caches ~/.gradle client/.gradle -name '*.jar' -size +8M 2> /dev/null | grep -i minecraft | sort -u)
-          for j in $J; do
+          mkdir -p /tmp/names
+          for j in $(find ~/.gradle/caches client/.gradle -name '*.jar' -size +8M 2> /dev/null | grep -i minecraft | sort -u); do
             unzip -l $j 2> /dev/null | grep -q 'net/minecraft/client/Minecraft.class' || continue
-            echo $j > /tmp/names/jar.txt
-            unzip -l $j | awk '{print $4}' | grep -E 'renderer/texture/|gui/render/|entity/EntityType|PlayerModelPart|DefaultPlayerSkin|metadata/texture|state/gui/pip|font/Glyph|blaze3d/font|PlayerSkinWidget' > /tmp/names/list.txt || true
-            for c in net.minecraft.world.entity.EntityType net.minecraft.world.entity.EntityTypes net.minecraft.world.entity.player.PlayerModelPart net.minecraft.client.resources.DefaultPlayerSkin net.minecraft.client.renderer.texture.TextureProvider2d net.minecraft.client.renderer.texture.TextureContents net.minecraft.client.renderer.texture.MipmapStrategy net.minecraft.client.resources.metadata.texture.TextureMetadataSection net.minecraft.client.renderer.state.gui.pip.GuiEntityRenderState net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState com.mojang.blaze3d.platform.Lighting; do
-              javap -p -cp $j $c > /tmp/names/$c.txt 2>&1 || true
-            done
-            for c in net.minecraft.client.renderer.texture.TextureManager net.minecraft.client.renderer.entity.EntityRenderDispatcher net.minecraft.client.renderer.entity.state.AvatarRenderState net.minecraft.client.renderer.entity.state.LivingEntityRenderState net.minecraft.client.renderer.entity.state.EntityRenderState net.minecraft.client.gui.render.pip.GuiEntityRenderer net.minecraft.client.gui.render.pip.PictureInPictureRenderer com.mojang.blaze3d.font.GlyphBitmap net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.renderer.entity.layers.CapeLayer net.minecraft.client.renderer.entity.player.AvatarRenderer; do
-              javap -p -c -constants -cp $j $c > /tmp/names/$c.code.txt 2>&1 || true
+            unzip -l $j | awk '{print $4}' > /tmp/names/all.txt
+            grep -v '^#' tools/names.txt | while read -r c; do
+              case "$c" in '*'*) c="${c#\*}"; javap -p -c -constants -cp $j "$c" > "/tmp/names/$c.code.txt" 2>&1 || true;; ?*) javap -p -cp $j "$c" > "/tmp/names/$c.txt" 2>&1 || true;; esac
             done
             break
           done
-          ls -la /tmp/names
       - name: Pictures
         run: |
           sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null

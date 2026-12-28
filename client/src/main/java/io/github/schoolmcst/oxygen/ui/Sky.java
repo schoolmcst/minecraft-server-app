@@ -121,7 +121,7 @@ public final class Sky {
 		paper(g, () -> {
 			sharp(g, now, next);
 			int dark = tint();
-			g.fillGradient(0, 0, width, Math.round(height * 0.34f), Skin.alpha(dark, 0.42f), Skin.alpha(dark, 0));
+			g.fillGradient(0, 0, width, Math.round(height * 0.36f), Skin.alpha(dark, 0.30f), Skin.alpha(dark, 0));
 			g.fillGradient(0, Math.round(height * 0.84f), width, height, Skin.alpha(dark, 0), Skin.alpha(dark, 0.62f));
 		});
 		g.nextStratum();
@@ -249,9 +249,9 @@ public final class Sky {
 		return id;
 	}
 
-	/** In a world nobody sees them, so they make room. */
+	/** In a world nobody sees them, so after a few seconds they make room. */
 	public static void rest() {
-		if (ready.isEmpty()) return;
+		if (ready.isEmpty() || System.nanoTime() - last < 5_000_000_000L) return;
 		for (Identifier id : ready) Minecraft.getInstance().getTextureManager().release(id);
 		ready.clear();
 	}

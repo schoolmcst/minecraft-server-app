@@ -41,7 +41,16 @@ final class Window extends JFrame {
     private final Look.Btn play = new Look.Btn("Play", true, this::play);
     private final Look.Btn folder = new Look.Btn("Mods folder", false, this::openFolder);
     private final Look.Switch boost;
-    private final JLabel memory = new JLabel();
+    private final JLabel memory = new JLabel() {
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = Look.smooth(g0);
+            g.setFont(getFont());
+            g.setColor(getForeground());
+            g.drawString(getText(), 0, Look.middle(this, g.getFontMetrics()));
+            g.dispose();
+        }
+    };
     private final Hero hero = new Hero();
     private String line = "Loading the version list…", title = "";
     private double share = -1;
@@ -55,8 +64,8 @@ final class Window extends JFrame {
         });
         setIconImage(Look.ICON);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(820, 540));
-        setSize(960, 620);
+        setMinimumSize(new Dimension(960, 560));
+        setSize(1000, 640);
         setLocationRelativeTo(null);
         Look.Air all = new Look.Air();
         all.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
@@ -191,7 +200,7 @@ final class Window extends JFrame {
     // ------------------------------------------------------------------ right: the chosen one
 
     private JComponent right() {
-        JPanel south = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)) {
+        JPanel south = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0)) {
             @Override
             protected void paintComponent(Graphics g) { Look.pane(g, this, getHeight() / 2); }
         };
@@ -230,64 +239,60 @@ final class Window extends JFrame {
     private void memoryText() { memory.setText(gb() == 0 ? "Memory: automatic" : "Memory: " + gb() + " GB"); }
 
     private final class Hero extends JPanel {
+        private static final int TOP = 108, WIDE = 424, IN = 26;
+
         @Override
-        public void doLayout() {
-            Dimension d = play.getPreferredSize();
-            play.setBounds(8, 236, Math.max(168, d.width), 50);
-        }
+        public void doLayout() { play.setBounds(IN - 2, TOP + 100, 176, 50); }
 
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Look.smooth(g0);
-            int x = 10, w = Math.min(330, getWidth() - 40);
-            g.drawImage(Look.WORDMARK, x, 22, w, Math.round(w * Look.WORDMARK.getHeight() / (float) Look.WORDMARK.getWidth()), null);
-            g.setColor(Look.MUTED);
-            g.setFont(Look.body(14f));
-            g.drawString("Your Minecraft client  ·  " + Kit.VERSION, x + 1, 100);
+            int room = WIDE - 2 * IN, w = Math.min(400, getWidth() - 20);
+            g.drawImage(Look.WORDMARK, -6, 4, w, Math.round(w * Look.WORDMARK.getHeight() / (float) Look.WORDMARK.getWidth()), null);
+
+            // what is said on the card decides how high it is
+            g.setFont(Look.body(14.5f));
+            List<String> now = wrap(g, line, room), all = new ArrayList<>();
+            g.setFont(Look.body(13.5f));
+            for (String n : news) all.addAll(wrap(g, n, room));
+            int y = TOP + 182, end = y + (now.size() - 1) * 21 + (share >= 0 ? 18 : 0) + 26, more = 38 + all.size() * 20;
+            boolean tell = !all.isEmpty() && share < 0 && end + more < getHeight() - 14;
+            Look.pane(g0, this, 0, TOP, WIDE, (tell ? end + more : end) - TOP, 18);
 
             g.setColor(Look.TEXT);
-            g.setFont(Look.heavy(26f));
-            g.drawString(title, x, 172);
+            g.setFont(Look.heavy(25f));
+            g.drawString(title, IN, TOP + 44);
             if (chosen != null) {
-                int cx = x;
-                cx = check(g, cx, "OXYGEN menu", chosen.menu);
-                cx = check(g, cx, "FPS boost", chosen.boost && boost.isSelected());
-                check(g, cx, "Shaders", chosen.shaders && boost.isSelected());
+                int cx = IN;
+                cx = check(g, cx, TOP + 62, "OXYGEN menu", chosen.menu);
+                cx = check(g, cx, TOP + 62, "FPS boost", chosen.boost && boost.isSelected());
+                check(g, cx, TOP + 62, "Shaders", chosen.shaders && boost.isSelected());
             }
-            int y = play.getY() + play.getHeight() + 34;
             g.setFont(Look.body(14.5f));
-            g.setColor(bad ? Look.WARN : Look.white(225));
-            for (String s : wrap(g, line, getWidth() - 40)) {
-                g.drawString(s, x, y);
+            g.setColor(bad ? Look.WARN : Look.white(232));
+            for (String s : now) {
+                g.drawString(s, IN, y);
                 y += 21;
             }
             if (share >= 0) {
-                double bw = Math.min(320, getWidth() - 40);
                 g.setColor(Look.white(54));
-                g.fill(Look.round(x, y - 6, bw, 5, 2.5));
+                g.fill(Look.round(IN, y - 5, room, 5, 2.5));
                 g.setColor(Look.CORAL);
-                g.fill(Look.round(x, y - 6, Math.max(5, bw * share), 5, 2.5));
-                y += 16;
+                g.fill(Look.round(IN, y - 5, Math.max(5, room * share), 5, 2.5));
             }
-            if (!news.isEmpty() && share < 0) {
+            if (tell) {
+                g.setFont(Look.heavy(14.5f));
+                g.setColor(Look.TEXT);
+                g.drawString("New in this update", IN, end + 14);
                 g.setFont(Look.body(13.5f));
-                List<String> all = new ArrayList<>();
-                for (String n : news) all.addAll(wrap(g, n, getWidth() - 40));
-                if (y + 22 + all.size() * 20 < getHeight() - 6) {
-                    g.setFont(Look.heavy(14.5f));
-                    g.setColor(Look.TEXT);
-                    g.drawString("New in this update", x, y + 18);
-                    g.setFont(Look.body(13.5f));
-                    g.setColor(Look.MUTED);
-                    for (int i = 0; i < all.size(); i++) g.drawString(all.get(i), x, y + 40 + i * 20);
-                }
+                g.setColor(Look.MUTED);
+                for (int i = 0; i < all.size(); i++) g.drawString(all.get(i), IN, end + 36 + i * 20);
             }
             g.dispose();
         }
 
         /** Something this version comes with, or a pale circle when it doesn't. */
-        private int check(Graphics2D g, int x, String name, boolean on) {
-            int y = 193;
+        private int check(Graphics2D g, int x, int y, String name, boolean on) {
             if (on) {
                 g.setColor(Look.white(235));
                 g.fill(new java.awt.geom.Ellipse2D.Double(x, y, 17, 17));
@@ -304,9 +309,9 @@ final class Window extends JFrame {
                 g.draw(new java.awt.geom.Ellipse2D.Double(x + 0.8, y + 0.8, 15.4, 15.4));
             }
             g.setFont(Look.body(14f));
-            g.setColor(on ? Look.TEXT : Look.white(120));
+            g.setColor(on ? Look.TEXT : Look.white(135));
             g.drawString(name, x + 24, y + 13.6f);
-            return x + 24 + g.getFontMetrics().stringWidth(name) + 22;
+            return x + 24 + g.getFontMetrics().stringWidth(name) + 20;
         }
 
         private static List<String> wrap(Graphics2D g, String s, int w) {
