@@ -4,7 +4,10 @@ import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Ui;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.layouts.Layout;
+import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
@@ -12,6 +15,7 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.ServerStatusPinger;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.server.network.EventLoopGroupHolder;
 
 import java.util.ArrayList;
@@ -97,8 +101,32 @@ public final class ServersScreen extends OxScreen {
 			return;
 		}
 		// The game shows its own online-play notice once; keep that.
-		if (!minecraft.options.skipMultiplayerWarning) minecraft.gui.setScreen(new SafetyScreen(this));
+		if (!minecraft.options.skipMultiplayerWarning) minecraft.gui.setScreen(new Notice(this, () -> LastPlayed.join(minecraft, this, r.data)));
 		else LastPlayed.join(minecraft, this, r.data);
+	}
+
+	/** The game's notice, going on to the server you picked instead of to the game's own list. */
+	private static final class Notice extends SafetyScreen {
+		private final Runnable go;
+
+		Notice(Screen back, Runnable go) {
+			super(back);
+			this.go = go;
+		}
+
+		@Override
+		protected Layout addFooterButtons() {
+			LinearLayout row = LinearLayout.horizontal().spacing(8);
+			row.addChild(Button.builder(CommonComponents.GUI_PROCEED, b -> {
+				if (stopShowing != null && stopShowing.selected()) {
+					minecraft.options.skipMultiplayerWarning = true;
+					minecraft.options.save();
+				}
+				go.run();
+			}).build());
+			row.addChild(Button.builder(CommonComponents.GUI_BACK, b -> onClose()).build());
+			return row;
+		}
 	}
 
 	@Override

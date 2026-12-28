@@ -33,6 +33,8 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
    `https://raw.githubusercontent.com/schoolmcst/minecraft-server-app/oxygen/release/version.json` each time it opens.
 3. Without a new version number the tests run and nothing is published.
 - The installer only carries a starter: it runs the newest launcher it has downloaded, so people never need to reinstall.
+- Test pictures: put `[pictures]` in the commit message and the run pushes its pictures and logs to a branch
+  `oxygen-pictures`. Look at them, then delete that branch again.
 - This sandbox can't reach Mojang, Fabric or Gradle, so real builds only happen on GitHub Actions. Job logs:
   `gh api repos/schoolmcst/minecraft-server-app/actions/jobs/<id>/logs`.
 

@@ -10,7 +10,8 @@ you want it.
 1. Open `OXYGEN-setup.exe`. Windows may say it doesn't know the app, because it isn't signed with a paid certificate:
    choose **More info**, then **Run anyway**.
 2. Open **OXYGEN** from the desktop, pick a Minecraft version and press **Play**.
-3. The normal Minecraft Launcher opens with OXYGEN added to its list. Press **Play** there.
+3. The normal Minecraft Launcher opens with OXYGEN added to its list. Press **Play** there. It may point out that this is a
+   modified version; that is normal for anything with mods.
 
 You need Minecraft: Java Edition, and you must have opened the normal Minecraft Launcher and signed in once. OXYGEN never
 asks for your Microsoft password; signing in stays in the Minecraft Launcher.

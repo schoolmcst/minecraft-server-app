@@ -1,6 +1,7 @@
 package io.github.schoolmcst.oxygen.ui;
 
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import io.github.schoolmcst.oxygen.Tell;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -64,6 +65,7 @@ public final class Ui {
 
 	public void end(int width, int height) {
 		zones = building;
+		if (Tell.ON) Tell.shown = this;
 		scrollers = buildingScrollers;
 		if (tip != null) {
 			Component c = Skin.body(tip);
@@ -356,6 +358,13 @@ public final class Ui {
 			}
 		}
 		return false;
+	}
+
+	/** The middle of every button, for {@link Tell}. */
+	public String places() {
+		StringBuilder b = new StringBuilder();
+		for (Zone z : zones) if (z.click != null) b.append(" | ").append(z.id).append(" @").append(z.x + z.w / 2).append(',').append(z.y + z.h / 2);
+		return b.toString();
 	}
 
 	/** Presses something by its name, as if it were clicked. Used by the picture tests. */

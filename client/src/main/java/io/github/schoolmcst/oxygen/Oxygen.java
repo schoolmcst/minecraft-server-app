@@ -72,6 +72,7 @@ public final class Oxygen implements ClientModInitializer {
 		HudElementRegistry.replaceElement(VanillaHudElements.MOB_EFFECTS, original -> g -> { if (!Features.POTIONS.on()) original.extractRenderState(g); });
 
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> guard("Features", () -> Features.tick(mc)));
+		ClientTickEvents.END_CLIENT_TICK.register(Tell::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			while (menuKey.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.FEATURES));
 			while (waypointKey.consumeClick()) if (mc.player != null) Waypoints.addHere(mc);

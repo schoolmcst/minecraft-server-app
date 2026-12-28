@@ -3,7 +3,7 @@
    the launcher sets versions up, the game starts from the file it wrote, a modded world gets made, the game restarts into it,
    and at the end everything again with real clicks and key presses, without any test tool.
       chain.py <folder with the release and test jars> <folder for pictures> [assets folder]"""
-import glob, hashlib, http.server, json, os, re, shutil, subprocess, sys, threading, time, urllib.request, zipfile
+import glob, hashlib, http.server, json, os, re, shutil, struct, subprocess, sys, threading, time, urllib.request, zipfile
 
 DIST, PICS = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ASSETS = os.path.abspath(sys.argv[3]) if len(sys.argv) > 3 else None
@@ -131,10 +131,10 @@ def stacks(pid, name):
 # ---------------------------------------------------------------- a real window, real clicks
 
 class Window:
-    """The game's window. Places are given on the game's own 427 x 240 grid."""
+    """The game's window. Places are given in the game's own scaled pixels."""
 
-    def __init__(self):
-        self.id = None
+    def __init__(self, pid):
+        self.id, self.pid, self.grid = None, pid, (426.7, 240)
         if WIN:
             import ctypes
             from ctypes import wintypes
@@ -146,9 +146,10 @@ class Window:
             found = []
 
             def look(h, _):
-                n = self.c.create_unicode_buffer(300)
+                n, pid = self.c.create_unicode_buffer(300), self.t.DWORD()
                 self.u.GetWindowTextW(h, n, 300)
-                if self.u.IsWindowVisible(h) and n.value.startswith('Minecraft'):
+                self.u.GetWindowThreadProcessId(h, self.c.byref(pid))
+                if self.u.IsWindowVisible(h) and n.value.startswith('Minecraft') and pid.value == self.pid:
                     found.append(h)
                 return True
             self.u.EnumWindows(self.c.WINFUNCTYPE(self.c.c_bool, self.t.HWND, self.t.LPARAM)(look), 0)
@@ -157,7 +158,7 @@ class Window:
             self.id = None
             for l in self.sh('xwininfo', '-root', '-tree').splitlines():
                 m = re.match(r'\s+(0x[0-9a-f]+) .*?(\d+)x(\d+)\+', l)
-                if m and int(m[2]) >= 800 and self.id is None:
+                if m and int(m[2]) >= 800 and self.id is None and self.sh('xprop', '-id', m[1], '_NET_WM_PID').endswith(f' {self.pid}'):
                     self.id, self.w, self.h = m[1], int(m[2]), int(m[3])
         if self.id is None:
             return False
@@ -180,7 +181,7 @@ class Window:
         return subprocess.run(a, capture_output=True, text=True, timeout=30).stdout.strip()
 
     def move(self, x, y):
-        px, py = round(x * self.w / 426.7), round(y * self.h / 240)
+        px, py = round(x * self.w / self.grid[0]), round(y * self.h / self.grid[1])
         if WIN:
             self.u.SetCursorPos(self.x + px, self.y + py)
         else:
@@ -226,8 +227,9 @@ def kill():
 
 class Game:
     def __init__(self, name, cmd):
-        self.name, self.log, self.win = name, os.path.join(PICS, name + '.log'), Window()
+        self.name, self.log = name, os.path.join(PICS, name + '.log')
         self.p = subprocess.Popen(cmd, cwd=MC, stdout=open(self.log, 'wb'), stderr=subprocess.STDOUT)
+        self.win = Window(self.p.pid)
         running.append(self.p)
 
     def text(self):
@@ -250,6 +252,46 @@ class Game:
 
     def clicks(self):
         return len(re.findall('OXYGEN click', self.text()))
+
+    def screen(self):
+        """Name of the open screen, and its buttons with their places."""
+        seen = re.findall(r'OXYGEN screen (\S+)(?: (\d+)x(\d+))?(.*)', self.text())
+        if not seen:
+            return '', {}
+        name, w, h, rest = seen[-1]
+        if w:
+            self.win.grid = int(w), int(h)
+        return name, {m[0].strip(): (int(m[1]), int(m[2])) for m in re.findall(r' \| (.*?) @(-?\d+),(-?\d+)', rest)}
+
+    def press(self, button, secs=30):
+        """Clicks a button with the real mouse, once it is there and stays in its place."""
+        end, before = time.time() + secs, None
+        while time.time() < end:
+            now = self.screen()[1].get(button)
+            if now and now == before:
+                self.win.find() or fail('no window')
+                self.win.click(*now)
+                print('  clicked', button)
+                return
+            before = now
+            time.sleep(0.7)
+        self.win.find()
+        self.win.picture(self.name + '-stuck')
+        fail(f'{self.name}: no button "{button}" on {self.screen()}')
+
+    def until(self, screen, secs):
+        end = time.time() + secs
+        while time.time() < end:
+            if re.fullmatch(screen, self.screen()[0]):
+                return
+            if self.p.poll() is not None:
+                print(self.text()[-4000:])
+                fail(f'{self.name}: the game closed early ({self.p.returncode})')
+            time.sleep(0.5)
+        self.win.find()
+        self.win.picture(self.name + '-stuck')
+        print(self.text()[-3000:])
+        fail(f'{self.name}: never saw the screen {screen}, still on {self.screen()}')
 
 
 # ---------------------------------------------------------------- the chain
@@ -321,18 +363,17 @@ if 'Saving and pausing' not in g.text():
 time.sleep(3)
 g.win.picture('pause')
 before = g.clicks()
-g.win.click(160, 150)
+g.press('Options...')
 time.sleep(2)
 g.win.picture('options')
-print('one click arrived as', g.clicks() - before)
+if g.clicks() - before != 1:
+    fail(f'one click arrived as {g.clicks() - before}')
 g.win.escape()
 time.sleep(1)
-if g.clicks() - before > 1:
-    g.win.escape()  # one screen too deep
-    time.sleep(1)
-g.win.click(213, 174)
+g.press('Save and Quit to Title')
 g.wait('Stopping (singleplayer )?server', 30)
-time.sleep(25)
+g.until('TitleScreen', 90)
+time.sleep(5)
 g.win.find()
 g.win.picture('left')
 now = stacks(g.p.pid, 'after-leaving')
@@ -341,14 +382,67 @@ if '"Render thread"' not in now or '"Server thread"' in now or '.disconnect' in 
 print('left the world, back at the title')
 kill()
 
-g = Game('title', command('oxygen-' + GAME))
-g.wait('Sound engine started|Error starting SoundSystem|Created: .*atlas', 240)
-time.sleep(16)
+
+part('Joining a server')
+# A second game opens a world for others, and OXYGEN joins it from its Servers page.
+hosting = os.path.join(WORK, 'host')
+shutil.copytree(mods, os.path.join(hosting, 'mods'), dirs_exist_ok=True)
+for j in glob.glob(os.path.join(glob.escape(DIST), 'test', '*.jar')):
+    shutil.copy(j, os.path.join(hosting, 'mods'))
+cmd = command('oxygen-' + GAME, ['-Dfabric.client.gametest', '-Doxygen.test=host', '-Doxygen.stop=' + os.path.join(WORK, 'stop')])
+cmd = [c.replace('-Dfabric.modsFolder=' + mods, '-Dfabric.modsFolder=' + os.path.join(hosting, 'mods')) for c in cmd]
+if not any(hosting in c for c in cmd):
+    fail('the host would use the wrong mods')
+cmd[cmd.index('--gameDir') + 1] = hosting
+cmd[cmd.index('--username') + 1] = 'Host'
+h = Game('host', cmd)
+h.wait('OXYGEN: scopes .*', 240)
+print(re.search('OXYGEN: scopes .*', h.text())[0])
+text = lambda s: struct.pack('>H', len(s)) + s.encode()
+with open(os.path.join(MC, 'servers.dat'), 'wb') as f:
+    f.write(b'\x0a\0\0\x09' + text('servers') + b'\x0a' + struct.pack('>i', 1) + b'\x08' + text('name') + text("Friend's server") + b'\x08' + text('ip') + text('localhost:25599') + b'\0\0')
+settings = os.path.join(MC, 'config', 'oxygen.json')
+have = json.load(open(settings, encoding='utf-8')) if os.path.exists(settings) else {}
+json.dump({**have, 'f.ping': True, 'f.server': True, 'f.fps': True}, open(settings, 'w', encoding='utf-8'))
+
+g = Game('guest', command('oxygen-' + GAME))
+g.until('TitleScreen', 240)
+time.sleep(4)
 g.win.find() or fail('no window')
-g.win.move(213, 90)
 g.win.picture('title')
-g.win.click(213, 160)
-time.sleep(2)
+g.press('el:Cl')
+g.until('ClientMenu', 10)
+time.sleep(1)
 g.win.picture('client')
+g.win.escape()
+g.press('el:Mp')
+g.until('ServersScreen', 10)
+time.sleep(5)
+g.win.picture('servers')
+g.press('join0')
+g.until('Notice', 10)
+time.sleep(1)
+g.win.picture('notice')
+g.press('Proceed')
+h.wait('Player0 joined the game', 60)
+g.until('none', 60)
+time.sleep(8)
+g.win.find()
+g.win.picture('joined')
+g.win.escape()
+time.sleep(2)
+g.win.picture('joined-pause')
+g.press('Disconnect')
+h.wait('Player0 left the game', 30)
+g.until('ServersScreen|TitleScreen', 30)
+time.sleep(4)
+g.win.picture('after-server')
+if g.screen()[0] == 'ServersScreen':
+    g.win.escape()
+g.until('TitleScreen', 10)
+time.sleep(3)
+g.win.picture('jump-back')
+print('joined a server and left it again; the menu offers', [b for b in g.screen()[1]])
+open(os.path.join(WORK, 'stop'), 'w').close()
 kill()
 print('\nall fine')

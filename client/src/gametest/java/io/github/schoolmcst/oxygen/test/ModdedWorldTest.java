@@ -7,13 +7,18 @@ import io.github.schoolmcst.oxygen.worlds.RestartScreen;
 import io.github.schoolmcst.oxygen.worlds.WorldPacks;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.server.MinecraftServer;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 /**
  * Makes a modded world with real mods from Modrinth ("make"), then runs inside it after the restart ("inside").
@@ -46,8 +51,11 @@ public class ModdedWorldTest implements FabricClientGameTest {
 		for (String need : new String[]{"sodium", "iris"}) if (!FabricLoader.getInstance().isModLoaded(need)) throw new AssertionError(need + " is not running");
 		System.out.println("OXYGEN mods: " + FabricLoader.getInstance().getAllMods().stream().filter(m -> m.getContainingMod().isEmpty()).map(m -> m.getMetadata().getId() + " " + m.getMetadata().getVersion()).sorted().toList());
 		if (FabricLoader.getInstance().isModLoaded("decoy")) throw new AssertionError("The player's own mods folder was loaded");
-		if (part.equals("make")) make();
-		else inside();
+		switch (part) {
+			case "make" -> make();
+			case "host" -> host();
+			default -> inside();
+		}
 	}
 
 	private void make() {
@@ -73,6 +81,22 @@ public class ModdedWorldTest implements FabricClientGameTest {
 		c.waitFor(mc -> Files.exists(Path.of(System.getProperty("oxygen.dryrun"))), 200);
 		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
 		c.waitTicks(5);
+	}
+
+	/** A world other games can join, on port 25599, until the file named by oxygen.stop exists. */
+	private void host() {
+		TestSingleplayerContext world = c.worldBuilder().create();
+		world.getServer().runOnServer(s -> {
+			MinecraftServer.MultiplayerScope[] all = MinecraftServer.MultiplayerScope.values();
+			MinecraftServer.MultiplayerScope scope = Arrays.stream(all).filter(x -> x.name().contains("LAN")).findFirst().orElse(all[all.length - 1]);
+			s.setUsesAuthentication(false); // the test players have made-up names
+			System.out.println("OXYGEN: scopes " + Arrays.toString(all) + ", hosting " + ((IntegratedServer) s).publishServer(scope, 25599) + " with " + scope);
+		});
+		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true))); // lets go of the mouse; an open world keeps running
+		Path stop = Path.of(System.getProperty("oxygen.stop"));
+		for (int i = 0; i < 20 * 600 && !Files.exists(stop); i += 10) c.waitTicks(10);
+		System.out.flush();
+		Runtime.getRuntime().halt(0);
 	}
 
 	private void inside() {

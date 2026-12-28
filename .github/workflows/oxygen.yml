@@ -226,7 +226,7 @@ jobs:
   pictures:
     name: Pictures
     needs: [linux, windows, setup, release, download]
-    if: always()
+    if: always() && contains(github.event.head_commit.message, '[pictures]')
     runs-on: ubuntu-24.04
     permissions: { contents: write }
     steps:
