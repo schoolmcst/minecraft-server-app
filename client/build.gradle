@@ -52,13 +52,13 @@ tasks.register('testJar', Jar) {
 tasks.register('realGame', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 	dependsOn 'jar', 'testJar'
 	mods.setFrom() // everything is in the mods folder, like on a player's PC
-	runDir = file('build/real')
-	jvmArgs.addAll('-Dfabric.client.gametest', '-Doxygen.test=' + (project.findProperty('oxygenTest') ?: 'make'), '-Doxygen.dryrun=' + file('build/real/command.txt'))
+	runDir = file('run/real')
+	jvmArgs.addAll('-Dfabric.client.gametest', '-Doxygen.test=' + (project.findProperty('oxygenTest') ?: 'make'), '-Doxygen.dryrun=' + file('run/real/command.txt'))
 	programArgs.addAll('--username', 'Player0', '--accessToken', '0', '--version', project.minecraft_version, '--userType', 'legacy')
 	doFirst {
 		copy {
 			from jar, testJar, configurations.runtimeClasspath.filter { it.name.startsWith('fabric-api-0') || it.name.startsWith('fabric-client-gametest-api') }
-			into 'build/real/mods'
+			into 'run/real/mods'
 		}
 	}
 }

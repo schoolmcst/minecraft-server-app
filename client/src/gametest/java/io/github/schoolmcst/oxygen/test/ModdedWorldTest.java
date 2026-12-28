@@ -43,6 +43,7 @@ public class ModdedWorldTest implements FabricClientGameTest {
 		c = context;
 		String part = System.getProperty("oxygen.test");
 		if (part == null) return;
+		for (String need : new String[]{"sodium", "iris"}) if (!FabricLoader.getInstance().isModLoaded(need)) throw new AssertionError(need + " is not running");
 		System.out.println("OXYGEN mods: " + FabricLoader.getInstance().getAllMods().stream().filter(m -> m.getContainingMod().isEmpty()).map(m -> m.getMetadata().getId() + " " + m.getMetadata().getVersion()).sorted().toList());
 		if (part.equals("make")) make();
 		else inside();
@@ -69,6 +70,8 @@ public class ModdedWorldTest implements FabricClientGameTest {
 		c.runOnClient(mc -> { if (mc.gui.screen() instanceof ModPickerScreen p) throw new AssertionError(p.trouble()); });
 		press("go");
 		c.waitFor(mc -> Files.exists(Path.of(System.getProperty("oxygen.dryrun"))), 200);
+		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+		c.waitTicks(5);
 	}
 
 	private void inside() {
