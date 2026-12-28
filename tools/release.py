@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Puts a release together: release.py <to folder> <folder with client jars> <folder with the launcher jar>"""
+import hashlib, json, os, re, shutil, sys
+
+to, clients, launcher = sys.argv[1:4]
+here = os.path.dirname(os.path.abspath(__file__))
+os.makedirs(to, exist_ok=True)
+props = dict(l.strip().split('=', 1) for l in open(f'{here}/../client/gradle.properties') if '=' in l and not l.startswith('#'))
+version, mc = props['version'], props['minecraft_version']
+sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
+old = json.load(open(f'{to}/version.json')) if os.path.exists(f'{to}/version.json') else {}
+for f in os.listdir(to):
+    if re.match(r'oxygen-client-.*-mc' + re.escape(mc) + r'\.jar$', f):
+        os.remove(f'{to}/{f}')
+name = f'oxygen-client-{version}-mc{mc}.jar'
+shutil.copy(f'{clients}/oxygen-client-{version}.jar', f'{to}/{name}')
+shutil.copy(f'{launcher}/oxygen-launcher.jar', f'{to}/oxygen-launcher.jar')
+lv = re.search(r'VERSION = "([^"]+)"', open(f'{here}/../launcher/src/Kit.java').read()).group(1)
+notes = [l[2:].strip() for l in open(f'{here}/../NOTES.md') if l.startswith('- ')]
+out = {'launcher': {'version': lv, 'file': 'oxygen-launcher.jar', 'sha256': sha(f'{to}/oxygen-launcher.jar')},
+       'clients': {**old.get('clients', {}), mc: {'version': version, 'file': name, 'sha256': sha(f'{to}/{name}')}}, 'notes': notes}
+json.dump(out, open(f'{to}/version.json', 'w'), indent=2)
+print(json.dumps(out, indent=2))

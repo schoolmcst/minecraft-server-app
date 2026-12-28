@@ -2,17 +2,20 @@ name: OXYGEN
 on:
   push:
     branches: [oxygen]
+    paths-ignore: ['release/**', '**.md']
 permissions:
   contents: write
 concurrency:
   group: oxygen
   cancel-in-progress: true
 jobs:
-  client:
-    name: Client
+  test:
+    name: Test
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    defaults: { run: { working-directory: client } }
+    timeout-minutes: 45
+    env:
+      PICS: /tmp/pics
+      MC: /tmp/mc
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -24,78 +27,58 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('client/gradle.properties', 'client/build.gradle') }}
           restore-keys: gradle-
-      - name: Build
-        run: ./gradlew --no-daemon build
-      - uses: actions/upload-artifact@v7
-        with: { name: jar, path: client/build/libs/ }
-      - name: Try it in the real game
+      - name: Get a screen
+        run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri xdotool imagemagick openbox > /dev/null && mkdir -p $PICS
+      - name: Build the client
+        working-directory: client
+        run: ./gradlew --no-daemon build testJar copyTestApi && ls -la build/libs
+      - name: Build the launcher
+        run: launcher/build.sh
+      - name: Every screen in the real game
+        working-directory: client
+        run: JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
+      - name: Set it up with the launcher
         run: |
-          sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null
-          JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
-      - name: Get Sodium and Iris for this Minecraft
+          python3 tools/release.py /tmp/release client/build/libs launcher/build
+          (cd /tmp/release && python3 -m http.server 8098 > /dev/null 2>&1 &) ; sleep 1
+          mkdir -p $MC/mods/x && printf '{"schemaVersion":1,"id":"decoy","version":"1"}' > $MC/mods/x/fabric.mod.json
+          (cd $MC/mods/x && zip -q ../decoy.jar fabric.mod.json) && rm -r $MC/mods/x
+          echo '{"profiles":{},"settings":{},"version":4}' > $MC/launcher_profiles.json
+          L="java -Doxygen.home=/tmp/oxhome -Doxygen.minecraft=$MC -Doxygen.release=http://localhost:8098/ -Doxygen.noupdate=true"
+          $L -jar launcher/build/oxygen-launcher.jar --prepare 26.4.1 | uniq
+          $L -jar launcher/build/oxygen-launcher.jar --prepare 1.21.11 | tail -2
+          $L -jar launcher/build/oxygen-launcher.jar --prepare 1.8.9 | tail -1
+          find $MC -path '*/oxygen/*' -type f | sort
+          xvfb-run -a -s "-screen 0 960x620x24" bash -c "$L -jar launcher/build/oxygen-launcher.jar & sleep 12; import -window root $PICS/launcher.png; kill \$!"
+      - name: Start it and make a modded world like a player would
         run: |
-          python3 - <<'PY'
-          import json, os, urllib.parse, urllib.request
-          mc = dict(l.strip().split('=', 1) for l in open('gradle.properties') if '=' in l)['minecraft_version']
-          os.makedirs('run/real/mods', exist_ok=True)
-          def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'schoolmcst/oxygen-client build'})).read()
-          for p in ('sodium', 'iris'):
-              v = json.loads(get(f'https://api.modrinth.com/v2/project/{p}/version?loaders=' + urllib.parse.quote('["fabric"]') + '&game_versions=' + urllib.parse.quote(json.dumps([mc]))))
-              print(p, [(x['version_number'], x['version_type']) for x in v][:4])
-              if v:
-                  f = next((x for x in v[0]['files'] if x['primary']), v[0]['files'][0])
-                  open('run/real/mods/' + f['filename'], 'wb').write(get(f['url']))
-          PY
-      - name: Make a modded world like a player would
-        run: ./gradlew --no-daemon realGame
+          cp client/build/libs/*-test.jar client/build/libs/fabric-client-gametest-api*.jar $MC/oxygen/26.4.1/mods/
+          A=~/.gradle/caches/fabric-loom/assets
+          xvfb-run -a -s "-screen 0 1280x720x24" python3 tools/ministart.py $MC oxygen-26.4.1 $A -Dfabric.client.gametest -Doxygen.test=make -Doxygen.dryrun=/tmp/command.txt
+          cp $MC/screenshots/*.png $PICS/
       - name: Restart into it with OXYGEN's own command
         run: |
-          cd run/real
-          sed -i 's/-Doxygen.test=make/-Doxygen.test=inside/; /-Doxygen.dryrun=/d' oxygen-worlds/.start.txt
-          mapfile -t CMD < command.txt
-          printf '%s\n' "${CMD[@]}" | sed 's/^/  /'
-          xvfb-run -a -s "-screen 0 1280x720x24" "${CMD[@]}"
-      - name: Play the modded world by hand
+          sed -i 's/-Doxygen.test=make/-Doxygen.test=inside/; /-Doxygen.dryrun=/d' $MC/oxygen-worlds/.start.txt
+          cat $MC/oxygen-worlds/.start.txt | cut -c1-160
+          mapfile -t CMD < /tmp/command.txt
+          cd $MC && xvfb-run -a -s "-screen 0 1280x720x24" "${CMD[@]}"
+          cp $MC/oxygen-worlds/*/screenshots/*.png $PICS/
+      - name: Play by hand, without the test tool
         run: |
-          sudo apt-get install -y -q xdotool imagemagick openbox > /dev/null
-          cd run/real
-          rm -f mods/*-test.jar mods/fabric-client-gametest-api*.jar
-          sed -i '/fabric.client.gametest/d; /-Doxygen.test=/d' oxygen-worlds/.start.txt
-          mapfile -t CMD < command.txt
-          cat > /tmp/hand.sh <<'SH'
-          set -u
-          openbox & sleep 1
-          "$@" --width 1280 --height 720 > /tmp/game.log 2>&1 &
-          GAME=$!
-          for i in $(seq 1 90); do grep -q 'joined the game' logs/latest.log 2>/dev/null && [ "$(find logs/latest.log -newer /tmp/hand.sh)" ] && break; sleep 2; done
-          sleep 12; mkdir -p hand
-          W=$(xdotool search --name 'Minecraft' | tail -1); echo "window $W"; xdotool getwindowgeometry $W
-          xdotool windowactivate --sync $W || true
-          import -window $W hand/hand-1-world.png
-          xdotool key --window $W Escape; sleep 1; xdotool key Escape; sleep 3
-          import -window $W hand/hand-2-pause.png
-          for y in ${QUIT_Y:-519}; do xdotool mousemove --window $W 640 $y; sleep 1; xdotool click 1; sleep 14; done
-          import -window $W hand/hand-3-title.png
-          kill -0 $GAME && echo "still running, good"
-          tail -5 logs/latest.log
-          kill $GAME
-          SH
-          touch /tmp/hand.sh; sleep 1
-          xvfb-run -a -s "-screen 0 1400x860x24" bash /tmp/hand.sh "${CMD[@]}"
+          rm -f $MC/oxygen/26.4.1/mods/*-test.jar $MC/oxygen/26.4.1/mods/fabric-client-gametest-api*.jar
+          sed -i '/fabric.client.gametest/d; /-Doxygen.test=/d' $MC/oxygen-worlds/.start.txt
+          mapfile -t CMD < /tmp/command.txt
+          (cd $MC && xvfb-run -a -s "-screen 0 1400x860x24" bash $GITHUB_WORKSPACE/tools/hand.sh world $PICS $MC/logs/latest.log "${CMD[@]}")
+          xvfb-run -a -s "-screen 0 1400x860x24" bash tools/hand.sh title $PICS $MC/logs/latest.log python3 tools/ministart.py $MC oxygen-26.4.1 ~/.gradle/caches/fabric-loom/assets
       - name: Share the pictures
         if: always()
         env: { TOKEN: '${{ github.token }}' }
         run: |
-          RUN="$GITHUB_WORKSPACE/client/build/run/clientGameTest"
           mkdir -p "$RUNNER_TEMP/p" && cd "$RUNNER_TEMP/p" && git init -q -b oxygen-pictures
-          cp "$RUN"/screenshots/*.png . 2>/dev/null || true
-          cp "$RUN"/logs/latest.log . 2>/dev/null || true
-          R="$GITHUB_WORKSPACE/client/run/real"
-          cp "$R"/screenshots/*.png "$R"/hand/*.png . 2>/dev/null || true
-          cp /tmp/game.log hand.log 2>/dev/null || true
-          cp "$R"/logs/latest.log real.log 2>/dev/null || true
-          cp "$R"/crash-reports/* . 2>/dev/null || true
-          for d in "$R"/oxygen-worlds/*/; do cp "$d"screenshots/*.png . 2>/dev/null || true; cp "$d"logs/latest.log inside.log 2>/dev/null || true; cp "$d"pack.json . 2>/dev/null || true; cp "$d"crash-reports/* . 2>/dev/null || true; done
-          cp "$RUN"/crash-reports/* . 2>/dev/null || true
+          RUN="$GITHUB_WORKSPACE/client/build/run/clientGameTest"
+          cp "$RUN"/screenshots/*.png $PICS/* . 2>/dev/null || true
+          cp "$RUN"/logs/latest.log screens.log 2>/dev/null || true
+          cp $MC/logs/latest.log real.log 2>/dev/null || true
+          cp "$RUN"/crash-reports/* $MC/crash-reports/* $MC/oxygen-worlds/*/crash-reports/* . 2>/dev/null || true
           git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Test pictures" --allow-empty
           git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-pictures

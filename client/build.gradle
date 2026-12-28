@@ -43,22 +43,13 @@ tasks.register('printClasspath') {
 	doLast { println 'CP=' + cp.files.join(':') }
 }
 
-// ---- the finished jar, started the way a real launcher starts it, together with Sodium and Iris
+// The tests as a jar of their own, for running them in a game that the OXYGEN launcher set up
 tasks.register('testJar', Jar) {
 	from sourceSets.gametest.output
 	archiveClassifier = 'test'
 }
 
-tasks.register('realGame', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-	dependsOn 'jar', 'testJar'
-	mods.setFrom() // everything is in the mods folder, like on a player's PC
-	runDir = file('run/real')
-	jvmArgs.addAll('-Dfabric.client.gametest', '-Doxygen.test=' + (project.findProperty('oxygenTest') ?: 'make'), '-Doxygen.dryrun=' + file('run/real/command.txt'))
-	programArgs.addAll('--username', 'Player0', '--accessToken', '0', '--version', project.minecraft_version, '--userType', 'legacy')
-	doFirst {
-		copy {
-			from jar, testJar, configurations.runtimeClasspath.filter { it.name.startsWith('fabric-api-0') || it.name.startsWith('fabric-client-gametest-api') }
-			into 'run/real/mods'
-		}
-	}
+tasks.register('copyTestApi', Copy) {
+	from configurations.gametestRuntimeClasspath.filter { it.name.startsWith('fabric-client-gametest-api') }
+	into 'build/libs'
 }

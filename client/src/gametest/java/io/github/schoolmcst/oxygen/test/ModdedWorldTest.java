@@ -45,6 +45,7 @@ public class ModdedWorldTest implements FabricClientGameTest {
 		if (part == null) return;
 		for (String need : new String[]{"sodium", "iris"}) if (!FabricLoader.getInstance().isModLoaded(need)) throw new AssertionError(need + " is not running");
 		System.out.println("OXYGEN mods: " + FabricLoader.getInstance().getAllMods().stream().filter(m -> m.getContainingMod().isEmpty()).map(m -> m.getMetadata().getId() + " " + m.getMetadata().getVersion()).sorted().toList());
+		if (FabricLoader.getInstance().isModLoaded("decoy")) throw new AssertionError("The player's own mods folder was loaded");
 		if (part.equals("make")) make();
 		else inside();
 	}
