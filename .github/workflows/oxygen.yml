@@ -69,8 +69,8 @@ jobs:
           rm -f $MC/oxygen/26.4.1/mods/*-test.jar $MC/oxygen/26.4.1/mods/fabric-client-gametest-api*.jar
           sed -i '/fabric.client.gametest/d; /-Doxygen.test=/d' $MC/oxygen-worlds/.start.txt
           mapfile -t CMD < /tmp/command.txt
-          (cd $MC && xvfb-run -a -s "-screen 0 1400x860x24" bash $GITHUB_WORKSPACE/tools/hand.sh world $PICS $MC/logs/latest.log "${CMD[@]}")
-          xvfb-run -a -s "-screen 0 1400x860x24" bash tools/hand.sh title $PICS $MC/logs/latest.log python3 tools/ministart.py $MC oxygen-26.4.1 ~/.gradle/caches/fabric-loom/assets
+          (cd $MC && xvfb-run -a -s "-screen 0 1400x860x24" bash $GITHUB_WORKSPACE/tools/hand.sh world $PICS "${CMD[@]}")
+          xvfb-run -a -s "-screen 0 1400x860x24" bash tools/hand.sh title $PICS python3 tools/ministart.py $MC oxygen-26.4.1 ~/.gradle/caches/fabric-loom/assets
       - name: Share the pictures
         if: always()
         env: { TOKEN: '${{ github.token }}' }
