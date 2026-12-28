@@ -1,0 +1,44 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base { archivesName = 'oxygen-client' }
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+// Starts the real game with no one at the keyboard, clicks through every OXYGEN screen and saves pictures of them.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'oxygen-test'
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+processResources {
+	def props = [version: project.version, minecraft: project.minecraft_version]
+	inputs.properties props
+	filesMatching('fabric.mod.json') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+	it.options.compilerArgs += ['-Xlint:deprecation', '-Xmaxerrs', '500']
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.register('printClasspath') {
+	def cp = configurations.compileClasspath
+	doLast { println 'CP=' + cp.files.join(':') }
+}

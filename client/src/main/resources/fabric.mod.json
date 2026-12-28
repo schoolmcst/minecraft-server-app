@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "oxygen",
+	"version": "${version}",
+	"name": "OXYGEN",
+	"description": "A clean Minecraft client: its own main menu, cosmetics, your servers and modded worlds, with everything else off until you want it.",
+	"authors": ["schoolmcst"],
+	"contact": { "sources": "https://github.com/schoolmcst/minecraft-server-app/tree/oxygen" },
+	"license": "All-Rights-Reserved",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["io.github.schoolmcst.oxygen.Oxygen"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~${minecraft}",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
