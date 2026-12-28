@@ -25,7 +25,8 @@ final class Catalog {
     final List<Version> versions = new ArrayList<>();
     final Map<String, Client> clients = new LinkedHashMap<>();
     final List<String> notes = new ArrayList<>();
-    String launcherVersion, launcherFile, launcherSha;
+    String news = ""; // changes with every update
+    boolean reached;  // OXYGEN's own list was there
 
     static Catalog load() throws IOException, InterruptedException {
         Catalog c = new Catalog();
@@ -36,9 +37,8 @@ final class Catalog {
         if (Kit.Json.get(rel, "clients") instanceof Map<?, ?> m)
             m.forEach((k, v) -> c.clients.put(k.toString(), new Client(Kit.Json.str(v, "file"), Kit.Json.str(v, "sha256"), Kit.Json.str(v, "version"))));
         for (Object n : Kit.Json.list(rel, "notes")) c.notes.add(n.toString());
-        c.launcherVersion = Kit.Json.str(rel, "launcher", "version");
-        c.launcherFile = Kit.Json.str(rel, "launcher", "file");
-        c.launcherSha = Kit.Json.str(rel, "launcher", "sha256");
+        c.reached = !c.clients.isEmpty();
+        c.news = Kit.Json.str(rel, "launcher", "version") + " " + c.clients.values().stream().map(Client::version).toList();
 
         Set<String> fabric = new HashSet<>(), sodium = games("sodium"), iris = games("iris");
         try {

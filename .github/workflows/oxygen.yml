@@ -160,9 +160,72 @@ jobs:
         if: always()
         with: { name: pics-setup, path: pics }
 
+  release:
+    name: Release
+    needs: [linux, windows, setup]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    outputs: { new: '${{ steps.put.outputs.new }}' }
+    steps:
+      - uses: actions/checkout@v6
+        with: { ref: oxygen }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: setup, path: setup }
+      - name: Publish it if there is a new version
+        id: put
+        run: |
+          new() { python3 -c "import json;d=json.load(open('$1/version.json'));print(d['launcher']['version'], {k:v['version'] for k,v in d['clients'].items()})"; }
+          mkdir -p release
+          python3 tools/release.py release dist dist > /dev/null
+          if git cat-file -e HEAD:release/version.json 2> /dev/null; then
+            mkdir /tmp/old && git show HEAD:release/version.json > /tmp/old/version.json
+            [ "$(new /tmp/old)" = "$(new release)" ] && { echo "Nothing new: $(new release)"; exit 0; }
+          fi
+          # The installer only holds a starter that updates itself, so it stays the same until launcher/setup.txt says otherwise.
+          if ! cmp -s launcher/setup.txt release/setup.txt; then cp setup/OXYGEN-setup.exe release/; cp launcher/setup.txt release/; fi
+          cat release/version.json; ls -la release
+          git add release && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Release: $(new release)" && git push -q origin HEAD:oxygen
+          echo "new=yes" >> "$GITHUB_OUTPUT"
+
+  download:
+    name: Download
+    needs: release
+    if: needs.release.outputs.new == 'yes'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get it from the public page, install it and open it, like a friend would
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force pics | Out-Null
+          Start-Sleep 20
+          Invoke-WebRequest 'https://github.com/schoolmcst/minecraft-server-app/raw/oxygen/release/OXYGEN-setup.exe' -OutFile setup.exe
+          Get-Item setup.exe | Select-Object Name, Length
+          $p = Start-Process -Wait -PassThru -FilePath .\setup.exe -ArgumentList '/qn'
+          "setup ended with $($p.ExitCode)"
+          New-Item -ItemType Directory -Force "$env:APPDATA\.minecraft" | Out-Null
+          $app = Start-Process -PassThru -FilePath "$env:LOCALAPPDATA\OXYGEN\OXYGEN.exe"
+          Start-Sleep 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $i.Save("$PWD\pics\download-opened.png")
+          Get-Content "$env:APPDATA\OXYGEN\cache\release.json"
+          '{"profiles":{},"settings":{},"version":4}' | Set-Content "$env:APPDATA\.minecraft\launcher_profiles.json"
+          & "$env:LOCALAPPDATA\OXYGEN\OXYGEN.exe" --prepare 26.4.1 | Out-Null
+          Start-Sleep 20
+          Get-ChildItem -Recurse "$env:APPDATA\.minecraft\oxygen", "$env:APPDATA\.minecraft\versions" | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
+          if (!(Test-Path "$env:APPDATA\.minecraft\oxygen\26.4.1\mods\oxygen-client-*.jar")) { throw 'the client did not arrive' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pics-download, path: pics }
+
   pictures:
     name: Pictures
-    needs: [linux, windows, setup]
+    needs: [linux, windows, setup, release, download]
     if: always()
     runs-on: ubuntu-24.04
     permissions: { contents: write }

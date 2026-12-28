@@ -155,14 +155,25 @@ final class Window extends JFrame {
         if (chosen != null && model.contains(chosen)) list.setSelectedValue(chosen, true);
     }
 
+    /** What's new, once after an update. */
+    private List<String> news = List.of();
+
+    private void news(Catalog c) {
+        String seen = Kit.get("news", null);
+        if (!c.reached || c.news.equals(seen)) return;
+        if (seen != null) news = c.notes.subList(0, Math.min(4, c.notes.size()));
+        Kit.set("news", c.news);
+    }
+
     private void choose(Catalog.Version v) {
+        if (chosen != null && v != chosen) Kit.set("version", v.id); // picked by hand; without that it stays with the newest one
         chosen = v;
-        Kit.set("version", v.id);
         title = "Minecraft " + v.id;
         if (!busy) {
             bad = false;
             share = -1;
-            line = v.menu ? "The full OXYGEN: menus, cosmetics, servers and modded worlds."
+            line = !catalog.reached && v.fabric ? "OXYGEN's own files can't be reached right now, so its menus are missing. Try again in a few minutes."
+                    : v.menu ? "The full OXYGEN: menus, cosmetics, servers and modded worlds."
                     : v.fabric ? "OXYGEN's menus aren't on this version yet. " + (v.boost ? "The FPS boost works." : "It starts with Fabric.")
                     : "Plain Minecraft. OXYGEN's menus aren't on this version yet.";
             play.setEnabled(true);
@@ -260,6 +271,23 @@ final class Window extends JFrame {
                 g.setColor(Look.CORAL);
                 g.fillRect(46, by, (int) (w * share), 4);
             }
+            if (!news.isEmpty() && share < 0) {
+                g.setFont(Look.body(14f));
+                List<String> all = new ArrayList<>();
+                for (String n : news) all.addAll(wrap(g, n, getWidth() - 110));
+                int top = y + h + 12, tall = all.size() * 19 + 40, wide = 150;
+                for (String s : all) wide = Math.max(wide, g.getFontMetrics().stringWidth(s));
+                if (top + tall < getHeight() - 6) {
+                    g.setColor(new Color(10, 22, 32, 205));
+                    g.fill(Look.plate(34, top, wide + 24, tall));
+                    g.setFont(Look.heavy(14f));
+                    g.setColor(Look.SUN);
+                    g.drawString("New in OXYGEN", 46, top + 24);
+                    g.setFont(Look.body(14f));
+                    g.setColor(Look.TEXT);
+                    for (int i = 0; i < all.size(); i++) g.drawString(all.get(i), 46, top + 45 + i * 19);
+                }
+            }
             g.dispose();
         }
 
@@ -300,6 +328,7 @@ final class Window extends JFrame {
                 Catalog c = Catalog.load();
                 SwingUtilities.invokeLater(() -> {
                     catalog = c;
+                    news(c);
                     Catalog.Version v = c.find(Kit.get("version", ""));
                     if (v == null) v = c.best();
                     if (v != null) {

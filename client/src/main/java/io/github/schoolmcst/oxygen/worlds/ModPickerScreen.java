@@ -4,6 +4,7 @@ import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Ui;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -207,9 +208,11 @@ public final class ModPickerScreen extends OxScreen {
 		ui.button("go", go, x + w - 10 - gw, by, gw, 18, Ui.Kind.PRIMARY, job == null && !picked.isEmpty(), this::build);
 	}
 
+	private static final Map<String, String> OURS = Map.of("AANobbMI", "sodium", "YL57xq9U", "iris", "P7dR8mSH", "fabric-api");
+
 	private void row(Ui ui, String id, String project, String title, String text, long downloads, int x, int y, int w, int top, int h) {
 		if (y > top + h || y + 30 < top) return;
-		boolean in = picked.containsKey(project), hot = ui.hover(x, y, w, 29);
+		boolean in = picked.containsKey(project), ours = OURS.containsKey(project) && FabricLoader.getInstance().isModLoaded(OURS.get(project)), hot = ui.hover(x, y, w, 29);
 		ui.panel(x, y, w, 29, hot ? Skin.GLASS_UP : Skin.WELL, in ? Skin.alpha(Skin.MINT, 0.8f) : Skin.LINE);
 		int tw = w - 74;
 		ui.heavy(ui.trim(title, tw - 60), x + 9, y + 6, Skin.TEXT);
@@ -218,6 +221,10 @@ public final class ModPickerScreen extends OxScreen {
 			ui.right(Skin.body(d + " downloads"), x + w - 66, y + 6, Skin.MUTED);
 		}
 		ui.text(ui.trim(text.replace('\n', ' '), tw), x + 9, y + 17, Skin.MUTED);
+		if (ours && !in) { // Sodium, Iris and Fabric API came with OXYGEN and run in every modded world too
+			ui.right(Skin.body("Included"), x + w - 12, y + 11, Skin.MINT);
+			return;
+		}
 		ui.button("add" + id, in ? "Remove" : "Add", x + w - 58, y + 6, 50, 17, in ? Ui.Kind.GLASS : Ui.Kind.PRIMARY, job == null, () -> {
 			if (picked.remove(project) == null) picked.put(project, title);
 		});

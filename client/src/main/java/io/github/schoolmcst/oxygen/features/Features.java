@@ -70,7 +70,7 @@ public final class Features {
 		add(new HudFeature("cps", "CPS", "Clicks per second, left and right", 0f, 0.62f, mc -> List.of(Clicks.left() + " | " + Clicks.right() + " CPS")));
 		add(new Worn());
 		POTIONS = add(new Potions());
-		add(new HudFeature("food", "Food and saturation", "The hidden saturation number that heals you", 0f, 1f, mc -> {
+		add(new HudFeature("food", "Saturation", "Food and the hidden number that heals you", 0f, 1f, mc -> {
 			if (mc.player == null) return null;
 			return List.of(String.format(Locale.ROOT, "Food %d  Sat %.1f", mc.player.getFoodData().getFoodLevel(), mc.player.getFoodData().getSaturationLevel()));
 		}));

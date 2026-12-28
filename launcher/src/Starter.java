@@ -75,12 +75,12 @@ public class Starter {
                 Object r = Kit.Json.parse(Kit.text(Catalog.BASE + "version.json?t=" + System.currentTimeMillis()));
                 String v = Kit.Json.str(r, "launcher", "version"), have = version(NEWER);
                 if (v == null || Kit.compare(v, Kit.VERSION) <= 0 || (have != null && Kit.compare(have, v) >= 0)) return;
-                Kit.download(Catalog.BASE + Kit.Json.str(r, "launcher", "file"), NEWER, "SHA-256", Kit.Json.str(r, "launcher", "sha256"), null);
+                Kit.download(Catalog.BASE + Kit.Json.str(r, "launcher", "file") + "?v=" + v, NEWER, "SHA-256", Kit.Json.str(r, "launcher", "sha256"), null);
             } catch (Exception ignored) { }
         }, "update");
         t.setDaemon(true);
         t.start();
-        try { t.join(9000); } catch (InterruptedException ignored) { }
+        try { t.join(5000); } catch (InterruptedException ignored) { }
     }
 
     /** Windows: "OXYGEN" on the desktop and in the Start menu, for when this runs as a plain jar. */
