@@ -18,6 +18,8 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
 
 import java.util.function.Function;
 
@@ -56,6 +58,13 @@ public class ScreensTest implements FabricClientGameTest {
 		set("wear.cape", "aurora");
 		open("menu-cosmetics", t -> new ClientMenu(t, ClientMenu.Page.COSMETICS));
 		open("menu-look", t -> new ClientMenu(t, ClientMenu.Page.LOOK));
+		c.runOnClient(mc -> {
+			ServerList l = new ServerList(mc);
+			l.load();
+			l.add(new ServerData("Friends", "localhost:25", ServerData.Type.OTHER), false);
+			l.add(new ServerData("Building club", "localhost:26", ServerData.Type.OTHER), false);
+			l.save();
+		});
 		open("servers", ServersScreen::new);
 		open("worlds", PacksScreen::new);
 		open("mods", t -> new ModPickerScreen(new PacksScreen(t), null));
@@ -70,12 +79,13 @@ public class ScreensTest implements FabricClientGameTest {
 			world.getServer().runCommand("item replace entity @p armor.head with diamond_helmet[damage=120]");
 			world.getServer().runCommand("item replace entity @p armor.legs with iron_leggings[damage=190]");
 			world.getServer().runCommand("give @p diamond_sword");
-			world.getServer().runCommand("effect give @p speed 90 1");
-			world.getServer().runCommand("effect give @p fire_resistance 9");
 			shot("game-clean");
 			c.runOnClient(mc -> { for (Feature f : Features.ALL) f.set(true); });
 			set("f.zoom.smooth", false);
 			c.getInput().pressKey(InputConstants.KEY_B);
+			c.waitTicks(240); // the game's own pop-ups are gone by then
+			world.getServer().runCommand("effect give @p speed 90 1");
+			world.getServer().runCommand("effect give @p fire_resistance 9");
 			c.getInput().holdKey(InputConstants.KEY_W);
 			shot("game-everything");
 			c.getInput().releaseKey(InputConstants.KEY_W);
@@ -94,6 +104,8 @@ public class ScreensTest implements FabricClientGameTest {
 			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			c.getInput().pressKey(InputConstants.KEY_RSHIFT);
 			shot("menu-in-game");
+			c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.LOOK)));
+			shot("look-in-game");
 			c.runOnClient(mc -> mc.gui.setScreen(null));
 			c.runOnClient(mc -> { for (Feature f : Features.ALL) f.set(false); });
 			world.getServer().runCommand("time set midnight");
@@ -127,6 +139,11 @@ public class ScreensTest implements FabricClientGameTest {
 			shot("waypoint");
 			c.runOnClient(mc -> Features.WAYPOINTS.set(false));
 
+			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~ minecraft:water"); // it was still on fire
+			c.waitTicks(10);
+			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~ minecraft:air");
+			world.getServer().runCommand("effect give @p instant_health 1 9 true");
+			c.waitTicks(220);
 			c.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 			for (String[] wear : new String[][]{{"aurora", "orbit"}, {"tide", "halo"}, {"", "glasswings"}, {"", "emberwings"}}) {
 				set("wear.cape", wear[0]);

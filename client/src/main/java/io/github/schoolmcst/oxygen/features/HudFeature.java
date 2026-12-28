@@ -48,20 +48,20 @@ public class HudFeature extends Feature {
 		}
 		int w = 0;
 		for (String s : l) w = Math.max(w, ui.font.width(Skin.heavy(s)));
-		return new int[]{w + 10, l.size() * 10 + 5};
+		return new int[]{w + 12, l.size() * 10 + 6};
 	}
 
 	public void paint(Ui ui, Minecraft mc, int w, int h, boolean sample) {
 		List<String> l = lines.apply(mc);
 		if (l == null || l.isEmpty()) l = List.of(name);
 		back(ui, w, h);
-		for (int i = 0; i < l.size(); i++) ui.heavy(l.get(i), 5, 4 + i * 10, ink());
+		for (int i = 0; i < l.size(); i++) ui.heavy(l.get(i), 6, 4 + i * 10, ink());
 	}
 
-	protected static void back(Ui ui, int w, int h) {
-		int a = Config.integer("hud.back", 55);
-		if (a > 0) ui.plate(0, 0, w, h, Skin.alpha(0xFF06111A, a / 100f));
-	}
+	protected static void back(Ui ui, int w, int h) { ui.round(0, 0, w, h, 5, plate()); }
+
+	/** The dark glass behind on-screen things. */
+	protected static int plate() { return Skin.alpha(Skin.NAVY, Config.integer("hud.back", 45) / 100f); }
 
 	protected static int ink() {
 		return Config.integer("hud.ink", 0) == 0 ? Skin.TEXT : Skin.ACCENTS[Math.floorMod(Config.integer("hud.ink", 0) - 1, Skin.ACCENTS.length)];

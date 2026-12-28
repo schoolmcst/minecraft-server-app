@@ -22,7 +22,7 @@ public final class HudEditor extends OxScreen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g) {
 		if (minecraft.level == null) super.extractBackground(g);
-		else g.fill(0, 0, width, height, 0x50050C13);
+		else g.fill(0, 0, width, height, 0x4006121F);
 	}
 
 	@Override
@@ -38,14 +38,14 @@ public final class HudEditor extends OxScreen {
 			if (b == null) continue;
 			boxes.put(f, b);
 			boolean hot = held == f || (held == null && ui.hover(b[0], b[1], b[2], b[3]));
-			ui.edge(b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, hot ? Skin.accent() : 0x70FFFFFF);
+			ui.ring(b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, 6, Skin.white(hot ? 1f : 0.45f));
 			if (hot && held == null) ui.tip(f.name + "  ·  scroll to resize, right-click to reset");
 		}
 		int w = 250, x = (width - w) / 2, y = height / 2 - 24;
 		if (!any) {
-			ui.panel(x, y, w, 48, Skin.GLASS, Skin.LINE);
+			ui.pane(x, y, w, 48, 12);
 			ui.center(Skin.heavy("Nothing is switched on yet"), width / 2, y + 12, Skin.TEXT);
-			ui.center(Skin.body("Switch on something from On screen, then come back."), width / 2, y + 27, Skin.MUTED);
+			ui.center(Skin.small("Switch on something from On screen, then come back."), width / 2, y + 27, Skin.MUTED);
 		}
 		if (held == null) ui.button("done", "Done", width / 2 - 34, height - 26, 68, 18, Ui.Kind.PRIMARY, true, this::onClose);
 	}

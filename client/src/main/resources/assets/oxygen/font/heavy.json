@@ -2,18 +2,8 @@
 	"providers": [
 		{
 			"type": "ttf",
-			"file": "oxygen:archivoblack.ttf",
+			"file": "oxygen:medium.ttf",
 			"size": 8.5,
-			"oversample": 8.0,
-			"shift": [
-				0.0,
-				0.0
-			]
-		},
-		{
-			"type": "ttf",
-			"file": "oxygen:firasans.ttf",
-			"size": 9.0,
 			"oversample": 8.0,
 			"shift": [
 				0.0,

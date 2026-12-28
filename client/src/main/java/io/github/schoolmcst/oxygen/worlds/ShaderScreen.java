@@ -80,22 +80,22 @@ public final class ShaderScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int w = Math.min(420, width - 24), x = (width - w) / 2, y = Math.max(10, height / 2 - 130), h = height - y * 2;
-		ui.panel(x, y, w, h, Skin.GLASS, Skin.LINE);
-		header(ui, "Shaders", iris() ? "Get a pack, then choose it" : "Needs Iris: the OXYGEN launcher sets it up", x + 10, y + 10);
-		ui.button("pick", "Choose a pack", x + w - 106, y + 10, 96, 18, Ui.Kind.PRIMARY, iris(), this::choose);
-		int ly = y + 38, lh = h - 48, off = ui.startScroll("sh", x + 10, ly, w - 20, lh), ry = ly - off;
+		ui.pane(x, y, w, h, 13);
+		header(ui, "Shaders", iris() ? "Get a pack, then choose it" : "Needs Iris: the OXYGEN launcher sets it up", x + 12, y + 12);
+		ui.button("pick", "Choose a pack", x + w - 106, y + 12, 94, 18, Ui.Kind.PRIMARY, iris(), this::choose);
+		int ly = y + 40, lh = h - 52, off = ui.startScroll("sh", x + 12, ly, w - 24, lh), ry = ly - off;
 		List<Modrinth.Project> l = found;
 		for (int i = 0; i < l.size(); i++) {
 			Modrinth.Project p = l.get(i);
-			boolean hot = ui.hover(x + 10, ry, w - 26, 29);
-			ui.panel(x + 10, ry, w - 26, 29, hot ? Skin.GLASS_UP : Skin.WELL, Skin.LINE);
-			ui.heavy(ui.trim(p.title(), w - 110), x + 19, ry + 6, Skin.TEXT);
-			ui.text(ui.trim(p.text().replace('\n', ' '), w - 104), x + 19, ry + 17, Skin.MUTED);
+			float t = ui.anim("sh" + i, ui.hover(x + 12, ry, w - 31, 30), 16);
+			ui.card("sh" + i, x + 12, ry, w - 31, 30);
+			ui.heavy(ui.trim(p.title(), w - 120), x + 23, ry + 5, Skin.TEXT);
+			ui.small(ui.trimSmall(p.text().replace('\n', ' '), w - 114), x + 23, ry + 17, Skin.MUTED);
 			String j = jobs.get(p.id());
-			ui.button("g" + i, j == null ? "Get" : j, x + w - 74, ry + 6, 50, 17, j == null ? Ui.Kind.PRIMARY : Ui.Kind.GLASS, j == null || j.equals("Failed"), () -> get(p));
-			ry += 32;
+			ui.rowButton("g" + i, j == null ? "Get" : j, x + w - 79, ry + 6, 52, 18, t, j == null || j.equals("Failed"), () -> get(p));
+			ry += 34;
 		}
-		ui.endScroll("sh", x + 10, ly, w - 20, lh, l.size() * 32);
+		ui.endScroll("sh", x + 12, ly, w - 24, lh, l.size() * 34);
 		if (!state.isEmpty()) ui.center(Skin.body(state), width / 2, y + h / 2, Skin.MUTED);
 	}
 }

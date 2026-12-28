@@ -61,12 +61,12 @@ public final class Features {
 	public static void init() {
 		// ------------------------------------------------ on screen
 		add(new HudFeature("fps", "FPS", "Frames per second", 0f, 0f, mc -> List.of(mc.getFps() + " FPS")));
-		add(new HudFeature("ping", "Ping", "Your delay to the server", 0f, 0.07f, mc -> {
+		add(new HudFeature("ping", "Ping", "Delay to the server", 0f, 0.07f, mc -> {
 			if (mc.getConnection() == null || mc.player == null) return null;
 			PlayerInfo i = mc.getConnection().getPlayerInfo(mc.player.getUUID());
 			return List.of((i == null ? 0 : i.getLatency()) + " ms");
 		}));
-		add(new HudFeature("coords", "Coordinates", "Where you are and which way you face", 0f, 0.14f, mc -> {
+		add(new HudFeature("coords", "Coordinates", "Where you are", 0f, 0.14f, mc -> {
 			if (mc.player == null) return null;
 			List<String> l = new ArrayList<>();
 			l.add(String.format("%d  %d  %d", mc.player.blockPosition().getX(), mc.player.blockPosition().getY(), mc.player.blockPosition().getZ()));
@@ -74,15 +74,15 @@ public final class Features {
 			return l;
 		})).with(new Option.Flip("f.coords.facing", "Show the direction", true));
 		add(new Keys());
-		add(new HudFeature("cps", "CPS", "Clicks per second, left and right", 0f, 0.62f, mc -> List.of(Clicks.left() + " | " + Clicks.right() + " CPS")));
+		add(new HudFeature("cps", "CPS", "Clicks per second", 0f, 0.62f, mc -> List.of(Clicks.left() + " | " + Clicks.right() + " CPS")));
 		add(new Worn());
 		POTIONS = add(new Potions());
-		add(new HudFeature("food", "Saturation", "Food and the hidden number that heals you", 0f, 1f, mc -> {
+		add(new HudFeature("food", "Saturation", "Hidden food value", 0f, 1f, mc -> {
 			if (mc.player == null) return null;
 			return List.of(String.format(Locale.ROOT, "Food %d  Sat %.1f", mc.player.getFoodData().getFoodLevel(), mc.player.getFoodData().getSaturationLevel()));
 		}));
-		add(new HudFeature("combo", "Combo", "Hits in a row without being hit back", 0.5f, 0.6f, mc -> Combo.count() < 2 ? null : List.of(Combo.count() + " hits")));
-		add(new HudFeature("held", "Item count", "How many of the held item you carry", 0f, 0.93f, mc -> {
+		add(new HudFeature("combo", "Combo", "Hits in a row", 0.5f, 0.6f, mc -> Combo.count() < 2 ? null : List.of(Combo.count() + " hits")));
+		add(new HudFeature("held", "Item count", "How many you have", 0f, 0.93f, mc -> {
 			if (mc.player == null) return null;
 			ItemStack held = mc.player.getInventory().getSelectedItem();
 			if (held.isEmpty()) return null;
@@ -91,20 +91,20 @@ public final class Features {
 			return List.of(n + " × " + held.getHoverName().getString());
 		}));
 		add(new HudFeature("clock", "Clock", "The real time", 1f, 0f, mc -> List.of(clock()))).with(new Option.Flip("f.clock.day24", "24-hour clock", false));
-		add(new HudFeature("day", "Day counter", "How many days this world has seen", 1f, 0.07f, mc -> mc.level == null ? null : List.of("Day " + (mc.level.getOverworldClockTime() / 24000 + 1))));
-		add(new HudFeature("played", "Play timer", "Time since you started the game", 1f, 0.14f, mc -> List.of(span((System.currentTimeMillis() - STARTED) / 1000))));
-		add(new HudFeature("server", "Server name", "Which server you are on", 1f, 0.21f, mc -> List.of(server(mc.getCurrentServer()))));
-		add(new HudFeature("memory", "Memory", "How much memory the game uses", 1f, 0.28f, mc -> {
+		add(new HudFeature("day", "Day counter", "Days in this world", 1f, 0.07f, mc -> mc.level == null ? null : List.of("Day " + (mc.level.getOverworldClockTime() / 24000 + 1))));
+		add(new HudFeature("played", "Play timer", "Since you started", 1f, 0.14f, mc -> List.of(span((System.currentTimeMillis() - STARTED) / 1000))));
+		add(new HudFeature("server", "Server name", "Where you play", 1f, 0.21f, mc -> List.of(server(mc.getCurrentServer()))));
+		add(new HudFeature("memory", "Memory", "What the game uses", 1f, 0.28f, mc -> {
 			Runtime r = Runtime.getRuntime();
 			long used = (r.totalMemory() - r.freeMemory()) >> 20, max = r.maxMemory() >> 20;
 			return List.of(used + " / " + max + " MB");
 		}));
 
 		// ------------------------------------------------ playing
-		ZOOM = add(new Feature("zoom", Group.PLAY, "Zoom", "Hold C to look closer, scroll to go further").with(
+		ZOOM = add(new Feature("zoom", Group.PLAY, "Zoom", "Hold C to look closer").with(
 				new Option.Slide("f.zoom.power", "Strength", 2, 12, 0.5, 4, v -> String.format(Locale.ROOT, "%.1f×", v)),
 				new Option.Flip("f.zoom.smooth", "Glide in and out", true)));
-		SPRINT = add(new Feature("sprint", Group.PLAY, "Always sprint", "Runs without holding the sprint key") {
+		SPRINT = add(new Feature("sprint", Group.PLAY, "Always sprint", "No key to hold") {
 			@Override
 			public void tick(Minecraft mc) {
 				if (mc.player != null && mc.gui.screen() == null) mc.options.keySprint.setDown(true);
@@ -115,21 +115,21 @@ public final class Features {
 				if (!on) KeyMapping.setAll();
 			}
 		});
-		SNEAK = add(new Feature("sneak", Group.PLAY, "Toggle sneak", "Tap to sneak, tap again to stand up") {
+		SNEAK = add(new Feature("sneak", Group.PLAY, "Toggle sneak", "Tap instead of hold") {
 			@Override
 			protected void changed(boolean on) {
 				Oxygen.mc().options.toggleCrouch().set(on);
 				Oxygen.mc().options.save();
 			}
 		});
-		WAYPOINTS = add(new Feature("waypoints", Group.PLAY, "Waypoints", "Press B to mark a place. Marks where you died, too").with(
+		WAYPOINTS = add(new Feature("waypoints", Group.PLAY, "Waypoints", "Mark places with B").with(
 				new Option.Flip("f.waypoints.death", "Mark where I die", true),
 				new Option.Act("Saved places here", "Open", () -> Oxygen.mc().gui.setScreen(new WaypointsScreen(Oxygen.mc().gui.screen())))));
 
 		// ------------------------------------------------ view
-		BRIGHT = add(new Feature("bright", Group.VIEW, "Full brightness", "See in caves and at night as if it were day"));
-		LOW_FIRE = add(new Feature("lowfire", Group.VIEW, "Low fire", "Keeps the flames out of your view while you burn"));
-		NO_RAIN = add(new Feature("norain", Group.VIEW, "Hide rain and snow", "Clear air in any weather. Only on your screen"));
+		BRIGHT = add(new Feature("bright", Group.VIEW, "Full brightness", "See in the dark"));
+		LOW_FIRE = add(new Feature("lowfire", Group.VIEW, "Low fire", "Flames out of view"));
+		NO_RAIN = add(new Feature("norain", Group.VIEW, "Hide rain and snow", "Clear air in any weather"));
 
 		Combo.init();
 	}
@@ -143,7 +143,7 @@ public final class Features {
 	// ---------------------------------------------------------------- the ones with their own drawing
 
 	private static final class Keys extends HudFeature {
-		Keys() { super("keys", "Keystrokes", "Shows the keys and buttons you press", 0f, 0.36f, mc -> null); }
+		Keys() { super("keys", "Keystrokes", "Keys you press", 0f, 0.36f, mc -> null); }
 
 		@Override
 		public int[] measure(Ui ui, Minecraft mc, boolean sample) { return new int[]{58, 70}; }
@@ -161,8 +161,8 @@ public final class Features {
 
 		private static void key(Ui ui, KeyMapping k, String label, int x, int y, int w, int h) {
 			float t = ui.anim("key:" + k.getName(), k.isDown(), 26);
-			ui.plate(x, y, w, h, Skin.mix(0x8C06111A, Skin.accent(), t));
-			if (label.isEmpty()) ui.plate(x + w / 2 - 9, y + h / 2 - 1, 18, 2, Skin.mix(ink(), Skin.INK, t));
+			ui.round(x, y, w, h, 5, Skin.mix(plate(), 0xE6FFFFFF, t));
+			if (label.isEmpty()) ui.round(x + w / 2 - 9, y + h / 2 - 1, 18, 2, 1, Skin.mix(ink(), Skin.INK, t));
 			else {
 				String name = label.length() == 1 && "WASD".contains(label) ? k.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT) : label;
 				if (name.length() > 2) name = label;
@@ -173,7 +173,7 @@ public final class Features {
 
 	private static final class Worn extends HudFeature {
 		Worn() {
-			super("armor", "Armor status", "What you wear and hold, and how worn out it is", 1f, 1f, mc -> null);
+			super("armor", "Armor status", "How worn it is", 1f, 1f, mc -> null);
 			with(new Option.Flip("f.armor.percent", "Show percent", true));
 		}
 
@@ -211,7 +211,7 @@ public final class Features {
 	}
 
 	private static final class Potions extends HudFeature {
-		Potions() { super("potions", "Effect timers", "Your potion effects and how long they last", 1f, 0.52f, mc -> null); }
+		Potions() { super("potions", "Effect timers", "Time left on potions", 1f, 0.52f, mc -> null); }
 
 		private static List<MobEffectInstance> effects(Minecraft mc) {
 			if (mc.player == null) return List.of();

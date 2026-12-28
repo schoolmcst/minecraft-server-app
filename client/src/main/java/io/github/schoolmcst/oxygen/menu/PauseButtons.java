@@ -10,36 +10,33 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Two OXYGEN tiles in the corner of the pause menu. */
+/** Two panes of glass in the corner of the pause menu. */
 public final class PauseButtons {
 	private PauseButtons() { }
 
 	public static void add(Minecraft mc, Screen screen) {
 		if (!(screen instanceof PauseScreen p) || !p.showsPauseMenu()) return;
-		Screens.getWidgets(screen).add(new Tile(8, 8, "Cl", "Client", Skin.CORAL, () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.FEATURES))));
-		Screens.getWidgets(screen).add(new Tile(62, 8, "Co", "Cosmetics", Skin.LILAC, () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.COSMETICS))));
+		Screens.getWidgets(screen).add(new Tile(10, 10, "Cl", "Client", () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.FEATURES))));
+		Screens.getWidgets(screen).add(new Tile(69, 10, "Co", "Cosmetics", () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.COSMETICS))));
 	}
 
 	private static final class Tile extends Button {
 		private final String symbol;
-		private final int color;
 		private final Ui ui = new Ui();
 
-		Tile(int x, int y, String symbol, String name, int color, Runnable act) {
-			super(x, y, 50, 42, Component.literal(name), b -> act.run(), DEFAULT_NARRATION);
+		Tile(int x, int y, String symbol, String name, Runnable act) {
+			super(x, y, 52, 46, Component.literal(name), b -> act.run(), DEFAULT_NARRATION);
 			this.symbol = symbol;
-			this.color = color;
 		}
 
 		@Override
 		protected void extractContents(GuiGraphicsExtractor g) {
 			ui.begin(g);
 			float t = ui.anim("t", isHighlighted(), 16);
-			int x = getX(), y = getY();
-			ui.plate(x, y, 50, 42, Skin.mix(Skin.GLASS, color, t));
-			ui.fill(x + 1, y, 48, 2, color);
-			ui.text(Skin.symbol(symbol), x + 5, y + 14, Skin.mix(color, Skin.INK, t));
-			ui.text(getMessage().getString(), x + 5, y + 30, Skin.mix(Skin.TEXT, Skin.INK, t));
+			int x = getX(), y = getY(), w = getWidth(), h = getHeight(), ink = Skin.mix(Skin.TEXT, Skin.INK, t);
+			ui.pane(x, y, w, h, 10, 1f, t);
+			ui.center(Skin.symbol(symbol), x + w / 2, y + 18, ink);
+			ui.center(Skin.small(getMessage().getString()), x + w / 2, y + 32, ink);
 		}
 	}
 }

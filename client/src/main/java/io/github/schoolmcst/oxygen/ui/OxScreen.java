@@ -27,7 +27,7 @@ public abstract class OxScreen extends Screen {
 			Sky.draw(g, width, height);
 		} else {
 			extractBlurredBackground(g);
-			g.fill(0, 0, width, height, 0x8C050C13);
+			g.fill(0, 0, width, height, 0x3006121F);
 		}
 	}
 
@@ -45,19 +45,20 @@ public abstract class OxScreen extends Screen {
 
 	/** A text box without the game's own frame; the screen draws the frame. */
 	protected EditBox box(int x, int y, int w, String hint, int max) {
-		EditBox b = new EditBox(font, x, y, w, 10, Component.literal(hint));
+		EditBox b = new EditBox(Skin.typing(), x, y, w, 10, Component.literal(hint));
 		b.setBordered(false);
 		b.setMaxLength(max);
 		b.setTextColor(Skin.TEXT);
-		b.setHint(Skin.body(hint).copy().withColor(0xFF7F96A4));
+		b.setTextShadow(false);
+		b.setHint(Skin.body(hint).copy().withColor(0xFFB9D3EA));
 		return b;
 	}
 
 	/** Back arrow, title and an optional line under it. */
 	protected void header(Ui ui, String title, String sub, int x, int y) {
 		ui.button("back", "‹", x, y, 18, 18, Ui.Kind.GLASS, true, this::onClose);
-		ui.heavy(title, x + 26, y + (sub == null ? 5 : 1), Skin.TEXT);
-		if (sub != null) ui.text(sub, x + 26, y + 11, Skin.MUTED);
+		ui.text(Skin.title(title), x + 27, y + (sub == null ? 6 : 1), Skin.TEXT);
+		if (sub != null) ui.small(sub, x + 27, y + 12, Skin.MUTED);
 	}
 
 	@Override

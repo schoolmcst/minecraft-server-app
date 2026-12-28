@@ -42,24 +42,23 @@ public final class RestartScreen extends OxScreen {
 
 	@Override
 	protected void paint(Ui ui) {
-		int w = Math.min(300, width - 24), h = 124, x = (width - w) / 2, y = (height - h) / 2;
-		ui.panel(x, y, w, h, Skin.GLASS, Skin.LINE);
-		ui.fill(x + 1, y, w - 2, 2, pack == null ? Skin.SKY : Skin.SUN);
-		ui.heavy(ui.trim(pack == null ? "Back to your normal game?" : pack.name + " is ready", w - 24), x + 12, y + 14, Skin.TEXT);
+		int w = Math.min(290, width - 24), h = 116, x = (width - w) / 2, y = (height - h) / 2;
+		ui.pane(x, y, w, h, 13);
+		ui.text(Skin.title(ui.trim(pack == null ? "Back to your normal game?" : pack.name + " is ready", w - 50)), x + 16, y + 15, Skin.TEXT);
 		if (going) {
 			spin += 0.04f;
-			ui.wrap("Starting the game again. This window closes when the new one opens.", x + 12, y + 30, w - 24, Skin.MUTED, 3);
-			int bw = w - 24;
+			ui.wrap("Starting the game again. This window closes when the new one opens.", x + 16, y + 34, w - 32, Skin.MUTED, 3);
+			int bw = w - 32;
 			float p = (float) (0.5 + 0.5 * Math.sin(spin));
-			ui.fill(x + 12, y + 74, bw, 3, 0x46D4E9F4);
-			ui.fill(x + 12 + Math.round((bw - 50) * p), y + 74, 50, 3, Skin.accent());
+			ui.round(x + 16, y + h - 24, bw, 4, 2, Skin.white(0.20f));
+			ui.round(x + 16 + Math.round((bw - 50) * p), y + h - 24, 50, 4, 2, Skin.accent());
 			return;
 		}
 		String text = pack == null ? "The game restarts without this world's mods. It takes about as long as starting it normally."
 				: "Mods can only load while the game starts, so OXYGEN restarts once and then opens your world.";
-		ui.wrap(problem == null ? text : "That didn't work: " + problem, x + 12, y + 30, w - 24, problem == null ? Skin.MUTED : 0xFFFFB4AD, 5);
-		ui.button("later", "Not now", x + 12, y + h - 28, 70, 18, Ui.Kind.GLASS, true, this::onClose);
-		ui.button("go", "Restart now", x + w - 100, y + h - 28, 88, 18, Ui.Kind.PRIMARY, true, this::go);
+		ui.wrap(problem == null ? text : "That didn't work: " + problem, x + 16, y + 34, w - 32, problem == null ? Skin.MUTED : Skin.WARN, 4);
+		ui.button("later", "Not now", x + 14, y + h - 32, 70, 19, Ui.Kind.GLASS, true, this::onClose);
+		ui.button("go", "Restart now", x + w - 102, y + h - 32, 88, 19, Ui.Kind.PRIMARY, true, this::go);
 	}
 
 	@Override

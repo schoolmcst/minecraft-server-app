@@ -125,13 +125,13 @@ public final class Waypoints {
 			if (x < -40 || x > w + 40 || y < -20 || y > h + 20) continue;
 			int color = Skin.ACCENTS[Math.floorMod(p.color, Skin.ACCENTS.length)];
 			boolean near = Math.abs(x - w / 2) < 26 && Math.abs(y - h / 2) < 26;
-			ui.plate(x - 3, y - 3, 7, 7, 0xC006111A);
-			ui.plate(x - 2, y - 2, 5, 5, color);
+			ui.disc(x - 4, y - 4, 9, 0x99081C34);
+			ui.disc(x - 3, y - 3, 7, color);
 			String far = dist < 1000 ? Math.round(dist) + " m" : String.format("%.1f km", dist / 1000);
 			Component c = Skin.heavy(near || p.death ? p.name + "  " + far : far);
 			int tw = ui.width(c);
-			ui.plate(x - tw / 2 - 4, y + 7, tw + 8, 13, 0xB006111A);
-			ui.text(c, x - tw / 2, y + 10, near || p.death ? Skin.TEXT : 0xC0F3F8FB);
+			ui.round(x - tw / 2 - 6, y + 8, tw + 12, 14, 7, 0x8C081C34);
+			ui.text(c, x - tw / 2, y + 11, near || p.death ? Skin.TEXT : 0xC0F3F8FB);
 		}
 	}
 }

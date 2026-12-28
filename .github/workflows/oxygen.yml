@@ -11,8 +11,50 @@ concurrency:
   group: oxygen
   cancel-in-progress: true
 jobs:
+  # "[look]" in the commit message: only take pictures of every screen, for working on the looks
+  look:
+    name: Look
+    if: contains(github.event.head_commit.message, '[look]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: temurin }
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('client/gradle.properties', 'client/build.gradle') }}
+          restore-keys: gradle-
+      - name: Build
+        working-directory: client
+        run: ./gradlew --no-daemon build
+      - name: Names in the game
+        if: failure()
+        run: |
+          J=$(find ~/.gradle/caches/fabric-loom -name '*.jar' -size +8M | grep -i minecraft | head -4)
+          for j in $J; do javap -cp $j 'net.minecraft.client.gui.Font$Provider' net.minecraft.client.gui.GlyphSource 2> /dev/null && break; done
+      - name: Pictures
+        run: |
+          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null
+          cd client && JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
+      - name: Share them
+        if: always()
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          RUN=$PWD/client/build/run/clientGameTest; mkdir -p /tmp/p/pics-linux && cd /tmp/p
+          cp $RUN/screenshots/*.png pics-linux/ 2> /dev/null || true
+          cp $RUN/logs/latest.log pics-linux/screens.log 2> /dev/null || true
+          cp $RUN/crash-reports/* pics-linux/ 2> /dev/null || true
+          git init -q -b oxygen-pictures && git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Test pictures" --allow-empty
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-pictures
+
   build:
     name: Build
+    if: "!contains(github.event.head_commit.message, '[look]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

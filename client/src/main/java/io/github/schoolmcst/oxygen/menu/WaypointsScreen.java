@@ -15,25 +15,25 @@ public final class WaypointsScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int w = Math.min(340, width - 24), h = Math.min(230, height - 24), x = (width - w) / 2, y = (height - h) / 2;
-		ui.panel(x, y, w, h, Skin.GLASS, Skin.LINE);
-		header(ui, "Saved places", "Press B in the game to add one", x + 10, y + 10);
+		ui.pane(x, y, w, h, 13);
+		header(ui, "Saved places", "Press B in the game to add one", x + 12, y + 12);
 		List<Waypoints.Point> all = List.copyOf(Waypoints.here(minecraft));
-		int ly = y + 38, lh = h - 48;
+		int ly = y + 40, lh = h - 52;
 		if (all.isEmpty()) {
 			ui.center(Skin.body(minecraft.level == null ? "Join a world first." : "Nothing saved here yet."), width / 2, y + h / 2, Skin.MUTED);
 			return;
 		}
-		int off = ui.startScroll("points", x + 10, ly, w - 20, lh), ry = ly - off;
+		int off = ui.startScroll("points", x + 12, ly, w - 24, lh), ry = ly - off;
 		for (int i = 0; i < all.size(); i++) {
 			Waypoints.Point p = all.get(i);
-			ui.plate(x + 10, ry, w - 26, 24, Skin.WELL);
-			ui.plate(x + 17, ry + 9, 6, 6, Skin.ACCENTS[Math.floorMod(p.color, Skin.ACCENTS.length)]);
-			ui.heavy(ui.trim(p.name, 110), x + 29, ry + 4, p.hidden ? Skin.MUTED : Skin.TEXT);
-			ui.text(p.x + "  " + p.y + "  " + p.z + "   " + p.dimension.replace("minecraft:", "").replace('_', ' '), x + 29, ry + 14, Skin.MUTED);
-			ui.button("hide" + i, p.hidden ? "Show" : "Hide", x + w - 112, ry + 4, 40, 16, Ui.Kind.GHOST, true, () -> Waypoints.toggle(p));
-			ui.button("del" + i, "Delete", x + w - 70, ry + 4, 48, 16, Ui.Kind.DANGER, true, () -> Waypoints.remove(minecraft, p));
-			ry += 27;
+			ui.card("point" + i, x + 12, ry, w - 31, 30);
+			ui.disc(x + 22, ry + 11, 8, Skin.ACCENTS[Math.floorMod(p.color, Skin.ACCENTS.length)]);
+			ui.heavy(ui.trim(p.name, w - 176), x + 38, ry + 5, p.hidden ? Skin.MUTED : Skin.TEXT);
+			ui.small(p.x + "  " + p.y + "  " + p.z + "   " + p.dimension.replace("minecraft:", "").replace('_', ' '), x + 38, ry + 17, Skin.MUTED);
+			ui.button("hide" + i, p.hidden ? "Show" : "Hide", x + w - 121, ry + 6, 42, 18, Ui.Kind.GHOST, true, () -> Waypoints.toggle(p));
+			ui.button("del" + i, "Delete", x + w - 77, ry + 6, 50, 18, Ui.Kind.DANGER, true, () -> Waypoints.remove(minecraft, p));
+			ry += 34;
 		}
-		ui.endScroll("points", x + 10, ly, w - 20, lh, all.size() * 27);
+		ui.endScroll("points", x + 12, ly, w - 24, lh, all.size() * 34);
 	}
 }

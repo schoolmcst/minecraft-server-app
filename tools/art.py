@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Draws every picture OXYGEN uses. All of it is original: run this again after changing a design.  python3 tools/art.py"""
 import json, math, os, random, shutil
+import cv2
+import numpy as np
+from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'src', 'main', 'resources')
 A = os.path.join(ROOT, 'assets', 'oxygen')
 FONTS = '/usr/share/fonts/truetype/google-fonts/ofl/'
-HEAVY, BODY = FONTS + 'archivoblack/ArchivoBlack-Regular.ttf', FONTS + 'firasans/FiraSans-Medium.ttf'
+HEAVY = FONTS + 'archivoblack/ArchivoBlack-Regular.ttf'  # the app icon and two capes
+LIGHT, REGULAR, MEDIUM = (FONTS + f'../Poppins-{w}.ttf' for w in ('Light', 'Regular', 'Medium'))
 CORAL, SUN, MINT, SKY, LILAC, SAND, INK = '#FF6257', '#FFD166', '#7FE0B0', '#7CC8FF', '#BBA8FF', '#E9D6B6', '#0A1620'
 
 
@@ -297,14 +301,128 @@ def wings():
     save(Image.new('RGBA', (8, 8), (255, 255, 255, 255)), A, 'textures', 'cosmetic', 'white.png')
 
 
-# ------------------------------------------------------------------ menus
+# ------------------------------------------------------------------ menus: everything is white and see-through, the game tints it
+
+def blend(*layers):
+    """Lays see-through sheets over each other and returns how much is covered."""
+    out = np.zeros_like(layers[0])
+    for l in layers:
+        out = 1 - (1 - out) * (1 - np.clip(l, 0, 1))
+    return out
+
+
+def distance(size, half, r, cy=None):
+    """How far every pixel is from the edge of a rounded square (inside is negative), and which way that edge looks."""
+    y, x = np.mgrid[0:size, 0:size] + .5
+    px, py = x - size / 2, y - (size / 2 if cy is None else cy)
+    qx, qy = np.abs(px) - (half - r), np.abs(py) - (half - r)
+    out = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0))
+    d = out + np.minimum(np.maximum(qx, qy), 0) - r
+    nx, ny = np.maximum(qx, 0), np.maximum(qy, 0)
+    flat = out == 0
+    nx, ny = np.where(flat, qx >= qy, nx / np.maximum(out, 1e-6)), np.where(flat, qx < qy, ny / np.maximum(out, 1e-6))
+    return d, nx * np.sign(px), ny * np.sign(py), y / size
+
+
+def white(alpha, tint=None):
+    h, w = alpha.shape
+    img = np.full((h, w, 4), 255, np.uint8)
+    if tint is not None:
+        img[..., :3] = np.clip(tint * 255, 0, 255)
+    img[..., 3] = np.round(np.clip(alpha, 0, 1) * 255)
+    return Image.fromarray(img, 'RGBA')
+
+
+def smooth_file(*path):
+    with open(os.path.join(*path) + '.mcmeta', 'w') as f:
+        json.dump({'texture': {'blur': True, 'clamp': True}}, f)
+
+
+def solid(d, soft=1.0):
+    return np.clip(.5 - d / soft, 0, 1)
+
+
+def pane(size, r, rim, sheen=1.0):
+    """Clear glass: a soft light from above, a bright rim on top, a fainter one below."""
+    d, nx, ny, v = distance(size, size / 2, r)
+    s = -d
+    light = np.where(ny < 0, .80, .34) * ny ** 2 + np.where(nx < 0, .36, .25) * nx ** 2
+    line = np.exp(-((s - rim * .42) / (rim * .48)) ** 2) * light
+    body = np.interp(v, [0, .46, 1], [.185, .045, .085]) * sheen
+    inner = .07 * np.exp(-(s / (rim * 4)) ** 2)
+    return blend(body, line, inner) * solid(d)
+
+
+def ring(size, r, t):
+    d, *_ = distance(size, size / 2, r)
+    return solid(d) * np.clip(t + .5 + d, 0, 1)
+
+
+def shade(size, inset, r, blur, drop):
+    """A shadow around a pane, with the place of the pane itself left out."""
+    d, *_ = distance(size, size / 2 - inset, r, size / 2 + drop)
+    b = cv2.GaussianBlur(solid(d).astype(np.float32), (0, 0), blur)
+    return b * (1 - solid(distance(size, size / 2 - inset, r)[0]))
+
+
+def sheet():
+    img = Image.new('RGBA', (512, 512), (255, 255, 255, 0))
+    put = lambda a, x, y: img.paste(white(a), (x, y))
+    big, small = distance(128, 64, 60)[0], distance(64, 32, 28)[0]
+    put(solid(big), 0, 0), put(pane(128, 60, 3.5), 136, 0), put(ring(128, 60, 4.2), 272, 0)
+    put(solid(small), 408, 0), put(pane(64, 28, 3.3), 408, 72), put(ring(64, 28, 4.0), 408, 144)
+    y, x = np.mgrid[0:128, 0:128] + .5
+    q = np.hypot(x - 64, y - 64)
+    put(np.clip(62.5 - q, 0, 1), 0, 136), put(np.clip(62.5 - q, 0, 1) * np.clip(q - 53, 0, 1), 136, 136), put(np.exp(-(q / 26) ** 2) * np.clip((64 - q) / 12, 0, 1), 272, 136)
+    put(shade(224, 48, 60, 17, 13), 0, 272)
+    save(img, A, 'textures', 'gui', 'glass.png')
+    smooth_file(A, 'textures', 'gui', 'glass.png')
+
+
+def bubble_real(n=128, k=3):
+    """A soap bubble: thin bright edge, a curved window reflection, a hint of color on the rim."""
+    y, x = (np.mgrid[0:n * k, 0:n * k] + .5) / (n * k) * 2 - 1
+    q, a = np.hypot(x, y) / .97, np.arctan2(y, x)
+    side = np.cos(a + math.pi * .75)  # 1 toward the light, up and to the left
+    edge = np.exp(-((q - .955) / .035) ** 2) * (.30 + .55 * np.clip(side, 0, 1) ** 2 + .30 * np.clip(-side, 0, 1) ** 3)
+    haze = .16 * np.clip(q, 0, 1) ** 5 + .03
+    arc = lambda r, w, mid, wide, s: s * np.exp(-((q - r) / w) ** 2) * np.exp(-((np.angle(np.exp(1j * (a - mid)))) / wide) ** 2)
+    shine = blend(arc(.74, .055, -math.pi * .75, .34, .95), arc(.70, .16, -math.pi * .75, .55, .28), arc(.80, .05, math.pi * .25, .30, .40), arc(.74, .13, math.pi * .25, .6, .14))
+    al = blend(edge, haze, shine) * np.clip((1 - q) * n * k * .485 + .5, 0, 1)
+    rim = np.clip((q - .62) / .33, 0, 1)[..., None] * (1 - np.clip(shine, 0, 1))[..., None]
+    hue = np.stack([.86 + .14 * np.cos(a * 2 + .4), .93 + .05 * np.cos(a * 2 + 2.6), np.ones_like(a)], -1)
+    im = white(al, 1 - rim * (1 - hue))
+    return im.resize((n, n), Image.LANCZOS)
+
+
+def lettering(text, weight, px, gap, k, w, h):
+    """Letters with air between them, as one smooth picture. Sizes are in the game's scaled pixels, k is how fine it is drawn."""
+    q = 4
+    f = ImageFont.truetype(weight, round(px * k * q))
+    im = Image.new('L', (w * k * q, h * k * q), 0)
+    d = ImageDraw.Draw(im)
+    total = sum(f.getlength(c) for c in text) + gap * k * q * (len(text) - 1)
+    x = (im.width - total) / 2
+    for c in text:
+        d.text((x, h * k * q / 2 + px * k * q * .352), c, font=f, fill=255, anchor='ls')
+        x += f.getlength(c) + gap * k * q
+    a = np.asarray(im.resize((w * k, h * k), Image.BOX), np.float32) / 255
+    return white(cv2.GaussianBlur(a, (0, 0), .55))
+
 
 def menus():
-    b = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
-    layer(b, lambda d: bubble(d, 128, 128, 118, 255, 11))
-    save(b.resize((64, 64), Image.LANCZOS), A, 'textures', 'gui', 'bubble.png')
-    with open(os.path.join(A, 'textures', 'gui', 'bubble.png.mcmeta'), 'w') as f:
-        json.dump({'texture': {'blur': True, 'clamp': True}}, f)
+    sheet()
+    b = bubble_real()
+    save(b, A, 'textures', 'gui', 'bubble.png')
+    soft = np.asarray(b.resize((64, 64), Image.LANCZOS), np.float32) / 255
+    al = cv2.GaussianBlur(np.pad(soft[..., 3], 16), (0, 0), 5.5)
+    save(white(al * 1.25), A, 'textures', 'gui', 'bubble_soft.png')
+    y, x = (np.mgrid[0:128, 0:128] + .5) / 64 - 1
+    save(white(np.clip(1 - np.hypot(x, y), 0, 1) ** 2 * (1 + 2 * np.clip(np.hypot(x, y), 0, 1))), A, 'textures', 'gui', 'glow.png')
+    save(lettering('OXYGEN', LIGHT, 34, 9, 5, 204, 32), A, 'textures', 'gui', 'wordmark.png')
+    save(lettering('OXYGEN', REGULAR, 10, 1.9, 5, 60, 12), A, 'textures', 'gui', 'wordmark_small.png')
+    for n in ('bubble', 'bubble_soft', 'glow', 'wordmark', 'wordmark_small'):
+        smooth_file(A, 'textures', 'gui', n + '.png')
 
     i = Image.new('RGBA', (512, 512), rgb(CORAL))
     d = ImageDraw.Draw(i)
@@ -314,50 +432,94 @@ def menus():
     save(icon, A, 'icon.png')
     save(icon, os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'res', 'icon.png')
     icon.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'oxygen.ico'), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (256, 256)])
+    buttons(icon)
 
+
+def buttons(icon):
+    """The same glass for the buttons, sliders, boxes and tabs in the game's own menus, as a resource pack."""
     pack = os.path.join(ROOT, 'resourcepacks', 'buttons')
-    w = os.path.join(pack, 'assets', 'minecraft', 'textures', 'gui', 'sprites', 'widget')
+    shutil.rmtree(pack, ignore_errors=True)
+    gui = os.path.join(pack, 'assets', 'minecraft', 'textures', 'gui')
+    K, SOFT = 12, 5  # very fine, with soft edges: the game picks single pixels from it, and this stays smooth at any size
 
-    def plate(W, H, fill, line, top=None):
-        im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        d.rectangle((1, 0, W - 2, H - 1), fill=line), d.rectangle((0, 1, W - 1, H - 2), fill=line)
-        d.rectangle((1, 1, W - 2, H - 2), fill=fill)
-        if top:
-            d.rectangle((1, 0, W - 2, 1), fill=top)
-        return im
+    def shape(W, H, r, tint, sheen, rim, top=None):
+        """W by H in the game's pixels; tint is (r, g, b, a), sheen and rim say how strong the light is."""
+        w, h = W * K, H * K
+        y, x = np.mgrid[0:h, 0:w] + .5
+        R = r * K
+        qx, qy = np.abs(x - w / 2) - (w / 2 - R), np.abs(y - h / 2) - (h / 2 - R)
+        out = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0))
+        d = out + np.minimum(np.maximum(qx, qy), 0) - R
+        s, body = -d, np.clip((-d + .5) / SOFT, 0, 1)
+        vert = np.clip(np.where(out > 0, np.maximum(qy, 0) / np.maximum(out, 1e-6), qy >= qx), 0, 1) ** 2
+        up = y < h / 2
+        light = vert * np.where(up, .80, .34) + (1 - vert) * .30
+        t = K * .8
+        line = np.clip(1.25 - s / t, 0, 1) * light * rim
+        glow = np.interp(y / h, [0, .5, 1], [.20, .05, .09]) * sheen
+        wa, ta = blend(line, glow), tint[3] / 255
+        alpha = wa + ta * (1 - wa)
+        rgb3 = (wa[..., None] * 255 + (ta * (1 - wa))[..., None] * np.array(tint[:3])) / np.maximum(alpha, 1e-6)[..., None]
+        img = np.dstack([np.clip(rgb3, 0, 255), alpha * body * 255]).round().astype(np.uint8)
+        return Image.fromarray(img, 'RGBA')
 
-    def sprite(name, im, W, H, border):
-        save(im, w, name + '.png')
-        with open(os.path.join(w, name + '.png.mcmeta'), 'w') as f:
-            json.dump({'gui': {'scaling': {'type': 'nine_slice', 'width': W, 'height': H, 'border': border}}}, f)
-    g, up, ln = rgb('#132737', 238), rgb('#24475F', 248), rgb('#5F8096', 150)
-    sprite('button', plate(200, 20, g, ln), 200, 20, 3)
-    sprite('button_highlighted', plate(200, 20, up, rgb('#E6F4FB'), rgb(CORAL)), 200, 20, 3)
-    sprite('button_disabled', plate(200, 20, rgb('#0D1A25', 190), rgb('#3B5160', 110)), 200, 20, 3)
-    sprite('slider', plate(200, 20, rgb('#0D1A25', 225), ln), 200, 20, 3)
-    sprite('slider_highlighted', plate(200, 20, rgb('#0D1A25', 235), rgb('#E6F4FB')), 200, 20, 3)
-    sprite('slider_handle', plate(8, 20, rgb('#3C6079'), rgb('#A9C4D4')), 8, 20, 2)
-    sprite('slider_handle_highlighted', plate(8, 20, rgb(CORAL), rgb('#FFF2F0')), 8, 20, 2)
-    sprite('text_field', plate(200, 20, rgb('#08121A', 235), ln), 200, 20, 3)
-    sprite('text_field_highlighted', plate(200, 20, rgb('#08121A', 245), rgb(CORAL)), 200, 20, 3)
+    def sprite(name, im, W, H, border=None):
+        save(im, gui, 'sprites', 'widget', name + '.png')
+        if border:
+            with open(os.path.join(gui, 'sprites', 'widget', name + '.png.mcmeta'), 'w') as f:
+                json.dump({'gui': {'scaling': {'type': 'nine_slice', 'width': W, 'height': H, 'border': border, 'stretch_inner': True}}}, f)
+
+    navy = lambda a: (8, 28, 52, a)
+    sprite('button', shape(28, 20, 7, navy(92), 1, 1), 28, 20, 9)
+    sprite('button_highlighted', shape(28, 20, 7, (120, 180, 228, 150), 1.6, 1.2), 28, 20, 9)
+    sprite('button_disabled', shape(28, 20, 7, navy(70), .25, .35), 28, 20, 9)
+    sprite('slider', shape(28, 20, 7, navy(120), .3, .7), 28, 20, 9)
+    sprite('slider_highlighted', shape(28, 20, 7, navy(120), .5, 1.1), 28, 20, 9)
+    sprite('slider_handle', shape(8, 20, 4, (255, 255, 255, 205), 0, 0), 8, 20)
+    sprite('slider_handle_highlighted', shape(8, 20, 4, (255, 255, 255, 255), 0, 0), 8, 20)
+    sprite('text_field', shape(28, 20, 6, navy(120), .25, .7), 28, 20, 8)
+    sprite('text_field_highlighted', shape(28, 20, 6, navy(140), .35, 1.25), 28, 20, 8)
+    box = shape(17, 17, 5, navy(110), .5, .9)
+    lit = shape(17, 17, 5, (120, 180, 228, 140), 1.2, 1.2)
+    tick = Image.new('RGBA', box.size, (0, 0, 0, 0))
+    ImageDraw.Draw(tick).line([(4.6 * K, 8.9 * K), (7.4 * K, 11.7 * K), (12.6 * K, 5.9 * K)], fill=(255, 255, 255, 255), width=round(1.9 * K), joint='curve')
+    tick = tick.filter(ImageFilter.GaussianBlur(1.6))
+    sprite('checkbox', box, 17, 17), sprite('checkbox_highlighted', lit, 17, 17)
+    sprite('checkbox_selected', Image.alpha_composite(box, tick), 17, 17), sprite('checkbox_selected_highlighted', Image.alpha_composite(lit, tick), 17, 17)
+    for n, tint, sh, rm in (('tab', navy(80), .4, .5), ('tab_highlighted', (120, 180, 228, 90), .9, .9), ('tab_selected', (150, 200, 240, 96), 1.2, 1), ('tab_selected_highlighted', (160, 208, 246, 120), 1.3, 1.2)):
+        tall = shape(40, 36, 7, tint, sh, rm).crop((0, 0, 40 * K, 24 * K))
+        sprite(n, tall, 40, 24, {'left': 9, 'top': 9, 'right': 9, 'bottom': 0})
+    sprite('scroller', shape(6, 32, 3, (255, 255, 255, 150), 0, 0), 6, 32, 3)
+    sprite('scroller_background', shape(6, 32, 3, navy(90), 0, 0), 6, 32, 3)
+
+    flat = lambda c, w=16, h=16: Image.new('RGBA', (w, h), c)
+    for n, c in (('menu_background', navy(46)), ('menu_list_background', navy(58)), ('inworld_menu_background', navy(92)), ('inworld_menu_list_background', navy(70))):
+        save(flat(c), gui, n + '.png')
+    for n in ('header_separator', 'footer_separator', 'inworld_header_separator', 'inworld_footer_separator'):
+        im = flat((255, 255, 255, 0), 32, 2)
+        im.paste((255, 255, 255, 56), (0, 1 if 'header' in n else 0, 32, 2 if 'header' in n else 1))
+        save(im, gui, n + '.png')
     with open(os.path.join(pack, 'pack.mcmeta'), 'w') as f:
-        json.dump({'pack': {'description': 'Clean dark buttons in every menu', 'min_format': 71, 'max_format': 2048}}, f, indent=2)
+        json.dump({'pack': {'description': 'Glass buttons in every menu', 'min_format': 71, 'max_format': 2048}}, f, indent=2)
     save(icon.resize((128, 128), Image.LANCZOS), pack, 'pack.png')
 
 
 def words():
-    f = os.path.join(A, 'font')
-    os.makedirs(f, exist_ok=True)
-    shutil.copy(HEAVY, os.path.join(f, 'archivoblack.ttf')), shutil.copy(BODY, os.path.join(f, 'firasans.ttf'))
-    for d, n in (('archivoblack', 'ArchivoBlack-OFL.txt'), ('firasans', 'FiraSans-OFL.txt')):
-        os.makedirs(os.path.join(ROOT, 'licenses'), exist_ok=True)
-        shutil.copy(FONTS + d + '/OFL.txt', os.path.join(ROOT, 'licenses', n))
-    ttf = lambda file, size, over: {'type': 'ttf', 'file': 'oxygen:' + file, 'size': size, 'oversample': over, 'shift': [0.0, 0.0]}
+    f, lic = os.path.join(A, 'font'), os.path.join(ROOT, 'licenses')
+    for d in (f, lic):
+        shutil.rmtree(d, ignore_errors=True)
+        os.makedirs(d)
+    for src, name in ((LIGHT, 'light'), (REGULAR, 'regular'), (MEDIUM, 'medium')):
+        shutil.copy(src, os.path.join(f, name + '.ttf'))
+    owner = TTFont(REGULAR)['name'].getDebugName(0)
+    ofl = open(FONTS + 'firasans/OFL.txt', encoding='utf-8').read()
+    with open(os.path.join(lic, 'Poppins-OFL.txt'), 'w', encoding='utf-8') as o:
+        o.write(owner + '\n\n' + ofl[ofl.index('This Font Software is licensed'):])
+    ttf = lambda file, size, over: {'type': 'ttf', 'file': 'oxygen:' + file + '.ttf', 'size': size, 'oversample': over, 'shift': [0.0, 0.0]}
     rest = {'type': 'reference', 'id': 'minecraft:default'}
     for name, provs in {
-        'body': [ttf('firasans.ttf', 9.0, 8.0), rest], 'heavy': [ttf('archivoblack.ttf', 8.5, 8.0), ttf('firasans.ttf', 9.0, 8.0), rest],
-        'symbol': [ttf('archivoblack.ttf', 20.0, 5.0), rest], 'logo': [ttf('archivoblack.ttf', 24.0, 5.0), rest]}.items():
+        'body': [ttf('regular', 8.2, 8.0), rest], 'small': [ttf('regular', 7.4, 8.0), rest], 'heavy': [ttf('medium', 8.5, 8.0), rest],
+        'title': [ttf('medium', 10.5, 8.0), rest], 'symbol': [ttf('light', 21.0, 6.0), rest]}.items():
         with open(os.path.join(f, name + '.json'), 'w') as o:
             json.dump({'providers': provs}, o, indent='\t')
     os.makedirs(os.path.join(A, 'lang'), exist_ok=True)

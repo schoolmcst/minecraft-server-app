@@ -2,8 +2,8 @@
 	"providers": [
 		{
 			"type": "ttf",
-			"file": "oxygen:firasans.ttf",
-			"size": 9.0,
+			"file": "oxygen:regular.ttf",
+			"size": 8.2,
 			"oversample": 8.0,
 			"shift": [
 				0.0,

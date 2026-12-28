@@ -56,8 +56,8 @@ public final class ModPickerScreen extends OxScreen {
 	protected void init() {
 		String n = name == null ? (pack == null ? "" : pack.name) : name.getValue(), s = search == null ? "" : search.getValue();
 		int x = left(), w = wide();
-		name = box(x + 18, top() + 40, w / 2 - 34, "Name your world", 40);
-		search = box(x + w / 2 + 12, top() + 40, w / 2 - 34, "Search mods", 50);
+		name = box(x + 23, top() + 42, w / 2 - 40, "Name your world", 40);
+		search = box(x + w / 2 + 14, top() + 42, w / 2 - 40, "Search mods", 50);
 		name.setValue(n);
 		search.setValue(s);
 		search.setResponder(t -> typed = System.currentTimeMillis());
@@ -165,67 +165,69 @@ public final class ModPickerScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int x = left(), w = wide(), y = top(), h = height - y * 2;
-		ui.panel(x, y, w, h, Skin.GLASS, Skin.LINE);
-		header(ui, pack == null ? "New modded world" : pack.name, null, x + 10, y + 9);
+		ui.pane(x, y, w, h, 13);
+		header(ui, pack == null ? "New modded world" : pack.name, null, x + 12, y + 11);
 		String site = "Mods from Modrinth, for Minecraft " + WorldPacks.gameVersion();
-		if (w > 330) ui.right(Skin.body(site), x + w - 12, y + 14, Skin.MUTED);
-		ui.panel(x + 10, y + 34, w / 2 - 15, 20, Skin.WELL, name.isFocused() ? Skin.accent() : Skin.LINE);
-		ui.panel(x + w / 2 + 4, y + 34, w / 2 - 14, 20, Skin.WELL, search.isFocused() ? Skin.accent() : Skin.LINE);
+		if (w > 330) ui.right(Skin.small(site), x + w - 15, y + 17, Skin.MUTED);
+		ui.field(x + 12, y + 36, w / 2 - 15, 19, name.isFocused());
+		ui.field(x + w / 2 + 3, y + 36, w / 2 - 15, 19, search.isFocused());
 
-		int cx = x + 10, cy = y + 59;
+		int cx = x + 12, cy = y + 61;
 		for (int i = 0; i < KINDS.length; i++) {
-			int k = i, need = ui.width(Skin.heavy(KINDS[i][0])) + 12;
-			if (cx + need > x + w - 10) break;
+			int k = i, need = ui.chipWidth(KINDS[i][0]);
+			if (cx + need > x + w - 12) break;
 			cx += ui.chip("k" + i, KINDS[i][0], !onlyPicked && kind == i, cx, cy, () -> {
 				kind = k;
 				onlyPicked = false;
 				look();
-			}) + 3;
+			}) + 1;
 		}
 
-		int ly = y + 79, lh = h - 79 - 34, rows, off = ui.startScroll("found", x + 10, ly, w - 20, lh), ry = ly - off;
+		int ly = y + 83, lh = h - 83 - 37, rows, off = ui.startScroll("found", x + 12, ly, w - 24, lh), ry = ly - off;
 		if (onlyPicked) {
 			rows = picked.size();
 			int i = 0;
-			for (Map.Entry<String, String> e : List.copyOf(picked.entrySet())) row(ui, "p" + i++, e.getKey(), e.getValue(), "In your world", -1, x + 10, ry + (i - 1) * 32, w - 26, ly, lh);
+			for (Map.Entry<String, String> e : List.copyOf(picked.entrySet())) row(ui, "p" + i++, e.getKey(), e.getValue(), "In your world", -1, x + 12, ry + (i - 1) * 34, w - 31, ly, lh);
 		} else {
 			List<Modrinth.Project> l = found;
 			rows = l.size();
-			for (int i = 0; i < l.size(); i++) row(ui, "r" + i, l.get(i).id(), l.get(i).title(), l.get(i).text(), l.get(i).downloads(), x + 10, ry + i * 32, w - 26, ly, lh);
+			for (int i = 0; i < l.size(); i++) row(ui, "r" + i, l.get(i).id(), l.get(i).title(), l.get(i).text(), l.get(i).downloads(), x + 12, ry + i * 34, w - 31, ly, lh);
 		}
-		ui.endScroll("found", x + 10, ly, w - 20, lh, rows * 32);
+		ui.endScroll("found", x + 12, ly, w - 24, lh, rows * 34);
 		if (!onlyPicked && !state.isEmpty()) ui.center(Skin.body(state), width / 2, ly + lh / 2 - 4, Skin.MUTED);
 
-		int by = y + h - 27;
+		int by = y + h - 29;
 		String n = picked.isEmpty() ? "No mods picked yet" : picked.size() + (picked.size() == 1 ? " mod picked" : " mods picked");
-		if (picked.isEmpty()) ui.text(n, x + 14, by + 6, Skin.MUTED);
+		if (picked.isEmpty()) ui.small(n, x + 17, by + 6, Skin.MUTED);
 		else ui.button("picked", onlyPicked ? "Back to all mods" : n, x + 10, by, 0, 18, Ui.Kind.GHOST, true, () -> {
 			onlyPicked = !onlyPicked;
 			ui.resetScroll("found");
 		});
 		String go = pack == null ? "Create world" : WorldPacks.gameVersion().equals(pack.minecraft) ? "Save mods" : "Update for " + WorldPacks.gameVersion();
 		int gw = ui.width(Skin.heavy(go)) + 24;
-		ui.button("go", go, x + w - 10 - gw, by, gw, 18, Ui.Kind.PRIMARY, job == null && !picked.isEmpty(), this::build);
+		ui.button("go", go, x + w - 12 - gw, by, gw, 19, Ui.Kind.PRIMARY, job == null && !picked.isEmpty(), this::build);
 	}
 
 	private static final Map<String, String> OURS = Map.of("AANobbMI", "sodium", "YL57xq9U", "iris", "P7dR8mSH", "fabric-api");
 
 	private void row(Ui ui, String id, String project, String title, String text, long downloads, int x, int y, int w, int top, int h) {
-		if (y > top + h || y + 30 < top) return;
-		boolean in = picked.containsKey(project), ours = OURS.containsKey(project) && FabricLoader.getInstance().isModLoaded(OURS.get(project)), hot = ui.hover(x, y, w, 29);
-		ui.panel(x, y, w, 29, hot ? Skin.GLASS_UP : Skin.WELL, in ? Skin.alpha(Skin.MINT, 0.8f) : Skin.LINE);
-		int tw = w - 74;
-		ui.heavy(ui.trim(title, tw - 60), x + 9, y + 6, Skin.TEXT);
+		if (y > top + h || y + 31 < top) return;
+		boolean in = picked.containsKey(project), ours = OURS.containsKey(project) && FabricLoader.getInstance().isModLoaded(OURS.get(project));
+		float t = ui.anim("row" + id, ui.hover(x, y, w, 30), 16);
+		ui.card("mod" + id, x, y, w, 30);
+		if (in) ui.ring(x, y, w, 30, 8, Skin.white(0.85f));
+		int tw = w - 82;
+		ui.heavy(ui.trim(title, tw - 62), x + 11, y + 5, Skin.TEXT);
 		if (downloads >= 0) {
 			String d = downloads >= 1_000_000 ? String.format(java.util.Locale.ROOT, "%.1fM", downloads / 1e6) : downloads >= 1000 ? downloads / 1000 + "K" : String.valueOf(downloads);
-			ui.right(Skin.body(d + " downloads"), x + w - 66, y + 6, Skin.MUTED);
+			ui.right(Skin.small(d + " downloads"), x + w - 70, y + 5, Skin.MUTED);
 		}
-		ui.text(ui.trim(text.replace('\n', ' '), tw), x + 9, y + 17, Skin.MUTED);
+		ui.small(ui.trimSmall(text.replace('\n', ' '), tw), x + 11, y + 17, Skin.MUTED);
 		if (ours && !in) { // Sodium, Iris and Fabric API came with OXYGEN and run in every modded world too
-			ui.right(Skin.body("Included"), x + w - 12, y + 11, Skin.MINT);
+			ui.right(Skin.small("Included"), x + w - 14, y + 11, Skin.MINT);
 			return;
 		}
-		ui.button("add" + id, in ? "Remove" : "Add", x + w - 58, y + 6, 50, 17, in ? Ui.Kind.GLASS : Ui.Kind.PRIMARY, job == null, () -> {
+		ui.rowButton("add" + id, in ? "Remove" : "Add", x + w - 61, y + 6, 53, 18, t, job == null, () -> {
 			if (picked.remove(project) == null) picked.put(project, title);
 		});
 	}
@@ -236,19 +238,17 @@ public final class ModPickerScreen extends OxScreen {
 		if (j == null && bad == null) return;
 		ui.block();
 		ui.g.nextStratum();
-		ui.fill(0, 0, width, height, 0xA0050C13);
-		int w = Math.min(290, width - 30), h = bad == null ? 62 : 92, x = (width - w) / 2, y = (height - h) / 2;
-		ui.panel(x, y, w, h, 0xFF0E1C28, Skin.LINE_UP);
+		int w = Math.min(290, width - 30), h = bad == null ? 68 : 104, x = (width - w) / 2, y = (height - h) / 2;
+		ui.dialog(x, y, w, h);
 		if (bad != null) {
-			ui.heavy("That didn't work", x + 12, y + 12, 0xFFFFB4AD);
-			ui.wrap(bad, x + 12, y + 26, w - 24, Skin.TEXT, 4);
-			ui.button("ok", "OK", x + w - 62, y + h - 25, 50, 18, Ui.Kind.PRIMARY, true, () -> problem = null);
+			ui.text(Skin.title("That didn't work"), x + 16, y + 14, Skin.TEXT);
+			ui.wrap(bad, x + 16, y + 31, w - 32, Skin.WARN, 4);
+			ui.button("ok", "OK", x + w - 68, y + h - 28, 54, 18, Ui.Kind.PRIMARY, true, () -> problem = null);
 			return;
 		}
-		ui.heavy("Putting your world together", x + 12, y + 12, Skin.TEXT);
-		ui.text(ui.trim(j, w - 24), x + 12, y + 26, Skin.MUTED);
-		ui.fill(x + 12, y + 44, w - 24, 4, 0x46D4E9F4);
-		ui.fill(x + 12, y + 44, (int) ((w - 24) * (all == 0 ? 0 : Math.min(1.0, got / (double) all))), 4, Skin.accent());
+		ui.text(Skin.title("Putting your world together"), x + 16, y + 14, Skin.TEXT);
+		ui.small(ui.trimSmall(j, w - 32), x + 16, y + 30, Skin.MUTED);
+		ui.bar(x + 16, y + 49, w - 32, 4, all == 0 ? 0 : got / (double) all);
 	}
 
 	/** What went wrong, or null. */
