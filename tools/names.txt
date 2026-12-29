@@ -1,13 +1,5 @@
 # Classes of the game to look up with "[look] [names]" in a commit message, one per line. * in front: with the code.
-*net.minecraft.client.renderer.texture.TextureManager
-*net.minecraft.client.renderer.texture.TextureManager$Entry
-*net.minecraft.client.renderer.texture.TextureProvider2d
-*net.minecraft.client.renderer.texture.VanillaTextureProvider2d
-*net.minecraft.client.renderer.texture.TextureResources
-*net.minecraft.client.renderer.texture.TextureContents
-*com.mojang.blaze3d.platform.NativeImage
-*com.mojang.blaze3d.font.TrueTypeGlyphProvider
-*net.minecraft.client.gui.font.providers.TrueTypeGlyphProviderDefinition
-*net.minecraft.client.gui.font.providers.FreeTypeUtil
-*net.minecraft.client.gui.font.FontManager
-*net.minecraft.client.gui.screens.LoadingOverlay
+*net.minecraft.core.ClientAsset$DownloadedTexture
+*net.minecraft.client.renderer.texture.SkinTextureDownloader
+*net.minecraft.client.resources.SkinManager
+net.minecraft.client.resources.SkinManager$TextureCache

@@ -347,7 +347,9 @@ public final class Ui {
 	 * on; {@code side} is 0 when x is its left end, 0.5 for the middle and 1 for the right end. It gets smaller, and in the end
 	 * shorter, until it is not wider than {@code most}. Returns how wide it is.
 	 */
-	public float large(String s, float x, float base, float size, Skin.Face face, int color, float side, float most) {
+	public float large(String s, float x, float base, float size, Skin.Face face, int color, float side, float most) { return large(s, x, base, size, face, color, side, most, true); }
+
+	private float large(String s, float x, float base, float size, Skin.Face face, int color, float side, float most, boolean smaller) {
 		float dots = dots(), one = g.pose().m00() * dots; // real pixels in one unit
 		if (face == Skin.Face.CHUNKY && !Skin.has(face, s)) face = Skin.Face.PIXEL;
 		if (!Skin.has(face, s)) { // other alphabets: the game's own letters, enlarged
@@ -367,7 +369,7 @@ public final class Ui {
 		}
 		int rung = face.rung(size * one), width = Math.round(most * one);
 		Component c = Skin.large(s, face, rung);
-		while (font.width(c) > width && face.below(rung) != rung && rung > size * one * 0.72f) c = Skin.large(s, face, rung = face.below(rung));
+		while (smaller && font.width(c) > width && face.below(rung) != rung && rung > size * one * 0.72f) c = Skin.large(s, face, rung = face.below(rung));
 		for (int n = s.length() - 1; n > 0 && font.width(c) > width; n--) c = Skin.large(s.substring(0, n).stripTrailing() + "…", face, rung);
 		int w = font.width(c);
 		int px = Math.round(x * one + g.pose().m20() * dots - w * side), py = Math.round(base * one + g.pose().m21() * dots);
@@ -383,11 +385,16 @@ public final class Ui {
 
 	public float large(String s, float x, float base, float size, Skin.Face face, int color, float side) { return large(s, x, base, size, face, color, side, 9999); }
 
-	/** The size at which all of these fit into the same width, or the next smaller one if they don't. For names in a row, which should look alike. */
+	/** The largest size, up to this one, at which all of these are narrow enough. For names in a row, which should look alike. */
 	public float same(List<String> names, float size, Skin.Face face, float most) {
-		for (String s : names) if (large(s, 0, 0, size, face, 0, 0) > most) return size * 0.75f;
-		return size;
+		float one = g.pose().m00() * dots();
+		int rung = face.rung(size * one), least = Math.round(rung * 0.6f);
+		for (String s : names) while (rung > least && face.below(rung) != rung && large(s, 0, 0, rung / one, face, 0, 0, 9999, false) > most) rung = face.below(rung);
+		return rung / one;
 	}
+
+	/** Lettering in a size from {@link #same}: it gets shorter if it is too wide, but not smaller. */
+	public void largeSame(String s, float x, float base, float size, Skin.Face face, int color, float most) { large(s, x, base, size, face, color, 0, most, false); }
 
 	/** The same with a hard shadow, for lettering that stands in the landscape. */
 	public float largeOnSky(String s, float x, float base, float size, Skin.Face face, int color, float side, float most) {

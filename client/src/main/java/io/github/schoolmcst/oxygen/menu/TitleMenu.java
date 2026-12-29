@@ -252,7 +252,7 @@ public final class TitleMenu {
 		ui.frame(x, y + dy, cw, CARD_H, Skin.white(0.16f * part * (1 - t)));
 		ui.lit(x, y + dy, cw, CARD_H, 0, t);
 		if (part > 0.6f) ServerIcon.draw(ui, r, x + 4, y + dy + 4, 17);
-		ui.large(r.data.name, x + 26, y + dy + 11.5f, size, Face.PIXEL, Skin.white(part), 0, cw - 30);
+		ui.largeSame(r.data.name, x + 26, y + dy + 11.5f, size, Face.PIXEL, Skin.white(part), cw - 30);
 		int dot = r.on() ? Skin.MINT : r.off() ? 0xFF8790AC : Skin.SUN;
 		ui.slab(x + 26, y + dy + 16, 3, 3, Skin.alpha(dot, part));
 		String line = r.on() ? r.data.players != null ? r.data.players.online() + " online" : "Online" : r.off() ? "Offline" : "Checking";
