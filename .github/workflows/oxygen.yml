@@ -72,7 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Look it up
-        run: python3 tools/ask.py /tmp/p/answers
+        run: python3 tools/ask.py /tmp/p/answers broken
       - name: Share it
         if: always()
         env: { TOKEN: '${{ github.token }}' }
