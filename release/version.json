@@ -1,8 +1,8 @@
 {
   "launcher": {
-    "version": "0.4.0",
+    "version": "0.4.1",
     "file": "oxygen-launcher.jar",
-    "sha256": "edccbd1fa215c8d2a0eb92a4c7b6cf848d2fd8aad6d7b48467ed0e187b791cf7"
+    "sha256": "ac2062b02d57b567a5611a8828aed79669c32e42e76ca91e06425b8d84828cbb"
   },
   "clients": {
     "26.4.1": {
@@ -12,8 +12,8 @@
     }
   },
   "notes": [
-    "A new look everywhere: a pixel lake at sunrise with northern lights, and smooth glass menus in front of it.",
-    "The main menu has big picture buttons, you in the middle and your servers below.",
-    "Change the time of day in Client, Look. After you've played once, you stand here too."
+    "The version list at the side is gone. Press Change version under Play and pick one from the tiles.",
+    "You and Play are in the middle now, with the whole lake around you.",
+    "New since 0.4: smooth glass menus, a pixel lake at sunrise, and you on the main menu."
   ]
 }
