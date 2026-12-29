@@ -214,6 +214,7 @@ final class Window extends JFrame {
         private record Has(Look.Icon icon, String name, boolean here) { }
 
         private List<String> said = List.of(), fresh = List.of();
+        private final List<Integer> freshAt = new ArrayList<>(); // how far down each line of the news is
         private List<Has> has = List.of();
         private Rectangle memory = new Rectangle();
         private final List<Look.Air.Glass> glass = new ArrayList<>();
@@ -286,8 +287,17 @@ final class Window extends JFrame {
 
             // news, or the code for Microsoft's page
             fresh = new ArrayList<>();
-            for (String n : news) fresh.addAll(wrap(n, 13f, NEWS_W - 36));
-            notes = new Rectangle(GAP + w - NEWS_W, account.isVisible() ? 50 : 2, NEWS_W, 52 + fresh.size() * 18);
+            freshAt.clear();
+            int down = 53;
+            for (String n : news) {
+                for (String s : wrap(n, 13f, NEWS_W - 36)) {
+                    fresh.add(s);
+                    freshAt.add(down);
+                    down += 18;
+                }
+                down += 6;
+            }
+            notes = new Rectangle(GAP + w - NEWS_W, account.isVisible() ? 50 : 2, NEWS_W, down - 7);
             if (code != null || news.isEmpty() || share >= 0 || notes.y + notes.height > floor() + 60 || notes.x < mid + 66) notes = new Rectangle();
             else pane(notes, 18);
             card = code == null ? new Rectangle() : new Rectangle(mid - CARD_W / 2, CARD_Y, CARD_W, CARD_H);
@@ -343,7 +353,7 @@ final class Window extends JFrame {
             if (code != null) signIn(p);
             if (!notes.isEmpty()) {
                 p.text("New", Look.BOLD, 17f, notes.x + 18, notes.y + 30, Look.TEXT, 0);
-                for (int i = 0; i < fresh.size(); i++) p.text(fresh.get(i), Look.BODY, 13f, notes.x + 18, notes.y + 53 + i * 18, Look.white(215), 0);
+                for (int i = 0; i < fresh.size(); i++) p.text(fresh.get(i), Look.BODY, 13f, notes.x + 18, notes.y + freshAt.get(i), Look.white(215), 0);
             }
             if (!talk.isEmpty()) {
                 double mid = talk.x + talk.width / 2.0;
