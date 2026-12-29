@@ -1,19 +1,20 @@
 {
   "launcher": {
-    "version": "0.4.1",
+    "version": "0.5.0",
     "file": "oxygen-launcher.jar",
-    "sha256": "ac2062b02d57b567a5611a8828aed79669c32e42e76ca91e06425b8d84828cbb"
+    "sha256": "9865f5c69e0e73c321ca1404c408ff63c2ebe3cd5bd72af83625ee92f91bcffc"
   },
   "clients": {
     "26.4.1": {
       "version": "0.4.0",
       "file": "oxygen-client-0.4.0-mc26.4.1.jar",
-      "sha256": "f5af7b71af075096c49cb63d43f60f35de9fcff76013d452fcde376dc7f14f27"
+      "sha256": "15a95d6caebed35817103511ea6414a37898c2535cb752d5f21aa6c4be16dd7c"
     }
   },
   "notes": [
-    "The version list at the side is gone. Press Change version under Play and pick one from the tiles.",
-    "You and Play are in the middle now, with the whole lake around you.",
-    "New since 0.4: smooth glass menus, a pixel lake at sunrise, and you on the main menu."
+    "Pick what you play with under Play: OXYGEN, Vanilla, Fabric, Forge or NeoForge.",
+    "Modpacks with one click, also the ones from your CurseForge app.",
+    "Mods, world backups and screenshots are at the bottom.",
+    "When a mod makes Minecraft crash, OXYGEN says which one."
   ]
 }
