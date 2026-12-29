@@ -145,6 +145,8 @@ def log(name):
     print(open(os.path.join(PICS, f'hidden-{name}.log'), encoding='utf-8', errors='replace').read()[-2500:])
 
 
+# The stand-in's window is of the same kind as Edge's, and the test before this one leaves Edge open.
+subprocess.run(['taskkill', '/F', '/IM', 'msedge.exe'], capture_output=True)
 threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8095), Stand).serve_forever, daemon=True).start()
 open(os.path.join(WORK, 'Pretend.java'), 'w').write(GAME)
 subprocess.run(['javac', '-d', WORK, os.path.join(WORK, 'Pretend.java')], check=True)
