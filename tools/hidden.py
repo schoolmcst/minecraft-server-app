@@ -39,8 +39,8 @@ document.getElementById('java').onclick = e => { say('java'); home.setAttribute(
 document.querySelector('#ask button').onclick = e => { say('answer'); document.getElementById('ask').style.display = 'none'; };
 </script>'''
 GAME = '''import java.awt.*; import javax.swing.*;
-public class Pretend { public static void main(String[] a) { SwingUtilities.invokeLater(() -> { JFrame f = new JFrame("Minecraft* 26.4.1"); f.setSize(854, 480); f.getContentPane().setBackground(new Color(0x2a6)); f.setDefaultCloseOperation(3); f.setVisible(true); }); } }'''
-pressed, asked, ask = [], [], False
+public class Pretend { public static void main(String[] a) throws Exception { if (a.length > 0) { Thread.sleep(3000); System.exit(1); } SwingUtilities.invokeLater(() -> { JFrame f = new JFrame("Minecraft* 26.4.1"); f.setSize(854, 480); f.getContentPane().setBackground(new Color(0x2a6)); f.setDefaultCloseOperation(3); f.setVisible(true); }); } }'''
+pressed, asked, ask, crash = [], [], False, False
 
 
 def fail(why):
@@ -76,7 +76,7 @@ class Stand(http.server.SimpleHTTPRequestHandler):
         elif self.path.startswith('/pressed?'):
             pressed.append((round(time.time() - began, 1), self.path[9:]))
             if self.path.endswith('play') and not ask or self.path.endswith('answer'):
-                threading.Timer(4, lambda: started.append(subprocess.Popen(['javaw', '-cp', WORK, 'Pretend']))).start()
+                threading.Timer(4, lambda: started.append(subprocess.Popen(['javaw', '-cp', WORK, 'Pretend'] + ['crash'] * crash))).start()
             self.send_response(204)
             self.end_headers()
         else:
@@ -212,6 +212,26 @@ for x in started:
     if x.poll() is None:
         x.kill()
 time.sleep(2)
+
+print('\n===== A game that closes while it is starting')
+pressed.clear()
+ask, crash = False, True
+p = oxygen('crash', stand)
+end = time.time() + 60
+while time.time() < end and (time.time() - began < 6 or not any(w[3] for w in windows('Minecraft Launcher'))):
+    time.sleep(0.2)
+time.sleep(20)
+screen('crash')
+diary()
+log('crash')
+print('pressed', pressed, '- open now:', [w[1:] for w in windows('Minecraft')])
+if [x[1] for x in pressed] != ['java', 'play'] or p.poll() is not None or not any(w[3] for w in windows('Minecraft Launcher')) or 'closed while it was starting' not in open(os.path.join(HOME, 'last-start.txt'), encoding='utf-8').read():
+    fail('nobody would know that the game closed')
+p.kill()
+subprocess.run(['taskkill', '/F', '/IM', 'OXYGEN.exe'], capture_output=True)
+for w in windows('Minecraft Launcher'):
+    user.PostMessageW(wintypes.HWND(w[0]), 0x10, 0, 0)
+time.sleep(3)
 
 print('\n===== The real Minecraft Launcher, nobody signed in')
 urllib.request.urlretrieve('https://launcher.mojang.com/download/MinecraftInstaller.msi', os.path.join(WORK, 'm.msi'))

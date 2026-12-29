@@ -626,7 +626,8 @@ final class Window extends JFrame {
         new Thread(() -> {
             try {
                 if (!open.isEmpty() && !Official.close(open)) throw new java.io.IOException("The Minecraft Launcher didn't close. Close it yourself, then press Play again.");
-                String id = Prepare.run(catalog, v, fast, (s, d) -> say(s, d, false));
+                boolean alone = Hands.possible();
+                String id = Prepare.run(catalog, v, fast, (s, d) -> say(s, alone ? d * 0.3 : d, false));
                 java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
                 java.awt.image.BufferedImage small = new java.awt.image.BufferedImage(128, 128, java.awt.image.BufferedImage.TYPE_INT_ARGB);
                 Graphics2D g = Look.smooth(small.getGraphics());
@@ -634,7 +635,7 @@ final class Window extends JFrame {
                 g.dispose();
                 javax.imageio.ImageIO.write(small, "png", png);
                 Official.addProfile(id, v, gb(), png.toByteArray());
-                Hands hands = Hands.possible() ? Hands.ready(v, id, (s, d) -> say(s, d, false)) : null;
+                Hands hands = alone ? Hands.ready(v, id, (s, d) -> say(s, d, false)) : null;
                 if (!Boolean.getBoolean("oxygen.noopen") && !Official.open()) throw new java.io.IOException("Everything is ready, but the Minecraft Launcher wasn't found. Open it yourself and choose OXYGEN " + v.id + ".");
                 if (hands == null) say("The Minecraft Launcher is opening. Press Play there. It should say OXYGEN " + v.id + " next to the button; if not, pick it from that list.", -1, false);
                 else {

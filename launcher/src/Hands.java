@@ -161,11 +161,12 @@ final class Hands {
     private static End stop(String why) { return new End(null, 0, why); }
 
     private End go() throws InterruptedException {
+        tell.accept("Starting Minecraft " + version, share());
         while (hide() == null) {
             if (seconds() > 60) return stop("The Minecraft Launcher didn't open. Open it yourself and press Play there.");
             Thread.sleep(25);
         }
-        double pressed = -9, played = -1, odd = -1, lost = -1, moved = seconds();
+        double pressed = -9, played = -1, odd = -1, lost = -1, moved = seconds(), ran = -1; // ran: when the game's program was there last
         int presses = 0;
         boolean twice = false, asked = false;
         String button = "", before = "", done = "", ready = ""; // done: what was pressed last; ready: what was there to press a moment ago
@@ -183,9 +184,10 @@ final class Hands {
             if (played >= 0 && running()) {
                 note("the game's program is running");
                 lost = -1;
-                moved = seconds();
+                ran = moved = seconds();
                 continue;
             }
+            if (ran >= 0 && !shown && seconds() - ran > 3) show("Minecraft closed while it was starting. Look in the Minecraft Launcher, it may say why.");
 
             // the launcher
             Win w = null;
@@ -204,7 +206,7 @@ final class Hands {
             // its page
             Step[] found = {new Step(Page.EMPTY, -1)};
             boolean late = seconds() - pressed > 2.5, first = played < 0; // leaves the last press some time to do something
-            boolean again = played >= 0 && !twice && !shown && seconds() - played > 15;
+            boolean again = played >= 0 && ran < 0 && !twice && !shown && seconds() - played > 15;
             boolean[] go = {false};
             String same = button, last = done, seen = ready;
             List<Thing> page = Sys.read(w.id(), all -> {
@@ -258,7 +260,7 @@ final class Hands {
                 twice = true;
                 moved = seconds();
             }
-            if (idle && asked && seconds() - moved > 20) return stop("Press Play when you want to start.");
+            if (idle && (asked || ran >= 0) && seconds() - moved > 20) return stop(ran >= 0 ? message : "Press Play when you want to start.");
             if (idle && twice && seconds() - moved > 15) show("Press Play in the Minecraft Launcher.");
             if (!shown && seconds() - moved > 90) {
                 sketch(page);
@@ -277,7 +279,7 @@ final class Hands {
     }
 
     /** How far it is, as good as anybody can know: quick at first, then slower and slower. */
-    private double share() { return 0.95 * (1 - Math.exp(-seconds() / 14)); }
+    private double share() { return 0.3 + 0.65 * (1 - Math.exp(-seconds() / 14)); }
 
     /** Whether a window is the game that was just started, and not a browser that shows a page about Minecraft, for example. */
     private boolean game(Win w, ProcessHandle p) {
@@ -316,5 +318,4 @@ final class Hands {
         back();
         for (Win w : Sys.windows(KIND)) if (w.visible()) Sys.front(w.id());
     }
-
 }
