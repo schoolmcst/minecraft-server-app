@@ -30,6 +30,7 @@ final class Prepare {
             now.accept("Plain Minecraft " + s.game.id, 1.0);
             return s;
         }
+        Files.createDirectories(s.place().resolve("config")); // some mods write their settings into it before anything has made it
         Map<String, Object> version = s.loader.fabric() ? fabric(s, now) : Loaders.get(s.game, s.loader, s.build(), (t, d) -> now.accept(t, 0.7 * d));
         double most = s.loader.fabric() ? 0.05 : 0.7;
 

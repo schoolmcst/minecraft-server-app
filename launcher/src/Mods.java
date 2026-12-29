@@ -130,20 +130,26 @@ final class Mods {
     /** With Forge and NeoForge: a mod that can't do without another one which isn't there, and the name of that; null when nothing is missing. */
     static Map.Entry<Mod, String> missing(List<Mod> all) {
         Map<Mod, Set<String>> needs = new LinkedHashMap<>();
+        StringBuilder packed = new StringBuilder();
         Set<String> there = new HashSet<>(Set.of("minecraft", "forge", "neoforge", "java", "javafml", "fml"));
         for (Mod m : all) try (ZipFile z = new ZipFile(m.file.toFile())) {
             for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
                 ZipEntry x = e.nextElement();
                 if (x.getName().matches(TOML)) needs.put(m, blocks(new String(z.getInputStream(x).readNBytes(1 << 20), StandardCharsets.UTF_8), there));
                 if (!x.getName().startsWith("META-INF/jarjar/") || !x.getName().endsWith(".jar")) continue;
-                try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(z.getInputStream(x))) { // mods that are packed into it
+                packed.append(x.getName().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "")).append(' '); // a mod that is packed into it
+                try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(z.getInputStream(x))) {
                     for (ZipEntry y; (y = in.getNextEntry()) != null; ) if (y.getName().matches(TOML)) blocks(new String(in.readNBytes(1 << 20), StandardCharsets.UTF_8), there);
+                } catch (IOException e2) { // then its name has to do
+                    System.err.println(x.getName() + ": " + e2);
                 }
             }
         } catch (IOException | RuntimeException e) {
+            System.err.println(m.file + ": " + e);
             return null; // better say nothing than something wrong
         }
-        for (Map.Entry<Mod, Set<String>> e : needs.entrySet()) for (String id : e.getValue()) if (!there.contains(id)) return Map.entry(e.getKey(), id);
+        for (Map.Entry<Mod, Set<String>> e : needs.entrySet()) for (String id : e.getValue())
+            if (!there.contains(id) && !packed.toString().contains(id.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", ""))) return Map.entry(e.getKey(), id);
         return null;
     }
 

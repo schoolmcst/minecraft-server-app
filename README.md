@@ -2,8 +2,8 @@
 
 # OXYGEN
 
-A Minecraft client with its own main menu, client menu, cosmetics and modded worlds. Nothing extra is switched on until
-you want it.
+A Minecraft client with its own main menu, client menu, cosmetics and modded worlds, and a launcher for Vanilla, Fabric,
+Forge, NeoForge and modpacks. Nothing extra is switched on until you want it.
 
 ![OXYGEN's main menu: a pixel lake at sunrise, big buttons and your servers](docs/menu.png)
 
@@ -11,7 +11,8 @@ you want it.
 
 1. Open `OXYGEN-setup.exe`. Windows may say it doesn't know the app, because it isn't signed with a paid certificate:
    choose **More info**, then **Run anyway**.
-2. Open **OXYGEN** from the desktop and press **Play**. Under it, **Change version** has all other Minecraft versions.
+2. Open **OXYGEN** from the desktop and press **Play**. The buttons under it are what you play with, and **Change version** has
+   all Minecraft versions.
 3. Minecraft opens. OXYGEN uses the normal Minecraft Launcher for that, but out of sight: it opens it, presses **Play** in it
    and closes it again once the game is there. If that launcher needs something from you, it shows up. The first time it may
    point out that this is a modified version, which is normal for anything with mods: tick the box, press **Play** there, and
@@ -42,26 +43,48 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
   [Minecraft Server app](https://github.com/schoolmcst/minecraft-server-app) if you run it on the same computer.
 - **Shaders**: get shader packs without leaving the game.
 
-## Other Minecraft versions
+## Ways to play
 
-**Change version** under Play shows every version, from the newest snapshot to the oldest ones. **OXYGEN** on a version means
-OXYGEN's own menus are there. A small lightning bolt means it starts with the FPS boost, and with shaders where Iris supports
-it. The rest start as plain Minecraft.
+| | What it is | Versions |
+|---|---|---|
+| **OXYGEN** | OXYGEN's own menus, cosmetics and modded worlds, with Fabric mods | 26.4.1 |
+| **Vanilla** | plain Minecraft, the way Mojang makes it | all, from the newest snapshot to the oldest ones |
+| **Fabric** | for Fabric mods, light and fast | 1.14 and newer |
+| **Forge** | for Forge mods | most from 1.7.10 to the newest |
+| **NeoForge** | for newer mods that ask for it | 1.20.2 and newer |
+| **Modpacks** | ready-made packs from [Modrinth](https://modrinth.com), and the ones you have in the CurseForge app or Prism Launcher | whatever the pack is made for |
+
+- **FPS boost** gets the best speed mods there are for the version and the loader (Sodium, Lithium, FerriteCore, ModernFix, Entity
+  Culling and others, or Embeddium on older Forge) and tells Java how to use its memory well. They only change how fast the game is,
+  not how it plays. For Forge on 1.21 and newer there are hardly any; Fabric and NeoForge are much faster there.
+- **Mods**: switch them off and on, update all of them, or get new ones from Modrinth with one click. What a mod needs comes along.
+- **Worlds**: a backup with one click, and one more click to get it back.
+- **Screenshots** of all versions and packs in one place.
+- **Crash helper**: when a mod keeps Minecraft from starting, OXYGEN says which one and switches it off for you.
+- Drop a file onto the window: a mod, a modpack (`.mrpack`), a resource pack, a shader pack or a world goes to where it belongs.
+- **CurseForge**: only programs with a key of their own may download from there, so OXYGEN can't. Packs that you installed with the
+  CurseForge app show up in OXYGEN by themselves, under Modpacks, Yours.
 
 ## Good to know
 
 - No cheats. Minimaps and freelook are left out on purpose, because servers like Hypixel don't allow them. Servers have
   their own rules, so check them before you use a feature on one.
 - It updates itself when you open it.
-- Worlds, settings and servers are your normal ones, from the normal `.minecraft` folder. OXYGEN's mods are kept apart in
-  `.minecraft/oxygen`.
-- To remove it: uninstall OXYGEN in Windows settings, then delete `.minecraft/oxygen` if you like. Modded worlds are in
-  `.minecraft/oxygen-worlds`, so keep that folder if you still want them.
+- With OXYGEN, Vanilla and Fabric, worlds, settings and servers are your normal ones, from the normal `.minecraft` folder. The mods
+  are kept apart in `.minecraft/oxygen`.
+- Forge, NeoForge and modpacks have worlds and settings of their own, because their mods change worlds. They are in
+  `.minecraft/oxygen/<version>-forge` and `.minecraft/oxygen-packs`. The first time they get a copy of your keys, volume and servers.
+- To remove it: uninstall OXYGEN in Windows settings. Worlds you made with mods are in `.minecraft/oxygen`,
+  `.minecraft/oxygen-packs` and `.minecraft/oxygen-worlds`, so keep those folders if you still want them.
 
 ## Made with
 
-[Fabric](https://fabricmc.net), [Sodium](https://modrinth.com/mod/sodium) for speed and [Iris](https://modrinth.com/mod/iris)
-for shaders. They are downloaded from their own pages, not copied here. The pixel letters, icons and landscape are drawn for
-OXYGEN; small text is Poppins (SIL Open Font License).
+[Fabric](https://fabricmc.net), [Forge](https://minecraftforge.net), [NeoForge](https://neoforged.net),
+[Sodium](https://modrinth.com/mod/sodium) for speed, [Iris](https://modrinth.com/mod/iris) for shaders and many other mods from
+[Modrinth](https://modrinth.com). They are downloaded from their own pages, not copied here. The pixel letters, icons and landscape
+are drawn for OXYGEN; small text is Poppins (SIL Open Font License).
+
+Forge's makers live from the ads on their download page, which OXYGEN leaves out. If you play with Forge a lot, you can
+[support them](https://www.patreon.com/LexManos/).
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

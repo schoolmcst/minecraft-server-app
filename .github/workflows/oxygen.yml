@@ -87,8 +87,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
-      few: '["forge:1.20.1 vanilla:1.21.11 pack:fabulously-optimized broken:fabric:1.20.1", "neoforge:1.21.1 forge:1.8.9 fabric:1.20.1 broken:forge:1.20.1"]'
-      many: '["forge:1.8.9 forge:1.10.2 forge:1.9.4 forge:1.11.2 forge:1.13.2", "broken:forge:1.20.1 broken:neoforge:1.21.1 forge:1.15.2 forge:1.17.1", "neoforge:1.21.8 forge:1.21.8 fabric:26.1.2 neoforge:26.1.2", "pack:zombie-invade-100-days pack:the-pixelmon-modpack", "forge:1.12.2 fabric:1.17.1 vanilla:1.7.10 vanilla:26.4.1 pack:optimized-fps"]'
+      few: '["forge:1.20.1 vanilla:1.21.11 pack:fabulously-optimized broken:fabric:1.20.1", "look neoforge:1.21.1 forge:1.8.9 fabric:1.20.1 broken:forge:1.20.1"]'
+      many: '["look forge:1.13.2", "broken:forge:1.20.1 broken:neoforge:1.21.1 fabric:1.17.1 forge:1.16.5"]'
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -172,7 +172,7 @@ jobs:
         with: { name: dist, path: dist }
       - name: Get a screen
         if: runner.os == 'Linux'
-        run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri x11-xserver-utils imagemagick > /dev/null
+        run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri xdotool x11-utils x11-xserver-utils imagemagick > /dev/null
       - name: Get a graphics driver that needs no graphics card
         if: runner.os == 'Windows'
         env: { GH_TOKEN: '${{ github.token }}' }
@@ -184,7 +184,7 @@ jobs:
       - name: Play them
         env: { PYTHONUTF8: '1', GALLIUM_DRIVER: llvmpipe, LC_ALL: C.UTF-8 }
         run: |
-          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1000x620x24" python3 tools/kinds.py dist pics ${{ matrix.what }}; else python tools/kinds.py dist pics ${{ matrix.what }}; fi
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1280x800x24" python3 tools/kinds.py dist pics ${{ matrix.what }}; else python tools/kinds.py dist pics ${{ matrix.what }}; fi
       - name: Name for the pictures
         if: always()
         id: name

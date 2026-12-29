@@ -3,7 +3,7 @@
 Minecraft Launcher does that, and has to get to its main menu.
       kinds.py <folder with the release> <folder for pictures> <what>...
 What is loader:version (forge:1.20.1, neoforge:26.4.1, vanilla:1.21.11, fabric:1.20.1, oxygen:26.4.1), pack:<name at Modrinth>, or
-broken:loader:version, where a mod is missing and the launcher has to notice."""
+broken:loader:version, where a mod is missing and the launcher has to notice, or look: pictures of every page of the launcher."""
 import glob, http.server, json, os, re, shutil, subprocess, sys, threading, time, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -208,11 +208,60 @@ def broken(kind, v):
     p.wait()
     print('\n'.join(l[:250] for l in open(log, encoding='utf-8', errors='replace').read().splitlines() if re.search(r'requires|Requested by|ncompatible|solution|crash', l))[:2500])
     r = launcher('--prepare', v, '--with', kind, '--why', str(since))
-    print(r.stdout[-600:], r.stderr[-1500:])
+    print(r.stdout[-2600:], r.stderr[-1500:])
+    for f in sorted(os.listdir(mods)):  # what these two say about themselves
+        if f.startswith(('oculus', 'iris')):
+            with zipfile.ZipFile(os.path.join(mods, f)) as z:
+                print(f, *(z.read(n).decode()[-1800:] for n in z.namelist() if n.endswith('mods.toml')))
     return None if re.search(r'why .*needs another mod, and that isn.t here', r.stdout) else 'the launcher does not know why it did not start'
 
 
+def look():
+    """Opens the launcher and goes through all its pages with the real mouse, for pictures with everything from the internet in them."""
+    from window import Window
+    print('\n===== look')
+    told = os.path.join(WORK, 'told.txt')
+    p = subprocess.Popen(['java', '-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8094/', '-Doxygen.noupdate=true', '-Doxygen.tell=' + told, '-jar', os.path.join(DIST, 'oxygen-launcher.jar')],
+                         stdout=open(os.path.join(PICS, 'look.log'), 'wb'), stderr=subprocess.STDOUT)
+    w = Window(p.pid, PICS, 'OXYGEN', None)
+    end = time.time() + 60
+    while time.time() < end and not w.find():
+        time.sleep(1)
+    time.sleep(8)
+    try:
+        w.picture('look-main')
+        for steps, name, secs in ((['Modpacks'], 'packs', 9), (['Adventure'], 'packs-adventure', 9), (['Close', 'Forge', 'Change version'], 'versions-forge', 1), (['Vanilla', 'Snapshots'], 'versions-snapshots', 1),
+                                  (['Close', 'Fabric', 'Mods', 'Popular'], 'mods', 9), (['Magic'], 'mods-magic', 9), (['Yours'], 'mods-yours', 3), (['Close', 'Worlds'], 'worlds', 1), (['Close', 'Screenshots'], 'photos', 2), (['Close', 'NeoForge'], 'neoforge', 1)):
+            for x in steps:
+                w.press(told, x)
+            time.sleep(secs)
+            w.picture('look-' + name)
+            print(name, [n[0] for n in w.told(told)][:40])
+        # one mod with what it needs, by its plus
+        w.press(told, 'Fabric')
+        w.press(told, 'Mods')
+        w.press(told, 'Popular')
+        time.sleep(3)
+        first = next(n for n in w.told(told) if n[0].startswith('tile '))
+        w.click(first[1], first[2])
+        time.sleep(12)
+        w.press(told, 'Yours')
+        time.sleep(2)
+        w.picture('look-mod-added')
+        print('added', first[0], [n[0] for n in w.told(told)])
+        if not any(n[0] == first[0] for n in w.told(told)):
+            return 'the mod did not arrive'
+    except RuntimeError as e:
+        w.picture('look-stuck')
+        return str(e)
+    finally:
+        p.kill()
+        print(open(os.path.join(PICS, 'look.log'), encoding='utf-8', errors='replace').read()[-3000:])
+
+
 def play(what):
+    if what == 'look':
+        return look()
     kind, v = what.split(':', 1)
     if kind == 'broken':
         return broken(*v.split(':'))
@@ -223,6 +272,8 @@ def play(what):
     print(r.stdout[-1800:], r.stderr[-2500:])
     m = re.search(r'^start (\S+) in (.*)$', r.stdout, re.M)
     if r.returncode or not m:
+        for f in glob.glob(os.path.join(glob.escape(HOME), 'loaders', '*', 'installer.txt')):
+            print(f, open(f, encoding='utf-8', errors='replace').read()[-2500:])
         return 'the launcher could not set it up'
     print(f'set up in {time.time() - start:.0f} s')
     mods = os.path.join(m[2], 'mods') if m[2] != MC else os.path.join(MC, 'oxygen', v, 'mods')
