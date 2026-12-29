@@ -1,18 +1,19 @@
 {
   "launcher": {
-    "version": "0.3.0",
+    "version": "0.4.0",
     "file": "oxygen-launcher.jar",
-    "sha256": "f5b84a68c29e22d52b466a2077e5c1e4fd950ab1eaf7e14878ffcc2aebf06f94"
+    "sha256": "edccbd1fa215c8d2a0eb92a4c7b6cf848d2fd8aad6d7b48467ed0e187b791cf7"
   },
   "clients": {
     "26.4.1": {
-      "version": "0.2.1",
-      "file": "oxygen-client-0.2.1-mc26.4.1.jar",
-      "sha256": "7167b7f564f3bbbebd43ccc09f05a418dd5dda322c12fd4c589ea1ed5a80fb3c"
+      "version": "0.4.0",
+      "file": "oxygen-client-0.4.0-mc26.4.1.jar",
+      "sha256": "f5af7b71af075096c49cb63d43f60f35de9fcff76013d452fcde376dc7f14f27"
     }
   },
   "notes": [
-    "Press Play and Minecraft opens. The Minecraft Launcher does its part out of sight.",
-    "It only shows up when it needs you. The first time it may warn you about mods: tick the box and press Play there."
+    "A new look everywhere: a pixel lake at sunrise with northern lights, and smooth glass menus in front of it.",
+    "The main menu has big picture buttons, you in the middle and your servers below.",
+    "Change the time of day in Client, Look. After you've played once, you stand here too."
   ]
 }
