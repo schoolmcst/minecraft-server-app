@@ -400,6 +400,50 @@ def app_icon(n):
     return Image.fromarray(out.round().clip(0, 255).astype(np.uint8), 'RGBA')
 
 
+def explorer():
+    """Who stands on the bank in the launcher: somebody who has to bring their own air. Everything is made of squares."""
+    P = {'h': '#5B2F74', 'H': '#7E4AA0', 's': '#F4C09A', 'S': '#DB9A72', 'e': '#2A1840', 'm': '#B8604E'}
+    face = ['..............', '...hhhhhhhh...', '..hhHHHhhhhh..', '..hHHhhhhhhh..', '..hhshshshhh..', '..hsssssshsS..', '..sseessseeS..', '..sseessseeS..',
+            '..ssssssssSS..', '..sssmmsssSS..', '...ssssssSS...']
+    w, h = 30, 46
+    a = np.zeros((h, w, 4), np.float32)
+
+    def rect(x0, y0, x1, y1, c):
+        a[y0:y1, x0:x1] = rgb(c)
+    rect(20, 20, 24, 31, '#8492B4'), rect(22, 20, 24, 31, '#C6D6E8'), rect(20, 22, 24, 23, '#FFC533'), rect(20, 28, 24, 29, '#FFC533')      # a tank on the back
+    rect(9, 33, 20, 41, '#40427C'), rect(15, 33, 20, 41, '#2D2C5A'), rect(14, 35, 15, 41, '#170E2A')                                          # legs
+    rect(8, 40, 14, 44, '#6B4650'), rect(15, 40, 21, 44, '#452C3C'), rect(8, 43, 14, 44, '#452C3C'), rect(14, 40, 15, 44, '#170E2A')
+    rect(8, 19, 21, 34, '#FF6F5E'), rect(18, 19, 21, 34, '#C8465A'), rect(8, 31, 21, 33, '#FFC533'), rect(18, 31, 21, 33, '#DB8A20')          # the jacket
+    rect(8, 33, 21, 34, '#C8465A'), rect(14, 20, 15, 31, '#FFB59E')
+    rect(10, 23, 13, 26, '#FFFFFF'), rect(11, 24, 12, 25, '#FF6F5E')                                                                          # with an O on it
+    rect(4, 20, 8, 29, '#FF6F5E'), rect(7, 21, 8, 33, '#A93A52'), rect(4, 29, 7, 30, '#FFC533'), rect(4, 30, 7, 33, '#F4C09A')
+    rect(21, 20, 25, 29, '#D2505C'), rect(21, 21, 22, 33, '#8E2F4C'), rect(22, 29, 25, 30, '#DB8A20'), rect(22, 30, 25, 33, '#DB9A72')
+    for j, r in enumerate(face):
+        for i, c in enumerate(r):
+            if c != '.':
+                a[6 + j, 7 + i] = rgb(P[c])
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    q = np.hypot(x - 14, y - 11.5)
+    ball, solid = q <= 10.4, a[..., 3] > 0
+    ring = ball & (q > 9.25)
+    out, near = a.copy(), np.zeros_like(solid)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        near |= np.roll(np.roll(solid, dy, 0), dx, 1)
+    out[near & ~solid & ~ball] = rgb('#170E2A')
+    much = np.where(solid, .12, .30)[..., None]
+    glass = np.where(solid[..., None], out[..., :3], np.array([70, 110, 170])) * (1 - much) + np.array([176, 240, 255]) * much
+    inside = ball & ~ring
+    out[inside, :3], out[inside, 3] = glass[inside], np.where(solid, 255, 120)[inside]
+    out[ring, :3], out[ring, 3] = np.where((x + y < 25.5)[..., None], np.array([226, 250, 255]), np.array([110, 176, 214]))[ring], 255
+    for px, py in ((8, 5), (9, 4), (7, 6), (7, 7), (10, 4)):
+        out[py, px] = (255, 255, 255, 255)
+    for px, py in ((19, 18), (20, 17)):
+        out[py, px] = (190, 236, 250, 255)
+    out[19, 9:20], out[20, 9:20] = rgb('#C6D6E8'), rgb('#8492B4')
+    out[19:21, 8] = out[19:21, 20] = rgb('#170E2A')
+    return Image.fromarray(out.clip(0, 255).round().astype(np.uint8), 'RGBA')
+
+
 def big(im, k):
     return im.resize((im.width * k, im.height * k), Image.NEAREST)
 
@@ -544,8 +588,8 @@ def launcher():
     for n in ('signs', 'gradients', 'wordmark'):
         shutil.copy(os.path.join(A, 'textures', 'gui', n + '.png'), RES)
     for n in os.listdir(os.path.join(A, 'textures', 'scene')):
-        if not n.startswith('near'):
-            shutil.copy(os.path.join(A, 'textures', 'scene', n), RES)
+        shutil.copy(os.path.join(A, 'textures', 'scene', n), RES)
+    save(explorer(), RES, 'explorer.png')
 
 
 if __name__ == '__main__':

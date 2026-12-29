@@ -5,7 +5,7 @@
 A Minecraft client with its own main menu, client menu, cosmetics and modded worlds. Nothing extra is switched on until
 you want it.
 
-![OXYGEN's main menu at sunset](docs/menu.jpg)
+![OXYGEN's main menu: a pixel lake at sunrise, big buttons and your servers](docs/menu.png)
 
 **[Download for Windows](https://github.com/schoolmcst/minecraft-server-app/raw/oxygen/release/OXYGEN-setup.exe)**
 
@@ -26,8 +26,9 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 
 ## In the game (Minecraft 26.4.1)
 
-- **Main menu**: large glass buttons, your own player wearing what you picked, and islands in the sky in the light of your
-  own time of day. **Continue** takes you straight back into the last world or server.
+- **Main menu**: big picture buttons over a pixel lake at sunrise with northern lights, your own player wearing what you
+  picked, and your servers with who's online. **Continue** takes you straight back into the last world or server. Day, sunset,
+  night or your own clock are under Client, Look.
 - **Client menu** (Right Shift): 22 features, **all off** until you turn them on.
   - On screen: FPS, ping, coordinates, keystrokes, clicks per second, armor, effect timers, food, combo, item count,
     clock, day counter, play timer, server name, memory. Drag them anywhere, scroll to change the size.
@@ -60,6 +61,7 @@ Minecraft.
 ## Made with
 
 [Fabric](https://fabricmc.net), [Sodium](https://modrinth.com/mod/sodium) for speed and [Iris](https://modrinth.com/mod/iris)
-for shaders. They are downloaded from their own pages, not copied here. Font: Poppins (SIL Open Font License).
+for shaders. They are downloaded from their own pages, not copied here. The pixel letters, icons and landscape are drawn for
+OXYGEN; small text is Poppins (SIL Open Font License).
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

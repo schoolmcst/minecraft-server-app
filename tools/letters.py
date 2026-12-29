@@ -296,7 +296,7 @@ def build(letters, tall, name, path):
     glyf = fb.font['glyf']
     fb.setupHorizontalMetrics({g: (w, glyf[g].xMin if glyf[g].numberOfContours else 0) for g, (w, _) in widths.items()})
     fb.setupHorizontalHeader(ascent=900, descent=-200)
-    fb.setupNameTable({'familyName': name, 'styleName': 'Regular'})
+    fb.setupNameTable({'familyName': name, 'styleName': 'Regular', 'uniqueFontIdentifier': name + ' 1', 'fullName': name, 'version': 'Version 1.0', 'psName': name.replace(' ', '')})  # Java wants them all
     fb.setupOS2(sTypoAscender=900, sTypoDescender=-200, usWinAscent=1100, usWinDescent=300, sCapHeight=tall * 100, sxHeight=500)
     fb.setupPost()
     fb.save(path)

@@ -25,36 +25,27 @@ final class Window extends JFrame {
     private final JTextField search = new JTextField() {
         @Override
         protected void paintComponent(Graphics g0) {
-            Graphics2D g = Look.smooth(g0);
-            g.setColor(Look.white(isFocusOwner() ? 48 : 30));
-            g.fill(Look.round(0.5, 0.5, getWidth() - 1, getHeight() - 1, getHeight() / 2.0));
-            if (getText().isEmpty()) {
-                g.setFont(getFont());
-                g.setColor(Look.white(160));
-                g.drawString("Search versions", getInsets().left, Look.middle(this, g.getFontMetrics()));
-            }
-            g.dispose();
+            Look.Pen p = new Look.Pen(g0);
+            p.slab(0, 0, getWidth(), getHeight(), Look.night(150));
+            if (isFocusOwner()) p.lit(0, 0, getWidth(), getHeight(), 0.12f, 1f);
+            else p.frame(0, 0, getWidth(), getHeight(), Look.white(64));
+            p.sign(Look.Sign.SEARCH, 19, getHeight() / 2.0, 12, Look.white(180));
+            if (getText().isEmpty()) p.text("Search versions", Look.BODY, 14f, getInsets().left, getHeight() / 2.0 + 5, Look.white(160), 0);
+            p.done();
             super.paintComponent(g0);
         }
     };
     private final Map<Show, JToggleButton> chips = new EnumMap<>(Show.class);
-    private final Look.Btn play = new Look.Btn("Play", true, this::play);
-    private final Look.Btn folder = new Look.Btn("Mods folder", false, this::openFolder);
-    private final Look.Btn account = new Look.Btn("Sign in", false, this::account);
-    private final Look.Btn copy = new Look.Btn("Copy the code", false, () -> copy(true)), page = new Look.Btn("Open the page", false, () -> browse()), stop = new Look.Btn("Cancel", false, () -> stopped = true);
+    private final Look.Btn play = new Look.Btn("Play", Look.Sign.PLAY, true, this::play);
+    private final Look.Btn folder = new Look.Btn("My mods", Look.Sign.FOLDER, false, this::openFolder);
+    private final Look.Btn account = new Look.Btn("Sign in", null, false, this::account);
+    private final Look.Btn copy = new Look.Btn("Copy code", null, false, () -> copy(true)), page = new Look.Btn("Open page", null, false, () -> browse()), stop = new Look.Btn("Cancel", null, false, () -> stopped = true);
+    private final Look.Btn less = new Look.Btn("", Look.Sign.MINUS, false, () -> memory(-1)), more = new Look.Btn("", Look.Sign.PLUS, false, () -> memory(1));
     private final Look.Switch boost;
-    private final JLabel memory = new JLabel() {
-        @Override
-        protected void paintComponent(Graphics g0) {
-            Graphics2D g = Look.smooth(g0);
-            g.setFont(getFont());
-            g.setColor(getForeground());
-            g.drawString(getText(), 0, Look.middle(this, g.getFontMetrics()));
-            g.dispose();
-        }
-    };
+    private String memory = "";
     private final Hero hero = new Hero();
-    private String line = "Loading the version list…", title = "";
+    private final Look.Air all;
+    private String line = "Loading the version list…";
     private double share = -1;
     private boolean busy, bad;
     private SignIn.Code code; // while the player signs in on Microsoft's page
@@ -69,16 +60,25 @@ final class Window extends JFrame {
         });
         setIconImage(Look.ICON);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(960, 560));
-        setSize(1000, 640);
+        Rectangle free = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds(); // small laptops with large letters
+        setMinimumSize(new Dimension(Math.min(960, free.width), Math.min(610, free.height)));
+        setSize(Math.min(1020, free.width), Math.min(660, free.height));
         setLocationRelativeTo(null);
-        Look.Air all = new Look.Air();
+        all = new Look.Air();
         all.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
         all.add(left(), BorderLayout.WEST);
         all.add(right(), BorderLayout.CENTER);
         setContentPane(all);
         play.setEnabled(false);
+        less.getAccessibleContext().setAccessibleName("Less memory");
+        more.getAccessibleContext().setAccessibleName("More memory");
+        folder.setToolTipText("Open the folder for mods of your own");
+        folder.getAccessibleContext().setAccessibleName("My mods");
         getRootPane().setDefaultButton(play);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowOpened(WindowEvent e) { list.requestFocusInWindow(); }
+        });
         memoryText();
     }
 
@@ -87,21 +87,25 @@ final class Window extends JFrame {
     private JComponent left() {
         JPanel p = new JPanel(new BorderLayout(0, 8)) {
             @Override
-            protected void paintComponent(Graphics g) { Look.pane(g, this, 18); }
+            protected void paintComponent(Graphics g) {
+                Look.Pen p = new Look.Pen(g);
+                p.pane(0, 0, getWidth(), getHeight());
+                p.done();
+            }
         };
         p.setOpaque(false);
-        p.setBorder(BorderFactory.createEmptyBorder(16, 14, 12, 10));
+        p.setBorder(BorderFactory.createEmptyBorder(14, 14, 12, 10));
         p.setPreferredSize(new Dimension(256, 100));
         JPanel top = new JPanel();
         top.setOpaque(false);
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
         search.setOpaque(false);
-        search.setFont(Look.body(14f));
+        search.setFont(Look.BODY.deriveFont(14f));
         search.setForeground(Look.TEXT);
         search.setCaretColor(Look.TEXT);
         search.setSelectionColor(Look.white(90));
         search.setSelectedTextColor(Look.TEXT);
-        search.setBorder(BorderFactory.createEmptyBorder(8, 15, 8, 15));
+        search.setBorder(BorderFactory.createEmptyBorder(8, 34, 8, 12));
         search.setAlignmentX(0);
         search.setMaximumSize(new Dimension(1000, 38));
         search.getAccessibleContext().setAccessibleName("Search versions");
@@ -127,7 +131,7 @@ final class Window extends JFrame {
         p.add(top, BorderLayout.NORTH);
 
         list.setOpaque(false);
-        list.setFixedCellHeight(44);
+        list.setFixedCellHeight(47);
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         list.setCellRenderer(new Row());
         list.addListSelectionListener(e -> {
@@ -186,7 +190,8 @@ final class Window extends JFrame {
     private void choose(Catalog.Version v) {
         if (chosen != null && v != chosen) Kit.set("version", v.id); // picked by hand; without that it stays with the newest one
         chosen = v;
-        title = "Minecraft " + v.id;
+        play.below = "Minecraft " + v.id;
+        play.repaint();
         if (!busy) {
             bad = false;
             share = -1;
@@ -197,7 +202,7 @@ final class Window extends JFrame {
             play.setEnabled(true);
         }
         boost.setEnabled(v.boost);
-        boost.setForeground(v.boost ? Look.TEXT : Look.MUTED);
+        boost.setForeground(v.boost ? Look.TEXT : Look.white(130));
         folder.setEnabled(v.fabric);
         hero.repaint();
     }
@@ -205,31 +210,17 @@ final class Window extends JFrame {
     // ------------------------------------------------------------------ right: the chosen one
 
     private JComponent right() {
-        JPanel south = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0)) {
-            @Override
-            protected void paintComponent(Graphics g) { Look.pane(g, this, getHeight() / 2); }
-        };
-        south.setOpaque(false);
-        south.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
-        south.add(boost);
-        memory.setFont(Look.body(14f));
-        memory.setForeground(Look.TEXT);
-        south.add(new Look.Btn("−", false, () -> memory(-1)));
-        south.add(memory);
-        south.add(new Look.Btn("+", false, () -> memory(1)));
-        south.add(folder);
         JPanel p = new JPanel(new BorderLayout());
         p.setOpaque(false);
         p.setBorder(BorderFactory.createEmptyBorder(0, 22, 0, 0));
         hero.setLayout(null);
         hero.setOpaque(false);
-        hero.add(play);
+        for (JComponent c : List.of(play, boost, less, more, folder)) hero.add(c);
         for (JComponent c : List.of(copy, page, stop, account)) {
             c.setVisible(false);
             hero.add(c);
         }
         p.add(hero, BorderLayout.CENTER);
-        p.add(south, BorderLayout.SOUTH);
         return p;
     }
 
@@ -245,128 +236,115 @@ final class Window extends JFrame {
         memoryText();
     }
 
-    private void memoryText() { memory.setText(gb() == 0 ? "Memory: automatic" : "Memory: " + gb() + " GB"); }
+    private void memoryText() {
+        memory = gb() == 0 ? "Memory: automatic" : "Memory: " + gb() + " GB";
+        hero.repaint();
+    }
 
+    /** The explorer on the bank, Play below, and a slab with what is going on and the settings at the bottom. */
     private final class Hero extends JPanel {
-        private static final int TOP = 108, WIDE = 424, IN = 26;
+        private static final int IN = 20, SLAB = 168, PLAY_W = 300, PLAY_H = 64, CARD_W = 484, CARD_H = 252, CARD_Y = 100, NEWS_W = 246, MEMORY_W = 146;
+        private static final float SAY = 14.5f;
+        private int memoryX;
+
+        private int slab() { return getHeight() - SLAB; }
+
+        private int floor() { return slab() - PLAY_H - 28; }
+
+        /** The size of the name: smaller on low screens, so that there is room for somebody under it. */
+        private int logo() { return floor() >= 290 ? 4 : floor() >= 195 ? 3 : 2; }
+
+        private int put(JComponent c, int x, int y) {
+            Dimension d = c.getPreferredSize();
+            c.setBounds(x, y, d.width, 36);
+            return x + d.width;
+        }
 
         @Override
         public void doLayout() {
-            play.setBounds(IN - 2, TOP + 100, 176, 50);
-            Dimension a = account.getPreferredSize();
-            account.setBounds(getWidth() - a.width, 6, a.width, 34);
-            int x = IN - 2;
-            for (Look.Btn b : List.of(copy, page, stop)) {
-                Dimension d = b.getPreferredSize();
-                b.setBounds(x, TOP + 192, d.width, 34);
-                x += d.width + 8;
-            }
+            int mid = getWidth() / 2, y = getHeight() - 16 - 36;
+            play.setBounds(mid - PLAY_W / 2, floor() + 14, PLAY_W, PLAY_H);
+            put(account, getWidth() - account.getPreferredSize().width, 4);
+            int x = put(boost, IN - 2, y) + 12;
+            memoryX = put(less, x, y);
+            put(more, memoryX + MEMORY_W, y);
+            folder.setText(getWidth() < 652 ? "" : "My mods");
+            put(folder, getWidth() - IN - folder.getPreferredSize().width, y);
+            x = mid - CARD_W / 2 + IN;
+            for (Look.Btn b : List.of(copy, page, stop)) x = put(b, x, CARD_Y + CARD_H - 36 - IN) + 8;
+            Look.Air air = (Look.Air) SwingUtilities.getAncestorOfClass(Look.Air.class, this);
+            if (air == null) return;
+            Point at = SwingUtilities.convertPoint(this, mid, floor(), air);
+            air.place(at.x, at.y, at.x - 170, code == null ? floor() - 20 * logo() - 6 : 0);
         }
 
-        /** Instead of the version: the code for Microsoft's page. */
-        private void signIn(Graphics g0, Graphics2D g) {
-            Look.pane(g0, this, 0, TOP, WIDE, 286, 18);
-            g.setColor(Look.TEXT);
-            g.setFont(Look.heavy(25f));
-            g.drawString("Sign in with Microsoft", IN, TOP + 44);
-            g.setFont(Look.body(14.5f));
-            g.setColor(Look.white(232));
-            int y = TOP + 74;
-            for (String s : wrap(g, "Microsoft's page just opened in your browser. If it asks for a code, use this one:", WIDE - 2 * IN)) {
-                g.drawString(s, IN, y);
-                y += 21;
+        /** Instead of the explorer and Play: the code for Microsoft's page. */
+        private void signIn(Look.Pen p) {
+            int x = getWidth() / 2 - CARD_W / 2;
+            p.pane(x, CARD_Y, CARD_W, CARD_H);
+            p.text("Sign in with Microsoft", Look.CHUNKY, 20, x + IN, CARD_Y + 38, Look.TEXT, 0);
+            int y = CARD_Y + 64;
+            for (String s : wrap("Microsoft's page just opened in your browser. If it asks for a code, use this one:", SAY, CARD_W - 2 * IN)) {
+                p.text(s, Look.BODY, SAY, x + IN, y, Look.white(232), 0);
+                y += 20;
             }
-            g.setColor(Look.white(36));
-            g.fill(Look.round(IN - 2, TOP + 114, WIDE - 2 * IN + 4, 62, 14));
-            g.setColor(Look.TEXT);
-            g.setFont(Look.heavy(34f).deriveFont(Map.of(java.awt.font.TextAttribute.TRACKING, 0.12)));
-            FontMetrics m = g.getFontMetrics();
-            g.drawString(code.code(), IN + (WIDE - 2 * IN - m.stringWidth(code.code())) / 2f + 2, TOP + 157);
-            g.setFont(Look.body(13.5f));
-            g.setColor(Look.MUTED);
-            g.drawString("OXYGEN never sees your password.", IN, TOP + 258);
+            p.slab(x + IN, CARD_Y + 98, CARD_W - 2 * IN, 56, Look.night(170));
+            p.lit(x + IN, CARD_Y + 98, CARD_W - 2 * IN, 56, 0.16f, 1f);
+            p.text(code.code(), Look.CHUNKY, 40, x + CARD_W / 2.0, CARD_Y + 142, Look.TEXT, 0.5);
+            p.text("OXYGEN never sees your password.", Look.BODY, 13f, x + IN, CARD_Y + 178, Look.MUTED, 0);
+        }
+
+        /** What changed, next to the explorer, once after an update. */
+        private void news(Look.Pen p) {
+            List<String> all = new ArrayList<>();
+            for (String n : news) all.addAll(wrap(n, 13f, NEWS_W - 32));
+            int x = getWidth() - NEWS_W, y = 54, h = 46 + all.size() * 18;
+            if (y + h > slab() - 10 || x < getWidth() / 2 + 66) return;
+            p.pane(x, y, NEWS_W, h);
+            p.text("New", Look.CHUNKY, 20, x + 16, y + 32, Look.TEXT, 0);
+            for (int i = 0; i < all.size(); i++) p.text(all.get(i), Look.BODY, 13f, x + 16, y + 54 + i * 18, Look.white(220), 0);
         }
 
         @Override
         protected void paintComponent(Graphics g0) {
-            Graphics2D g = Look.smooth(g0);
-            int room = WIDE - 2 * IN, w = Math.min(400, getWidth() - 20);
-            g.drawImage(Look.WORDMARK, -6, 4, w, Math.round(w * Look.WORDMARK.getHeight() / (float) Look.WORDMARK.getWidth()), null);
-            if (code != null) {
-                signIn(g0, g);
-                g.dispose();
-                return;
-            }
+            Look.Pen p = new Look.Pen(g0);
+            p.picture(Look.WORDMARK, -4 * logo(), -3.5 * logo(), logo());
+            if (code != null) signIn(p);
+            else if (!news.isEmpty() && share < 0) news(p);
 
-            // what is said on the card decides how high it is
-            g.setFont(Look.body(14.5f));
-            List<String> now = wrap(g, line, room), all = new ArrayList<>();
-            g.setFont(Look.body(13.5f));
-            for (String n : news) all.addAll(wrap(g, n, room));
-            int y = TOP + 182, end = y + (now.size() - 1) * 21 + (share >= 0 ? 18 : 0) + 26, more = 38 + all.size() * 20;
-            boolean tell = !all.isEmpty() && share < 0 && end + more < getHeight() - 14;
-            Look.pane(g0, this, 0, TOP, WIDE, (tell ? end + more : end) - TOP, 18);
-
-            g.setColor(Look.TEXT);
-            g.setFont(Look.heavy(25f));
-            g.drawString(title, IN, TOP + 44);
+            int y = slab(), room = getWidth() - 2 * IN;
+            p.pane(0, y, getWidth(), SLAB);
             if (chosen != null) {
-                int cx = IN;
-                cx = check(g, cx, TOP + 62, "OXYGEN menu", chosen.menu);
-                cx = check(g, cx, TOP + 62, "FPS boost", chosen.boost && boost.isSelected());
-                check(g, cx, TOP + 62, "Shaders", chosen.shaders && boost.isSelected());
+                double x = IN;
+                x = check(p, x, y + 16, "OXYGEN menu", chosen.menu);
+                x = check(p, x, y + 16, "FPS boost", chosen.boost && boost.isSelected());
+                check(p, x, y + 16, "Shaders", chosen.shaders && boost.isSelected());
             }
-            g.setFont(Look.body(14.5f));
-            g.setColor(bad ? Look.WARN : Look.white(232));
-            for (String s : now) {
-                g.drawString(s, IN, y);
-                y += 21;
-            }
+            List<String> now = wrap(line, SAY, room);
+            for (int i = 0; i < Math.min(3, now.size()); i++) p.text(now.get(i), Look.BODY, SAY, IN, y + 60 + i * 20, bad ? Look.WARN : Look.white(236), 0);
             if (share >= 0) {
-                g.setColor(Look.white(54));
-                g.fill(Look.round(IN, y - 5, room, 5, 2.5));
-                g.setColor(Look.CORAL);
-                g.fill(Look.round(IN, y - 5, Math.max(5, room * share), 5, 2.5));
+                p.slab(IN, y + 78, room, 12, Look.night(170));
+                p.frame(IN, y + 78, room, 12, Look.white(70));
+                if (share > 0.004) p.lit(IN + 2, y + 80, (room - 4) * Math.min(1, share), 8, 1f, 0f);
             }
-            if (tell) {
-                g.setFont(Look.heavy(14.5f));
-                g.setColor(Look.TEXT);
-                g.drawString("New in this update", IN, end + 14);
-                g.setFont(Look.body(13.5f));
-                g.setColor(Look.MUTED);
-                for (int i = 0; i < all.size(); i++) g.drawString(all.get(i), IN, end + 36 + i * 20);
-            }
-            g.dispose();
+            p.text(memory, Look.BODY, SAY, memoryX + MEMORY_W / 2.0, getHeight() - 16 - 13, Look.TEXT, 0.5);
+            p.done();
         }
 
-        /** Something this version comes with, or a pale circle when it doesn't. */
-        private int check(Graphics2D g, int x, int y, String name, boolean on) {
+        /** Something this version comes with, or an empty box when it doesn't. */
+        private double check(Look.Pen p, double x, double y, String name, boolean on) {
             if (on) {
-                g.setColor(Look.white(235));
-                g.fill(new java.awt.geom.Ellipse2D.Double(x, y, 17, 17));
-                g.setColor(Look.INK);
-                g.setStroke(new BasicStroke(1.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                java.awt.geom.Path2D p = new java.awt.geom.Path2D.Double();
-                p.moveTo(x + 5, y + 8.8);
-                p.lineTo(x + 7.6, y + 11.4);
-                p.lineTo(x + 12.2, y + 6.2);
-                g.draw(p);
-            } else {
-                g.setColor(Look.white(90));
-                g.setStroke(new BasicStroke(1.4f));
-                g.draw(new java.awt.geom.Ellipse2D.Double(x + 0.8, y + 0.8, 15.4, 15.4));
-            }
-            g.setFont(Look.body(14f));
-            g.setColor(on ? Look.TEXT : Look.white(135));
-            g.drawString(name, x + 24, y + 13.6f);
-            return x + 24 + g.getFontMetrics().stringWidth(name) + 20;
+                p.lit(x, y, 20, 20, 1f, 0f);
+                p.sign(Look.Sign.CHECK, x + 10, y + 10, 12, Look.TEXT);
+            } else p.frame(x, y, 20, 20, Look.white(84));
+            return x + 28 + p.text(name, Look.BODY, 14f, x + 28, y + 15, on ? Look.TEXT : Look.white(130), 0) + 22;
         }
 
-        private static List<String> wrap(Graphics2D g, String s, int w) {
+        private List<String> wrap(String s, float size, int w) {
             List<String> out = new ArrayList<>();
             StringBuilder b = new StringBuilder();
             for (String word : s.split(" ")) {
-                if (b.length() > 0 && g.getFontMetrics().stringWidth(b + " " + word) > w) {
+                if (b.length() > 0 && Look.wide(this, Look.BODY, size, b + " " + word) > w) {
                     out.add(b.toString());
                     b.setLength(0);
                 }
@@ -420,6 +398,7 @@ final class Window extends JFrame {
 
     private void work(boolean on) {
         busy = on;
+        all.calm(on);
         play.setEnabled(!on && chosen != null);
         account.setEnabled(!on);
         whoText();
@@ -497,7 +476,7 @@ final class Window extends JFrame {
         code = c;
         play.setVisible(c == null);
         for (JComponent x : List.of(copy, page, stop)) x.setVisible(c != null);
-        copy.setText("Copy the code");
+        copy.setText("Copy code");
         hero.revalidate();
         hero.repaint();
     }
@@ -532,9 +511,7 @@ final class Window extends JFrame {
     private void account() {
         if (busy) return;
         if (SignIn.last() != null) {
-            Object[] ways = {"Sign out", "Stay signed in"};
-            int a = JOptionPane.showOptionDialog(this, "You're signed in as " + SignIn.last().name() + ".", "OXYGEN", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, ways, ways[1]);
-            if (a != 0) return;
+            if (!Look.ask(this, "You're signed in as " + SignIn.last().name() + ".", "Sign out", "Stay signed in", false)) return;
             try {
                 SignIn.out();
                 say("Signed out. Press Play to sign in again.", -1, false);
@@ -615,10 +592,7 @@ final class Window extends JFrame {
         }
         List<ProcessHandle> open = Official.running();
         if (!open.isEmpty() && (!Sys.able() || Hands.open())) { // without a window there is nothing to interrupt
-            Object[] ways = {"Close it for me", "Cancel"};
-            int a = JOptionPane.showOptionDialog(this, "The Minecraft Launcher is open. It only notices OXYGEN when it starts, so it has to close first.\nA game that is already running keeps running.",
-                    "OXYGEN", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, ways, ways[0]);
-            if (a != 0) return;
+            if (!Look.ask(this, "The Minecraft Launcher is open. It only notices OXYGEN when it starts, so it has to close first.\nA game that is already running keeps running.", "Close it for me", "Cancel", true)) return;
         }
         Catalog.Version v = chosen;
         boolean fast = boost.isSelected();
@@ -630,7 +604,7 @@ final class Window extends JFrame {
                 String id = Prepare.run(catalog, v, fast, (s, d) -> say(s, alone ? d * 0.3 : d, false));
                 java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
                 java.awt.image.BufferedImage small = new java.awt.image.BufferedImage(128, 128, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-                Graphics2D g = Look.smooth(small.getGraphics());
+                Graphics2D g = small.createGraphics(); // half as large: every square of the icon stays whole
                 g.drawImage(Look.ICON, 0, 0, 128, 128, null);
                 g.dispose();
                 javax.imageio.ImageIO.write(small, "png", png);
@@ -668,7 +642,6 @@ final class Window extends JFrame {
     private static final class Chip extends JToggleButton {
         Chip(String t, boolean on, Runnable act) {
             super(t, on);
-            setFont(Look.body(12.5f));
             setOpaque(false);
             setContentAreaFilled(false);
             setBorderPainted(false);
@@ -678,22 +651,16 @@ final class Window extends JFrame {
         }
 
         @Override
-        public Dimension getPreferredSize() { return new Dimension(getFontMetrics(getFont()).stringWidth(getText()) + 22, 26); }
+        public Dimension getPreferredSize() { return new Dimension(Look.wide(this, Look.BODY, 13f, getText()) + 20, 28); }
 
         @Override
         protected void paintComponent(Graphics g0) {
-            Graphics2D g = Look.smooth(g0);
-            g.setColor(isSelected() ? Look.white(235) : getModel().isRollover() ? Look.white(40) : Look.white(0));
-            g.fill(Look.round(0.5, 0.5, getWidth() - 1, getHeight() - 1, 12.5));
-            if (isFocusOwner()) {
-                g.setColor(Look.white(200));
-                g.draw(Look.round(0.5, 0.5, getWidth() - 1, getHeight() - 1, 12.5));
-            }
-            g.setFont(getFont());
-            g.setColor(isSelected() ? Look.INK : Look.white(205));
-            FontMetrics m = g.getFontMetrics();
-            g.drawString(getText(), (getWidth() - m.stringWidth(getText())) / 2f, Look.middle(this, m));
-            g.dispose();
+            Look.Pen p = new Look.Pen(g0);
+            if (isSelected()) p.lit(0, 0, getWidth(), getHeight(), 0.45f, 1f);
+            else if (getModel().isRollover()) p.slab(0, 0, getWidth(), getHeight(), Look.white(34));
+            if (isFocusOwner()) p.frame(0, 0, getWidth(), getHeight(), Look.white(200));
+            p.text(getText(), Look.BODY, 13f, getWidth() / 2.0, getHeight() / 2.0 + 4.7, isSelected() ? Look.TEXT : Look.white(205), 0.5);
+            p.done();
         }
     }
 
@@ -711,32 +678,19 @@ final class Window extends JFrame {
 
         @Override
         protected void paintComponent(Graphics g0) {
-            Graphics2D g = Look.smooth(g0);
-            if (on) {
-                g.setColor(Look.white(46));
-                g.fill(Look.round(0, 1, getWidth() - 7, getHeight() - 3, 12));
-            }
-            g.setFont(Look.heavy(14.5f));
-            g.setColor(Look.TEXT);
+            Look.Pen p = new Look.Pen(g0);
+            int w = getWidth() - 7;
+            if (on) p.lit(0, 1, w, getHeight() - 3, 0.36f, 1f);
             String id = v.id;
-            while (id.length() > 3 && g.getFontMetrics().stringWidth(id) > getWidth() - 92) id = id.substring(0, id.length() - 2) + "…";
-            g.drawString(id, 13, 19);
-            g.setFont(Look.body(12f));
-            g.setColor(Look.white(165));
-            g.drawString(v.date, 13, 35);
-            String tag = v.menu ? "OXYGEN" : v.boost ? "FPS" : "";
-            g.setFont(v.menu ? Look.heavy(10.5f) : Look.body(12f));
-            int tw = g.getFontMetrics().stringWidth(tag), x = getWidth() - 21 - tw;
+            while (id.length() > 3 && p.wide(Look.PIXEL, 20, id) > w - 84) id = id.substring(0, id.length() - 2) + "…";
+            p.text(id, Look.PIXEL, 20, 12, 22, Look.TEXT, 0);
+            p.text(v.date, Look.BODY, 12f, 12, 37, Look.white(170), 0);
             if (v.menu) {
-                g.setColor(Look.white(235));
-                g.fill(Look.round(x - 9, 12.5, tw + 18, 18, 9));
-                g.setColor(Look.INK);
-                g.drawString(tag, x, 25.3f);
-            } else {
-                g.setColor(Look.white(165));
-                g.drawString(tag, x, 26);
-            }
-            g.dispose();
+                double tw = p.wide(Look.CHUNKY, 10, "OXYGEN");
+                p.lit(w - tw - 24, 13, tw + 14, 18, 1f, 0f);
+                p.text("OXYGEN", Look.CHUNKY, 10, w - tw - 17, 26, Look.TEXT, 0);
+            } else if (v.boost) p.text("FPS", Look.BODY, 12f, w - 12, 27, Look.white(165), 1);
+            p.done();
         }
     }
 
@@ -754,14 +708,15 @@ final class Window extends JFrame {
         protected JButton createIncreaseButton(int o) { return none(); }
 
         @Override
-        protected void paintTrack(Graphics g, JComponent c, Rectangle r) { }
+        protected void paintTrack(Graphics g, JComponent c, Rectangle r) { fill(g, r, Look.night(120)); }
 
         @Override
-        protected void paintThumb(Graphics g0, JComponent c, Rectangle r) {
-            Graphics2D g = Look.smooth(g0);
-            g.setColor(Look.white(isDragging || isThumbRollover() ? 165 : 105));
-            g.fill(Look.round(r.x + r.width - 4, r.y + 1, 4, r.height - 2, 2));
-            g.dispose();
+        protected void paintThumb(Graphics g, JComponent c, Rectangle r) { fill(g, r, Look.white(isDragging || isThumbRollover() ? 210 : 150)); }
+
+        private static void fill(Graphics g, Rectangle r, Color c) {
+            Look.Pen p = new Look.Pen(g);
+            p.slab(r.x + r.width - 4, r.y, 4, r.height, c);
+            p.done();
         }
     }
 }

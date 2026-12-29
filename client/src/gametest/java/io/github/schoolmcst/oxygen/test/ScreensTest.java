@@ -2,6 +2,7 @@ package io.github.schoolmcst.oxygen.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.schoolmcst.oxygen.Config;
+import io.github.schoolmcst.oxygen.cosmetics.Person;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudEditor;
@@ -16,6 +17,7 @@ import io.github.schoolmcst.oxygen.worlds.RestartScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,6 +27,9 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.protocol.status.ServerStatus;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
 
@@ -61,10 +66,27 @@ public class ScreensTest implements FabricClientGameTest {
 
 	private void set(String key, Object value) { c.runOnClient(mc -> Config.set(key, value)); }
 
+	/** The launcher shows your character too, so the game leaves a copy of your skin for it. */
+	private static void skin() {
+		try {
+			List<String> args = List.of(FabricLoader.getInstance().getLaunchArguments(true));
+			Path store = Path.of(args.get(args.indexOf("--assetsDir") + 1), "skins", "0x"), copy = Config.home().resolve("oxygen").resolve("you-slim.png");
+			Files.createDirectories(store);
+			Files.writeString(store.resolve("0xtest"), "a skin");
+			Person.keep("skins/0xtest", true);
+			Files.delete(store.resolve("0xtest"));
+			if (!Files.readString(copy).equals("a skin")) throw new AssertionError("Another skin");
+			Files.delete(copy);
+		} catch (IOException e) {
+			throw new AssertionError("The launcher gets no skin", e);
+		}
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (System.getProperty("oxygen.test") != null) return; // the modded world test has this run
 		c = context;
+		skin();
 		c.getInput().resizeWindow(1280, 720);
 		c.runOnClient(mc -> mc.options.guiScale().set(3));
 		c.runOnClient(mc -> mc.getWindow().setGuiScale(3));

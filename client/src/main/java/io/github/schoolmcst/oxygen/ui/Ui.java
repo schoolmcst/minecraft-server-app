@@ -284,7 +284,8 @@ public final class Ui {
 		slab(x, y, w, h, Skin.night(0.55f));
 		if (typing) lit(x, y, w, h, 0.12f, 1f);
 		else frame(x, y, w, h, Skin.white(0.24f));
-		if (box.getValue().isEmpty() && !typing) text(trim(box.getMessage().getString(), box.getWidth()), box.getX(), box.getY(), Skin.white(0.60f));
+		if (box.getValue().isEmpty()) // still there while the box waits for the first letter, next to the typing mark
+			text(trim(box.getMessage().getString(), box.getWidth() - 7), box.getX() + (typing ? 7 : 0), box.getY(), Skin.white(typing ? 0.42f : 0.60f));
 	}
 
 	/** Shows where the Tab key is. */

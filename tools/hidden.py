@@ -133,7 +133,7 @@ def oxygen(name, extra):
     w.find()
     w.grid = (w.w, w.h)
     began = time.time()
-    w.click(408, 251)
+    w.click(296 + (w.w - 314) / 2, w.h - 232)  # Play, as Window.java places it
     return p
 
 

@@ -1,19 +1,27 @@
 package io.github.schoolmcst.oxygen.cosmetics;
 
+import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.ui.Ui;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.Identifier;
+import net.minecraft.core.ClientAsset;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
@@ -27,6 +35,7 @@ public final class Person {
 	public static final float TALL = 1.8f;
 	private static final long START = System.nanoTime();
 	private static Supplier<PlayerSkin> skin;
+	private static boolean kept;
 
 	private static PlayerSkin skin(Minecraft mc) {
 		if (skin == null) {
@@ -37,7 +46,29 @@ public final class Person {
 					.thenAcceptAsync(you -> skin = mc.getSkinManager().createLookup(you, false), mc)
 					.exceptionally(t -> null);
 		}
-		return skin.get();
+		PlayerSkin now = skin.get();
+		if (!kept && now.body() instanceof ClientAsset.DownloadedTexture t) {
+			kept = true;
+			Util.ioPool().execute(() -> keep(t.texturePath().getPath(), now.model() == PlayerModelType.SLIM));
+		}
+		return now;
+	}
+
+	/** Puts a copy of your skin where the launcher finds it, because you stand on the lake there too. It never leaves this computer. */
+	public static void keep(String name, boolean slim) {
+		try {
+			List<String> args = List.of(FabricLoader.getInstance().getLaunchArguments(true));
+			int at = args.indexOf("--assetsDir");
+			if (at < 0 || at + 1 >= args.size()) return;
+			name = name.substring(name.lastIndexOf('/') + 1);
+			Path from = Path.of(args.get(at + 1), "skins", name.length() > 2 ? name.substring(0, 2) : "xx", name), to = Config.home().resolve("oxygen");
+			if (!Files.exists(from)) return;
+			Files.createDirectories(to);
+			Files.copy(from, to.resolve(slim ? "you-slim.png" : "you.png"), StandardCopyOption.REPLACE_EXISTING);
+			Files.deleteIfExists(to.resolve(slim ? "you.png" : "you-slim.png"));
+		} catch (Exception e) {
+			Oxygen.LOG.debug("The launcher gets no skin", e);
+		}
 	}
 
 	/** Your face, with whatever your skin wears on its head. */

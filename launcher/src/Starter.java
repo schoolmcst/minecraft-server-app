@@ -137,7 +137,7 @@ public class Starter {
         List<byte[]> pngs = new ArrayList<>();
         for (int s : sizes) {
             var img = new java.awt.image.BufferedImage(s, s, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-            var g = Look.smooth(img.getGraphics());
+            var g = img.createGraphics();
             g.drawImage(Look.ICON.getScaledInstance(s, s, java.awt.Image.SCALE_SMOOTH), 0, 0, null);
             g.dispose();
             var b = new java.io.ByteArrayOutputStream();

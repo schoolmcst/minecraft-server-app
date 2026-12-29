@@ -24,26 +24,34 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
 - Modded worlds: `.minecraft/oxygen-worlds/<id>` (pack.json, mods, saves). `Relaunch` starts the game again with the same
   arguments plus `-Doxygen.home`, `-Doxygen.pack`, `-Dfabric.addMods`; the sign-in token is passed on the command line
   only, never written to the file `.start.txt`.
-- `tools/art.py` draws every picture and writes the font files (run it after changing the look), `tools/scene/` renders the
-  landscape, `tools/chain.py` plays the whole chain, `tools/release.py` puts a release together.
+- `tools/art.py` draws every picture and writes the font files (run it after changing the look), `tools/chain.py` plays the
+  whole chain, `tools/release.py` puts a release together.
 
-## The look (0.2.0)
-The owner asked for "glassy and cleaner", and turned down a main menu with one row of small tiles on a plain blue sky
-("looks small and not good"). So: big, few words, a real scene behind the glass, and shown to them before it is published.
-- **Landscape**: `tools/scene/scene.cpp` is our own path tracer; it makes up floating islands from code. `make.sh` renders four
-  times of day (`dawn day dusk night`), each as `far` (2560x1080) and `near` (the ledge the player stands on, with its outline
-  in `near_edge.png`), plus soft copies. It takes about half an hour on two cores; `develop.py` alone (brightness, colors)
-  takes seconds as long as the `.bin` files are in `/tmp/oxygen-scene`. Then run `tools/art.py`: the launcher gets its copies.
-- `Sky.title` shows it sharp on the main menu, `Sky.draw` soft and darker everywhere else. `Sky.frost` is what panes of glass
-  show: the soft pictures at the same place. JPEGs are read through STB in `Sky.Picture`, because the game only reads PNG.
+## The look (0.4.0, 29 Dec 2026)
+The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the
+character in the middle, a gold Play button and a servers panel; northern lights over a lake, dark see-through buttons and an
+orange-to-pink highlight; square tiles with white pixel tools on them. OXYGEN's version of that is drawn from scratch: no
+layouts, logos or art taken over. Before that they asked for "glassy and cleaner" and turned down a main menu with small tiles
+("looks small and not good"). So: big, few words, a real scene, and shown to them before it is published.
+- **Everything is squares** of whole real pixels, nothing is ever scaled by a broken number. Dark night-blue slabs with stepped
+  corners and thin light lines; the sunrise gradient (gold, coral, rose) marks what is chosen or under the mouse; the one
+  solid gold button on a screen is the main action.
+- **`tools/art.py`** makes every picture and font in 6 seconds and copies the launcher's share. It uses `scene/pixel.py` (the
+  landscape in four lights: `back`, `clouds`, `land`, `near`, plus `aurora` and `bubbles`), `signs.py` (55 icons as text; the order
+  must be the same in `ui/Sign.java`, and the launcher's `Look.Sign` knows places on the sheet), `letters.py` (two fonts of
+  our own, a square is a tenth of the size, so they are only sharp at 10, 20, 30 ... pixels) and `buttons()` (a built-in
+  resource pack for the game's own menus). Small text is Poppins.
+- **`ui/Sky`** draws the landscape in layers that move: stars, northern lights in columns, clouds, their reflections, glitter,
+  bubbles. `Sky.title` adds the bank and is for the main menu, `Sky.draw` is darker and for everything else. The time of day is
+  the setting `look.sky` (Daybreak unless changed). How strong the northern lights are is written in `pixel.py`, `Sky.java` and `Look.java`.
 - **Main menu** (`TitleMenu`): has its own units, the window is always at least 480 by 270 of them, so it is large at every GUI
-  scale. `Ui.scale` turns the mouse into these units. The player is drawn by `cosmetics/Person`, which needs no world; the
-  ledge, its shadow and the player's size (62% of the height, feet at 80%) belong together.
+  scale. `Ui.scale` turns the mouse into these units. The player is drawn by `cosmetics/Person`, which needs no world.
 - **Lettering**: the game copies letters pixel by pixel, so they must be made for exactly the size they are shown at. Normal
   menus have one font per GUI scale (`Skin.body` and so on), the main menu a ladder of sizes in real pixels (`Ui.large`).
-- **Glass**: `Ui.pane` = frost, shadow, tint, light. `lit` turns it into white glass with dark lettering (under the mouse).
-  In a world the game's own blur is behind panes. The game's own buttons are a built-in resource pack from `buttons()` in art.py.
-- The launcher (`Look.java`, `Window.java`) draws the same things with Java2D.
+- **Launcher** (`Look.java`, `Window.java`): the same with Java2D. `Look.Pen` draws in real pixels at every Windows scale (100, 125,
+  150 % ...), `Look.Air` is the landscape. The player's own character stands there (`You.java`) once OXYGEN's menu has been open in the game,
+  which leaves a copy of the skin in `.minecraft/oxygen/you.png`; until then our explorer does. The tests press Play by its place
+  (`tools/hidden.py`, `tools/direct.py`), so change those when it moves.
 
 ## Ship an update
 1. Change the code. For a new client: `version` in `client/gradle.properties`. For a new launcher: `VERSION` in
