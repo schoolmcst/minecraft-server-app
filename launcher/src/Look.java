@@ -99,13 +99,14 @@ final class Look {
 
     /**
      * Draws in real pixels, whatever Windows enlarges by, so that every edge lies between two pixels. Places are given in Swing's pixels
-     * from the corner of the component.
+     * from the corner of the component. A place in the window is always the same real pixel, whichever component draws there.
      */
     static final class Pen {
         final Graphics2D g;
         final double k;
         /** A thin line, and one square of the pixel things. */
         final int thin, d;
+        private double fx, fy; // what is left over between the real corner of the component and the pixel it starts at
 
         Pen(Graphics g0) {
             g = (Graphics2D) g0.create();
@@ -113,7 +114,10 @@ final class Look {
             k = t.getScaleX();
             thin = Math.max(1, (int) Math.floor(k + 0.3));
             d = Math.max(1, (int) Math.round(2 * k));
-            g.setTransform(AffineTransform.getTranslateInstance(Math.round(t.getTranslateX()), Math.round(t.getTranslateY())));
+            double x = Math.ceil(t.getTranslateX() - 0.5), y = Math.ceil(t.getTranslateY() - 0.5); // the first pixel that Swing lets it draw on
+            fx = t.getTranslateX() - x;
+            fy = t.getTranslateY() - y;
+            g.setTransform(AffineTransform.getTranslateInstance(x, y));
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -121,7 +125,21 @@ final class Look {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         }
 
+        /** How many pixels that is. */
         int px(double v) { return (int) Math.round(v * k); }
+
+        /** Which pixel that place is, from the left and from the top. */
+        int atX(double v) { return (int) Math.ceil(v * k + fx - 0.5); }
+
+        int atY(double v) { return (int) Math.ceil(v * k + fy - 0.5); }
+
+        /** From now on places count from there. */
+        void move(double x, double y) {
+            int i = atX(x), j = atY(y);
+            g.translate(i, j);
+            fx += x * k - i;
+            fy += y * k - j;
+        }
 
         double wide(Font f, float size, String s) { return sized(f, size, k, s).getStringBounds(s, g.getFontRenderContext()).getWidth() / k; }
 
@@ -138,7 +156,7 @@ final class Look {
         // -------------------------------------------------------------- smooth things
 
         private RoundRectangle2D shape(double x, double y, double w, double h, double r, double in) {
-            int x0 = px(x), y0 = px(y), x1 = px(x + w), y1 = px(y + h);
+            int x0 = atX(x), y0 = atY(y), x1 = atX(x + w), y1 = atY(y + h);
             double d = Math.max(0, 2 * (r * k - in));
             return new RoundRectangle2D.Double(x0 + in, y0 + in, x1 - x0 - 2 * in, y1 - y0 - 2 * in, d, d);
         }
@@ -147,6 +165,17 @@ final class Look {
         void round(double x, double y, double w, double h, double r, Paint c) {
             g.setPaint(c);
             g.fill(shape(x, y, w, h, r, 0));
+        }
+
+        /** A thin line, along or down. */
+        void along(double x, double y, double w, Paint c) {
+            g.setPaint(c);
+            g.fillRect(atX(x), atY(y), atX(x + w) - atX(x), thin);
+        }
+
+        void down(double x, double y, double h, Paint c) {
+            g.setPaint(c);
+            g.fillRect(atX(x), atY(y), thin, atY(y + h) - atY(y));
         }
 
         /** Only its outline, {@code t} thin lines thick. */
@@ -158,7 +187,7 @@ final class Look {
 
         /** The colors of the sunrise from x to x + w. */
         Paint sunrise(double x, double w, float a) {
-            return new LinearGradientPaint(px(x), 0, Math.max(px(x) + 1, px(x + w)), 0, new float[]{0, 0.5f, 1}, new Color[]{alpha(GOLD, a), alpha(CORAL, a), alpha(ROSE, a)});
+            return new LinearGradientPaint(atX(x), 0, Math.max(atX(x) + 1, atX(x + w)), 0, new float[]{0, 0.5f, 1}, new Color[]{alpha(GOLD, a), alpha(CORAL, a), alpha(ROSE, a)});
         }
 
         /** What is chosen, or under the mouse: the colors of the sunrise, see-through, with a stronger outline. */
@@ -189,26 +218,27 @@ final class Look {
         void photo(String from, double x, double y, double size, Icon instead, Runnable then) {
             int n = px(size);
             BufferedImage i = Pictures.get(from, n, then);
-            if (i != null) g.drawImage(i, px(x), px(y), null);
+            if (i != null) g.drawImage(i, atX(x), atY(y), null);
             else {
                 round(x, y, size, size, size * 0.22, white(16));
-                icon(instead, x + size / 2, y + size / 2, size * 0.42, white(90));
+                icon(instead, x + size / 2, y + size / 2, size < 30 ? size * 0.7 : size * 0.42, white(size < 30 ? 190 : 90));
             }
         }
 
         /** The little corner on a pane that points at whoever says it. */
         void tail(double x, double y, double size) {
+            int left = atX(x);
             java.awt.geom.Path2D q = new java.awt.geom.Path2D.Double();
-            q.moveTo(px(x) + thin, (y - size) * k);
-            q.lineTo((x - size) * k, y * k);
-            q.lineTo(px(x) + thin, (y + size) * k);
+            q.moveTo(left + thin, (y - size) * k + fy);
+            q.lineTo((x - size) * k + fx, y * k + fy);
+            q.lineTo(left + thin, (y + size) * k + fy);
             q.closePath();
             g.setColor(new Color(0x25, 0x22, 0x3C, 235));
             g.fill(q);
             g.setStroke(new BasicStroke(thin));
             g.setColor(white(58));
-            g.draw(new java.awt.geom.Line2D.Double(px(x), (y - size) * k, (x - size) * k, y * k));
-            g.draw(new java.awt.geom.Line2D.Double((x - size) * k, y * k, px(x), (y + size) * k));
+            g.draw(new java.awt.geom.Line2D.Double(left, (y - size) * k + fy, (x - size) * k + fx, y * k + fy));
+            g.draw(new java.awt.geom.Line2D.Double((x - size) * k + fx, y * k + fy, left, (y + size) * k + fy));
         }
 
         /** A small ring that fills up while something is on its way. */
@@ -261,7 +291,7 @@ final class Look {
                 return o;
             });
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.drawImage(one, (int) Math.round(cx * k - n / 2.0), (int) Math.round(cy * k - n / 2.0), n, n, null);
+            g.drawImage(one, (int) Math.round(cx * k + fx - n / 2.0), (int) Math.round(cy * k + fy - n / 2.0), n, n, null);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         }
 
@@ -270,13 +300,13 @@ final class Look {
             g.setFont(sized(f, size, k, s));
             double w = g.getFont().getStringBounds(s, g.getFontRenderContext()).getWidth();
             g.setPaint(c);
-            g.drawString(s, (float) Math.round(x * k - w * side), px(base));
+            g.drawString(s, (float) Math.round(x * k + fx - w * side), atY(base));
             return w / k;
         }
 
         /** A cube seen from one of its corners; the colors are for its top, its left and its right side. */
         void cube(double cx, double cy, double size, Color[] c) {
-            double x = cx * k, y = cy * k, a = size * k * 0.43, b = size * k * 0.25;
+            double x = cx * k + fx, y = cy * k + fy, a = size * k * 0.43, b = size * k * 0.25;
             double[][] sides = {{0, -2 * b, a, -b, 0, 0, -a, -b}, {-a, -b, 0, 0, 0, 2 * b, -a, b}, {a, -b, 0, 0, 0, 2 * b, a, b}};
             for (int i = 0; i < 3; i++) {
                 java.awt.geom.Path2D q = new java.awt.geom.Path2D.Double();
@@ -312,7 +342,7 @@ final class Look {
 
         /** The gold button on the bank: it belongs to the landscape, so it is made of squares and has a thick lower edge. */
         void gold(double x, double y, double w, double h, boolean hot, boolean on) {
-            int x0 = px(x), y0 = px(y), x1 = px(x + w), y1 = px(y + h), edge = 3 * d;
+            int x0 = atX(x), y0 = atY(y), x1 = atX(x + w), y1 = atY(y + h), edge = 3 * d;
             Color face = mix(GOLD, on ? Color.WHITE : new Color(0x6A6474), on ? hot ? 0.22f : 0 : 0.72f), low = mix(face, RIM, 0.34f);
             steps(x0, y0, x1, y1, 2, RIM);
             x0 += d;
@@ -327,7 +357,7 @@ final class Look {
 
         /** The pixel triangle on it. */
         void play(double cx, double cy, double size, Color c) {
-            int n = Math.max(1, (int) Math.round(size * k / 12)), x = px(cx) - 6 * n, y = px(cy) - 6 * n;
+            int n = Math.max(1, (int) Math.round(size * k / 12)), x = atX(cx) - 6 * n, y = atY(cy) - 6 * n;
             g.setColor(c);
             for (int j = 0; j < 12; j++) for (int i = 0; i < 12; i++) if (TOOLS.getRGB(4 * 24 + i, j) >>> 24 > 127) g.fillRect(x + i * n, y + j * n, n, n);
         }
@@ -335,7 +365,7 @@ final class Look {
         /** A pixel picture with its middle at cx, every pixel of it about {@code size} large. */
         void picture(BufferedImage p, double cx, double y, double size) {
             int n = Math.max(1, (int) Math.round(size * k));
-            g.drawImage(p, px(cx) - p.getWidth() * n / 2, px(y), p.getWidth() * n, p.getHeight() * n, null);
+            g.drawImage(p, atX(cx) - p.getWidth() * n / 2, atY(y), p.getWidth() * n, p.getHeight() * n, null);
         }
     }
 
@@ -423,9 +453,9 @@ final class Look {
             if (photo == null) p.cube(25, h / 2.0, 20, cube);
             else p.photo(photo.isEmpty() ? null : photo, 14, h / 2.0 - 11, 22, Icon.LAYERS, this::repaint);
             p.text(getText(), MEDIUM, 14f, 44, h / 2.0 + 5, on ? TEXT : white(100), 0);
-            p.g.rotate(Math.PI / 2, p.px(w - 24), p.px(h / 2.0));
+            p.g.rotate(Math.PI / 2, p.atX(w - 24), p.atY(h / 2.0));
             p.icon(Icon.NEXT, w - 24, h / 2.0, 14, white(!on ? 80 : hot ? 255 : 170));
-            p.g.rotate(-Math.PI / 2, p.px(w - 24), p.px(h / 2.0));
+            p.g.rotate(-Math.PI / 2, p.atX(w - 24), p.atY(h / 2.0));
             if (isFocusOwner() && !hot) p.ring(0, 0, w, h, h / 2.0, 2, white(200));
             p.done();
         }
@@ -531,7 +561,7 @@ final class Look {
             protected void paintComponent(Graphics g0) {
                 Pen p = new Pen(g0);
                 p.g.setColor(new Color(0x12162C));
-                p.g.fillRect(0, 0, p.px(getWidth()), p.px(getHeight()));
+                p.g.fillRect(0, 0, p.px(getWidth()) + 1, p.px(getHeight()) + 1);
                 for (int i = 0; i < lines.length; i++) p.text(lines[i], i == 0 ? MEDIUM : BODY, i == 0 ? 14.5f : 14f, 24, 40 + i * 23, i == 0 ? TEXT : MUTED, 0);
                 p.done();
             }
@@ -642,7 +672,7 @@ final class Look {
         private static BufferedImage sheet(int w, int h, boolean solid) { return new BufferedImage(Math.max(1, w), Math.max(1, h), solid ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB_PRE); }
 
         private void prepare(Pen p) {
-            int w = p.px(getWidth()), h = p.px(getHeight()), stand = p.px(standX), floor = p.px(floorY);
+            int w = p.px(getWidth()), h = p.px(getHeight()), stand = p.atX(standX), floor = p.atY(floorY);
             if (back != null && madeW == w && madeH == h && madeStand == stand && madeFloor == floor) return;
             madeW = w;
             madeH = h;
@@ -731,7 +761,7 @@ final class Look {
         }
 
         private BufferedImage pane(Glass q, Pen p) {
-            int x0 = p.px(q.at.x), y0 = p.px(q.at.y), w = p.px(q.at.x + q.at.width) - x0, h = p.px(q.at.y + q.at.height) - y0, m = p.px(AIR);
+            int x0 = p.atX(q.at.x), y0 = p.atY(q.at.y), w = p.atX(q.at.x + q.at.width) - x0, h = p.atY(q.at.y + q.at.height) - y0, m = p.px(AIR);
             double r = Math.min(q.round * p.k, Math.min(w, h) / 2.0);
             BufferedImage out = sheet(w + 2 * m, h + 2 * m, false), body = sheet(w, h, true);
             int[] o = ((DataBufferInt) out.getRaster().getDataBuffer()).getData();
@@ -815,7 +845,7 @@ final class Look {
                 g.fillRect(madeStand - 6 * n, madeFloor - n / 3, 12 * n, n * 2 / 3);
                 you.draw(g, madeStand, madeFloor, n, 0.38 + 0.12 * Math.sin(time * 0.6));
             }
-            for (Glass q : glass) g.drawImage(panes.computeIfAbsent(q, z -> pane(z, p)), p.px(q.at.x) - p.px(AIR), p.px(q.at.y) - p.px(AIR), null);
+            for (Glass q : glass) g.drawImage(panes.computeIfAbsent(q, z -> pane(z, p)), p.atX(q.at.x) - p.px(AIR), p.atY(q.at.y) - p.px(AIR), null);
             p.done();
         }
 

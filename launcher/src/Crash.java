@@ -25,21 +25,26 @@ final class Crash {
             Pattern.compile("Failure message: .+? \\((\\w+)\\) (?:has failed|encountered an error)"), Pattern.compile("(?m)^\\s*Suspected Mods?:.*?\\(([\\w-]+)\\)"));
     private static final Pattern DRIVER = Pattern.compile("(?m)^# C\\s+\\[([\\w.-]+?)\\.(?:dll|so)");
 
-    /** What went wrong with this since that moment, or null when nothing did. */
-    static Found look(Setup s, long since) {
+    /** What is known already: nothing, that it closed while it was starting (maybe the player did that), or that it ended with an error. */
+    enum Sure { NO, CLOSED, FAILED }
+
+    /** What went wrong with this since that moment, or null when nothing did or nobody can tell. */
+    static Found look(Setup s, long since, Sure sure) {
         Path report = newest(s.place().resolve("crash-reports"), "crash-.*\\.txt", since), java = newest(s.place(), "hs_err_pid\\d+\\.log", since), log = s.place().resolve("logs").resolve("latest.log");
         String text = report == null ? "" : read(report), said = changed(log) < since ? "" : read(log);
         Matcher which = Pattern.compile("Launched Version: (\\S+)").matcher(text);
         if (which.find() && !which.group(1).equals(s.file()) && !which.group(1).startsWith("$")) text = ""; // another launcher in the same folder
         boolean refused = FORGE.matcher(said).find() || FABRIC.matcher(said).find() && !said.contains("Sound engine started"); // it closes or shows a page of its own then, without a report
-        if (text.isEmpty() && java == null && !refused) return null;
+        if (text.isEmpty() && java == null && !refused && sure == Sure.NO) return null;
         Path file = !text.isEmpty() ? report : java != null ? java : log;
         String mark = file.getFileName() + " " + changed(file);
         List<Mods.Mod> all = Mods.in(s).stream().filter(m -> m.on).toList();
-        return why(s, all, said + "\n" + text, java == null ? "" : read(java), mark, changed(file) - since < 300_000);
+        boolean known = !text.isEmpty() || java != null || refused;
+        return why(s, all, said + "\n" + text, java == null ? "" : read(java), mark, sure != Sure.NO || changed(file) - since < 300_000, known || sure == Sure.FAILED);
     }
 
-    private static Found why(Setup s, List<Mods.Mod> all, String text, String java, String mark, boolean early) {
+    /** {@code guess}: say something even if there is no reason to be found. */
+    private static Found why(Setup s, List<Mods.Mod> all, String text, String java, String mark, boolean early, boolean guess) {
         Matcher m = FABRIC.matcher(text);
         if (m.find()) {
             String a = m.group(1), b = m.group(5) != null ? m.group(5) : m.group(7), id = m.group(6) != null ? m.group(6) : m.group(7);
@@ -56,6 +61,10 @@ final class Crash {
             if (b.equals("minecraft")) return new Found(a + " is made for another Minecraft version." + off(one), one, null, false, mark);
             if (m.group(4).contains("MISSING") && !Set.of("forge", "neoforge").contains(b)) return new Found(a + " needs another mod, and that isn't here: " + b + ".", List.of(), b, false, mark);
             return new Found(a + " needs another version of " + (b.equals("forge") ? "Forge" : b.equals("neoforge") ? "NeoForge" : b) + "." + off(one), one, null, false, mark);
+        }
+        if (early && (s.loader == Loader.FORGE || s.loader == Loader.NEOFORGE)) { // some crash before Forge gets to say that
+            Map.Entry<Mods.Mod, String> gap = Mods.missing(all);
+            if (gap != null) return new Found(gap.getKey().name + " needs another mod, and that isn't here: " + gap.getValue() + ".", List.of(), gap.getValue(), false, mark);
         }
         m = TWICE.matcher(text);
         if (m.find()) {
@@ -80,6 +89,7 @@ final class Crash {
             List<Mods.Mod> these = List.copyOf(guilty).subList(0, Math.min(3, guilty.size()));
             return new Found(names(these) + " made Minecraft crash." + off(these), these, null, false, mark);
         }
+        if (!guess) return null;
         if (!early) return new Found("Minecraft crashed last time, and its report doesn't say why.", List.of(), null, false, mark);
         List<Mods.Mod> own = all.stream().filter(x -> !x.ours).toList(), quick = all.stream().filter(x -> x.ours && !needed(x)).toList();
         if ((own.isEmpty() || s.pack != null) && !quick.isEmpty()) return new Found("Minecraft crashed while it was starting. I switched the speed mods off. Press Play again.", quick, null, false, mark);

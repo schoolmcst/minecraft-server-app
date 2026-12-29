@@ -127,6 +127,41 @@ final class Mods {
         if (!l.isEmpty()) take(m, p, Kit.Json.str(l.get(0), "modid"), Kit.Json.str(l.get(0), "name"), Kit.Json.str(l.get(0), "version"), Kit.Json.str(l.get(0), "description"), Kit.Json.str(l.get(0), "logoFile"));
     }
 
+    /** With Forge and NeoForge: a mod that can't do without another one which isn't there, and the name of that; null when nothing is missing. */
+    static Map.Entry<Mod, String> missing(List<Mod> all) {
+        Map<Mod, Set<String>> needs = new LinkedHashMap<>();
+        Set<String> there = new HashSet<>(Set.of("minecraft", "forge", "neoforge", "java", "javafml", "fml"));
+        for (Mod m : all) try (ZipFile z = new ZipFile(m.file.toFile())) {
+            for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
+                ZipEntry x = e.nextElement();
+                if (x.getName().matches(TOML)) needs.put(m, blocks(new String(z.getInputStream(x).readNBytes(1 << 20), StandardCharsets.UTF_8), there));
+                if (!x.getName().startsWith("META-INF/jarjar/") || !x.getName().endsWith(".jar")) continue;
+                try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(z.getInputStream(x))) { // mods that are packed into it
+                    for (ZipEntry y; (y = in.getNextEntry()) != null; ) if (y.getName().matches(TOML)) blocks(new String(in.readNBytes(1 << 20), StandardCharsets.UTF_8), there);
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            return null; // better say nothing than something wrong
+        }
+        for (Map.Entry<Mod, Set<String>> e : needs.entrySet()) for (String id : e.getValue()) if (!there.contains(id)) return Map.entry(e.getKey(), id);
+        return null;
+    }
+
+    private static final String TOML = "META-INF/(neoforge\\.)?mods\\.toml";
+    private static final Pattern ID = Pattern.compile("(?m)^\\s*modId\\s*=\\s*[\"']([\\w-]+)[\"']"), MUST = Pattern.compile("(?m)^\\s*mandatory\\s*=\\s*true"), MAY = Pattern.compile("(?mi)^\\s*(mandatory\\s*=\\s*false|type\\s*=\\s*[\"'](optional|incompatible|discouraged)|side\\s*=\\s*[\"']server)");
+
+    /** Reads which mods are in such a file, and returns what they can't do without. */
+    private static Set<String> blocks(String toml, Set<String> ids) {
+        Set<String> needs = new LinkedHashSet<>();
+        for (String b : toml.split("(?m)^\\s*\\[\\[")) {
+            Matcher id = ID.matcher(b);
+            if (!id.find()) continue;
+            if (b.startsWith("mods")) ids.add(id.group(1));
+            else if (b.startsWith("dependencies") && (MUST.matcher(b).find() || !b.contains("mandatory")) && !MAY.matcher(b).find()) needs.add(id.group(1));
+        }
+        return needs;
+    }
+
     // ------------------------------------------------------------------ changing them
 
     static void turn(Mod m, boolean on) throws IOException {

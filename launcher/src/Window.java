@@ -401,11 +401,11 @@ final class Window extends JFrame {
                 int wide = 0, high = Math.min(9, said.size()) * 20 + 22;
                 for (String s : said) wide = Math.max(wide, Look.wide(this, Look.BODY, SAY, s));
                 if (cure != null) wide = Math.max(wide, fix.getPreferredSize().width);
-                talk = new Rectangle(mid + 78, Math.max(20 * logo() + 4, floor() - Math.min(tall(), 200) + 4), wide + 54, high + (cure == null ? 0 : 48));
+                talk = new Rectangle(mid + 78, Math.max(20 * logo() + 4, floor() - Math.min(tall(), 200) + 4), wide + 54, high + (cure == null ? 0 : 54));
             }
             fix.setVisible(cure != null && !works && !talk.isEmpty());
             d = fix.getPreferredSize();
-            fix.setBounds(talk.x + 20, talk.y + talk.height - 16 - d.height, d.width, d.height);
+            fix.setBounds(talk.x + 20, talk.y + talk.height - 17 - d.height, d.width, d.height);
             if (!talk.isEmpty()) pane(talk, 18);
 
             // news, or the code for Microsoft's page
@@ -474,9 +474,9 @@ final class Window extends JFrame {
                 for (int i = 0; i < Math.min(9, said.size()); i++) p.text(said.get(i), Look.BODY, SAY, talk.x + 20, talk.y + 26 + i * 20, bad ? Look.WARN : Look.white(236), 0);
                 if (chosen != null) p.icon(Look.Icon.CROSS, talk.x + talk.width - 17, talk.y + 19, 12, Look.white(130));
             }
-            for (JComponent c : List.of(boost, mods, worlds)) p.round(c.getX() + c.getWidth() + 6, bar() + 16, 1, BAR - 32, 0, Look.white(30));
-            p.round(memory.x + memory.width + 6, bar() + 16, 1, BAR - 32, 0, Look.white(30));
-            p.g.translate(p.px(memory.x), p.px(memory.y));
+            for (JComponent c : List.of(boost, mods, worlds)) p.down(c.getX() + c.getWidth() + 6, bar() + 16, BAR - 32, Look.white(30));
+            p.down(memory.x + memory.width + 6, bar() + 16, BAR - 32, Look.white(30));
+            p.move(memory.x, memory.y);
             Look.face(p, Look.Icon.CHIP, "Memory", gb() == 0 ? "Automatic" : gb() + " GB", memory.width, memory.height, less.isEnabled(), false, 80);
             p.done();
         }
@@ -566,7 +566,7 @@ final class Window extends JFrame {
         String[] last = Kit.get("started", "").split(" ", 2);
         if (last.length < 2 || !last[1].equals(s.key())) return;
         new Thread(() -> {
-            Crash.Found f = Crash.look(s, Long.parseLong(last[0]));
+            Crash.Found f = Crash.look(s, Long.parseLong(last[0]), Crash.Sure.NO);
             try {
                 if (f != null && !f.mark().equals(Kit.get("crash", null))) crashed(s, f);
             } catch (InterruptedException ignored) { }
@@ -787,7 +787,7 @@ final class Window extends JFrame {
             if (there) n++;
         }
         if (p.isAlive()) System.exit(0);
-        Crash.Found f = Crash.look(s, since);
+        Crash.Found f = Crash.look(s, since, p.exitValue() == 0 ? Crash.Sure.NO : Crash.Sure.FAILED);
         if (f != null) {
             SwingUtilities.invokeLater(() -> work(false));
             crashed(s, f);
@@ -819,7 +819,7 @@ final class Window extends JFrame {
         for (int i = 0; i < 40; i++) {
             Thread.sleep(250);
             if (e.game().isAlive()) continue;
-            Crash.Found f = Crash.look(s, since);
+            Crash.Found f = Crash.look(s, since, Crash.Sure.CLOSED);
             if (f != null) sorry(hands, s, f);
             else {
                 hands.sorry();
@@ -833,7 +833,7 @@ final class Window extends JFrame {
         boolean on = e.game().isAlive();
         for (int i = 0; i < stay(s) && e.game().isAlive(); i++) Thread.sleep(1000);
         if (e.game().isAlive()) System.exit(0);
-        Crash.Found f = Crash.look(s, since);
+        Crash.Found f = Crash.look(s, since, Crash.Sure.NO);
         if (f != null) {
             sorry(hands, s, f);
             return;

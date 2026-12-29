@@ -171,12 +171,12 @@ final class Loaders {
         Path root = Kit.MINECRAFT.resolve("libraries");
         List<String> made = new ArrayList<>();
         List<Object> libraries = new ArrayList<>(Kit.Json.list(own, "libraries"));
-        libraries.removeIf(o -> Kit.Json.get(o, "natives") != null && Kit.Json.get(o, "downloads") == null); // the game's own system files; Mojang's list has them, too, and knows where they are
+        // Some are only for servers. And the game's own system files are in Mojang's list, too, which knows where to get them.
+        libraries.removeIf(o -> Boolean.FALSE.equals(Kit.Json.get(o, "clientreq")) || Kit.Json.get(o, "natives") != null && Kit.Json.get(o, "downloads") == null);
         own.put("libraries", libraries);
         int n = 0;
         for (Object o : libraries) {
             tell.accept("Setting up " + what + " (only the first time)", 0.1 + 0.85 * n++ / libraries.size());
-            if (Boolean.FALSE.equals(Kit.Json.get(o, "clientreq"))) continue;
             Map<String, Object> l = (Map<String, Object>) o;
             String name = Kit.Json.str(l, "name"), path = path(name), from = Kit.Json.str(l, "url");
             Path to = root.resolve(path).normalize();

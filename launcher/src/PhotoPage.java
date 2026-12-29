@@ -34,7 +34,7 @@ final class PhotoPage extends Page {
         @Override
         void tile(Look.Pen p, Photo i, double w, double h, Point at, boolean keys) {
             p.round(0, 0, w, h, 15, Look.white(17));
-            BufferedImage b = Pictures.get(i.file.toString(), p.px(w), p.px(h), 15 * p.k, this::repaint);
+            BufferedImage b = Pictures.get(i.file.toString(), p.atX(w), p.atY(h), 15 * p.k, this::repaint);
             if (b != null) p.g.drawImage(b, 0, 0, null);
             else p.icon(Look.Icon.PHOTO, w / 2, h / 2, 26, Look.white(90));
             p.ring(0, 0, w, h, 15, 1, Look.white(at != null ? 190 : 50));
@@ -70,7 +70,7 @@ final class PhotoPage extends Page {
 
     @Override
     void draw(Look.Pen p, Rectangle r) {
-        p.round(r.x + 1, r.y + 75, r.width - 2, 1, 0, Look.white(26));
+        p.along(r.x + 1, r.y + 75, r.width - 2, Look.white(26));
         if (list.model.isEmpty()) p.lines(note, Look.BODY, 14.5f, r.x + r.width / 2.0, r.y + 160, 460, 22, 5, Look.white(195), 0.5);
     }
 

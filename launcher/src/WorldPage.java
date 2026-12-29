@@ -80,7 +80,7 @@ final class WorldPage extends Page {
 
     @Override
     void draw(Look.Pen p, Rectangle r) {
-        p.round(r.x + 1, r.y + HEAD - 1, r.width - 2, 1, 0, Look.white(26));
+        p.along(r.x + 1, r.y + HEAD - 1, r.width - 2, Look.white(26));
         p.text(p.trim(said != null ? said : tab == 0 ? "The arrow makes a copy you can come back to." : "The arrow brings it back as a world of its own.", Look.BODY, 13f, r.width - 2 * PAD - tabs.getWidth() - 80), Look.BODY, 13f, tabs.getX() + tabs.getWidth() + 18, r.y + 98,
                 bad ? Look.WARN : Look.white(said != null ? 230 : 150), 0);
         if (list.model.isEmpty()) p.lines(note, Look.BODY, 14.5f, r.x + r.width / 2.0, r.y + HEAD + 80, 460, 22, 5, Look.white(195), 0.5);

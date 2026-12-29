@@ -38,7 +38,10 @@ def get(url, path, sha1=None):
     if os.path.exists(path) and (sha1 is None or hashlib.sha1(open(path, 'rb').read()).hexdigest() == sha1):
         return path
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    data = runtime.get(url, sha1)
+    try:
+        data = runtime.get(url, sha1)
+    except OSError as e:
+        raise RuntimeError(f'{url}: {e}')
     with open(path, 'wb') as f:
         f.write(data)
     return path

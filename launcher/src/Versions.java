@@ -67,6 +67,7 @@ final class Versions extends Page {
         chosen = now;
         loader = had = l;
         kind = now == null ? Catalog.Kind.RELEASE : now.kind;
+        fit(over);
         search.setText("");
         refill();
         show(over);
@@ -116,7 +117,7 @@ final class Versions extends Page {
 
     @Override
     void draw(Look.Pen p, Rectangle r) {
-        p.round(r.x + 1, r.y + HEAD - 1, r.width - 2, 1, 0, Look.white(26));
+        p.along(r.x + 1, r.y + HEAD - 1, r.width - 2, Look.white(26));
         String none = !list.model.isEmpty() ? null : !search.said().isEmpty() ? "Nothing called that. Try 1.21, 26.4 or snapshot."
                 : loader == Loader.OXYGEN || loader == Loader.VANILLA ? "The list can't be loaded right now." : loader.label + "'s list can't be loaded right now.";
         if (none != null) p.text(none, Look.BODY, 14f, r.x + r.width / 2.0, r.y + HEAD + 80, Look.white(190), 0.5);

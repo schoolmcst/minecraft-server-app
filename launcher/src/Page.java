@@ -55,6 +55,12 @@ abstract class Page extends JPanel {
     /** The Escape key: one step back, and at last away. */
     void back() { close(); }
 
+    /** Gets its size before anything is filled in, so that what is chosen can be scrolled to. */
+    void fit(Window over) {
+        setSize(over.getRootPane().getSize());
+        doLayout();
+    }
+
     void show(Window over) {
         over.setGlassPane(this);
         rise = 1;

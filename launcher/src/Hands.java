@@ -218,7 +218,7 @@ final class Hands {
                 continue;
             }
             if (ran >= 0 && !shown && seconds() - ran > 3) {
-                Crash.Found f = Crash.look(setup, since.toEpochMilli());
+                Crash.Found f = Crash.look(setup, since.toEpochMilli(), Crash.Sure.CLOSED);
                 if (f != null) return new End(null, 0, f.said(), f);
                 show("Minecraft closed while it was starting. Look in the Minecraft Launcher, it may say why.");
             }

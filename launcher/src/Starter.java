@@ -87,7 +87,7 @@ public class Starter {
             }
         };
         if (a.contains("--why")) { // what the crash helper says about a start since that moment
-            Crash.Found f = Crash.look(s, Long.parseLong(a.get(a.indexOf("--why") + 1)));
+            Crash.Found f = Crash.look(s, Long.parseLong(a.get(a.indexOf("--why") + 1)), Crash.Sure.CLOSED);
             System.out.println("why " + (f == null ? "nothing" : f.said() + " | " + f.off().stream().map(m -> m.plain()).toList() + " | " + f.missing() + " | " + f.memory()));
             return;
         }

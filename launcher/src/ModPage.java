@@ -110,7 +110,7 @@ final class ModPage extends Page {
 
     @Override
     void draw(Look.Pen p, Rectangle r) {
-        p.round(r.x + 1, r.y + HEAD - 1, r.width - 2, 1, 0, Look.white(26));
+        p.along(r.x + 1, r.y + HEAD - 1, r.width - 2, Look.white(26));
         if (list.model.isEmpty()) p.lines(note, Look.BODY, 14.5f, r.x + r.width / 2.0, r.y + HEAD + 80, 460, 22, 5, Look.white(195), 0.5);
     }
 
