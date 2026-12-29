@@ -1,0 +1,41 @@
+name: Hidden launcher
+on:
+  push:
+    branches: [oxygen-try]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: temurin }
+      - run: |
+          python -m pip install -q pillow
+          npx -y playwright@1.45.3 install chromium 2>&1 | tail -2
+          launcher/build.sh && python tools/release.py dist release launcher/build | head -5 && jar tf dist/oxygen-launcher.jar | grep -i "sys\|manifest"
+      - env: { PYTHONUTF8: '1' }
+        run: |
+          MSYS2_ARG_CONV_EXCL='*' cmd /c "start /wait release\\OXYGEN-setup.exe /qn"
+          ls "$LOCALAPPDATA/OXYGEN"
+          python tools/hidden.py dist pics "$(cygpath -w "$LOCALAPPDATA/OXYGEN/OXYGEN.exe")" || true
+          tail -40 pics/chrome.txt || true
+          echo "################ again without the installed program"
+          mkdir -p pics2 && python tools/hidden.py dist pics2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pics-windows, path: pics }
+  pictures:
+    needs: [windows]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'pics-*', path: p }
+      - env: { TOKEN: '${{ github.token }}' }
+        run: |
+          cd p && git init -q -b oxygen-pictures && git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Test pictures"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-pictures
