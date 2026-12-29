@@ -78,7 +78,7 @@ On GitHub's Windows machines the game sometimes closed while loading, with code 
 0xC0000374 and no crash file. Cause: JDK-8394484, a bug in Java 25. When C code uses a lot of stack and calls
 back into compiled Java (the shader compiler asking for an included file, on a Worker-Main thread), Java wipes out the page
 that lets the stack grow, and the thread breaks a moment later. The more there is to load, the likelier: 42 of 616 starts with
-OXYGEN 0.2, 2 of 252 with 0.1.1, 3 of 289 without OXYGEN. On the Java that players have: none in 496 starts.
+OXYGEN 0.2, 2 of 252 with 0.1.1, 3 of 289 without OXYGEN. On the Java that players have: none in 688 starts.
 - GitHub's Java (Temurin 25.0.5.1) has the bug: 40 of 40 threads lost the page. The Java the Minecraft Launcher ships
   (Microsoft's 25.0.5.1, `java-runtime-epsilon`) has the fix: 0 of 40, with every setting. So players are fine, and the tests
   now run on that Java. `-XX:+UnlockDiagnosticVMOptions -XX:+AlwaysPreTouchStacks` avoids it on a Java that has the bug.
