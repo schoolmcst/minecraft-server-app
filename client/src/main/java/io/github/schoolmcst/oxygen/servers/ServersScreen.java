@@ -2,8 +2,10 @@ package io.github.schoolmcst.oxygen.servers;
 
 import io.github.schoolmcst.oxygen.menu.TitleMenu;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
+import io.github.schoolmcst.oxygen.ui.Sign;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Ui;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.layouts.Layout;
@@ -13,39 +15,28 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.client.multiplayer.ServerList;
-import net.minecraft.client.multiplayer.ServerStatusPinger;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.CommonComponents;
-import net.minecraft.server.network.EventLoopGroupHolder;
 
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
 import java.util.List;
 
 /** Your own servers first, then the ones you saved, each with who is on and one button to join. */
 public final class ServersScreen extends OxScreen {
-	private static final class Row {
-		final ServerData data;
-		final LocalServers.Local local;
-		volatile int state; // 0 not asked, 1 asking, 2 on, 3 off
-
-		Row(ServerData data, LocalServers.Local local) {
-			this.data = data;
-			this.local = local;
-		}
-	}
-
-	private final List<Row> rows = new ArrayList<>();
-	private final ServerStatusPinger pinger = new ServerStatusPinger();
-	private ServerList saved;
-	private boolean adding;
+	private final ServerRows list = new ServerRows();
+	private boolean loaded, adding;
 	private EditBox name, address;
 	private String note;
 
 	private static WeakReference<Screen> full = new WeakReference<>(null);
 
 	public ServersScreen(Screen back) { super("Servers", back); }
+
+	/** The same page with the form for a new server open. */
+	public ServersScreen adding() {
+		adding = true;
+		return this;
+	}
 
 	/** This page in place of the game's own list, unless that one was asked for with "Full list". */
 	public static Screen instead(Screen s) {
@@ -60,32 +51,13 @@ public final class ServersScreen extends OxScreen {
 	}
 
 	private void load() {
-		rows.clear();
-		for (LocalServers.Local l : LocalServers.list()) rows.add(new Row(new ServerData(l.name(), l.address(), ServerData.Type.OTHER), l));
-		saved = new ServerList(minecraft);
-		saved.load();
-		for (int i = 0; i < saved.size(); i++) rows.add(new Row(saved.get(i), null));
-		for (Row r : rows) ask(r);
-	}
-
-	private void ask(Row r) {
-		r.state = 1;
-		Thread t = new Thread(() -> {
-			try {
-				pinger.pingServer(r.data, () -> { }, () -> r.state = 2, EventLoopGroupHolder.remote(false));
-				Thread.sleep(7000);
-				if (r.state == 1) r.state = r.data.players != null ? 2 : 3;
-			} catch (Exception e) {
-				r.state = 3;
-			}
-		}, "OXYGEN server check");
-		t.setDaemon(true);
-		t.start();
+		loaded = true;
+		list.load(200);
 	}
 
 	@Override
 	protected void init() {
-		if (saved == null) load();
+		if (!loaded) load();
 		String n = name == null ? "" : name.getValue(), a = address == null ? "" : address.getValue();
 		int w = 236, x = (width - w) / 2 + 25, y = height / 2 - 29;
 		name = box(x, y, w - 50, "Name", 60);
@@ -103,22 +75,25 @@ public final class ServersScreen extends OxScreen {
 	}
 
 	@Override
-	public void tick() { pinger.tick(); }
+	public void tick() { list.tick(); }
 
 	@Override
 	public void removed() {
-		pinger.removeAll();
+		list.close();
 		super.removed();
 	}
 
-	private void join(Row r) {
-		if (!minecraft.allowsMultiplayer()) {
-			note = "Multiplayer is turned off for this account.";
-			return;
-		}
+	private void join(ServerRows.Row r) {
+		if (!minecraft.allowsMultiplayer()) note = "Multiplayer is turned off for this account.";
+		else join(minecraft, this, r.data);
+	}
+
+	/** Onto a server; {@code back} is where you are when it ends. */
+	public static void join(Minecraft mc, Screen back, ServerData server) {
+		if (!mc.allowsMultiplayer()) return;
 		// The game shows its own online-play notice once; keep that.
-		if (!minecraft.options.skipMultiplayerWarning) minecraft.gui.setScreen(new Notice(this, () -> LastPlayed.join(minecraft, this, r.data)));
-		else LastPlayed.join(minecraft, this, r.data);
+		if (!mc.options.skipMultiplayerWarning) mc.gui.setScreen(new Notice(back, () -> LastPlayed.join(mc, back, server)));
+		else LastPlayed.join(mc, back, server);
 	}
 
 	/** The game's notice, going on to the server you picked instead of to the game's own list. */
@@ -147,71 +122,67 @@ public final class ServersScreen extends OxScreen {
 
 	@Override
 	protected void paint(Ui ui) {
-		int w = Math.min(420, width - 24), x = (width - w) / 2, top = Math.max(10, height / 2 - 140), h = height - top * 2;
-		ui.pane(x, top, w, h, 13);
-		header(ui, "Servers", null, x + 12, top + 12);
+		int w = Math.min(430, width - 24), x = (width - w) / 2, top = Math.max(10, height / 2 - 140), h = height - top * 2;
+		ui.pane(x, top, w, h);
+		header(ui, "Servers", null, x + 12, top + 11);
 		int bx = x + w - 12;
-		bx -= 78;
-		ui.button("add", "Add server", bx, top + 12, 78, 18, Ui.Kind.PRIMARY, true, () -> {
+		bx -= ui.button("add", Sign.PLUS, "Add server", bx - 86, top + 11, 86, 19, Ui.Kind.PRIMARY, true, () -> {
 			adding = true;
 			shown();
 			setFocused(name);
-		});
-		bx -= 56;
-		ui.button("full", "Full list", bx, top + 12, 54, 18, Ui.Kind.GHOST, true, this::openFull);
-		bx -= 56;
-		ui.button("again", "Refresh", bx, top + 12, 54, 18, Ui.Kind.GHOST, true, this::load);
+		}) + 5;
+		bx -= ui.button("full", "Full list", bx - 56, top + 11, 56, 19, Ui.Kind.GLASS, true, this::openFull) + 5;
+		ui.button("again", Sign.REFRESH, null, bx - 19, top + 11, 19, 19, Ui.Kind.GLASS, true, this::load);
+		if (ui.hover(bx - 19, top + 11, 19, 19)) ui.tip("Ask again who is on");
 
-		int ly = top + 40, lh = h - 52;
+		int ly = top + 40, lh = h - 50;
+		List<ServerRows.Row> rows = list.rows;
 		if (rows.isEmpty()) {
-			ui.center(Skin.heavy("No servers yet"), width / 2, top + h / 2 - 8, Skin.TEXT);
-			ui.center(Skin.small("Add one with its address, or start one in the Minecraft Server app."), width / 2, top + h / 2 + 6, Skin.MUTED);
+			ui.sign(Sign.AXE, width / 2f, top + h / 2f - 30, 40, Skin.white(0.5f));
+			ui.center(Skin.heavy("No servers yet"), width / 2, top + h / 2, Skin.TEXT);
+			ui.center(Skin.small("Add one with its address, or start one in the Minecraft Server app."), width / 2, top + h / 2 + 14, Skin.MUTED);
 		}
 		int off = ui.startScroll("rows", x + 12, ly, w - 24, lh), y = ly - off, start = y;
 		boolean mine = false, others = false;
 		for (int i = 0; i < rows.size(); i++) {
-			Row r = rows.get(i);
+			ServerRows.Row r = rows.get(i);
 			if (r.local != null && !mine) {
 				mine = true;
-				ui.small("On this PC", x + 16, y + 3, Skin.MUTED);
-				if (LocalServers.appInstalled()) ui.button("app", "Open server app", x + w - 119, y - 1, 100, 15, Ui.Kind.GHOST, true, () -> note = LocalServers.openApp() ? "Opening the server app. Press Start there, then Refresh here." : "The server app did not open.");
+				ui.small("On this PC", x + 14, y + 3, Skin.MUTED);
+				if (LocalServers.appInstalled()) ui.button("app", "Open server app", x + w - 122, y - 1, 103, 15, Ui.Kind.GHOST, true, () -> note = LocalServers.openApp() ? "Opening the server app. Press Start there, then ask again here." : "The server app did not open.");
 				y += 17;
 			}
 			if (r.local == null && !others) {
 				others = true;
-				ui.small(mine ? "Saved" : "Your servers", x + 16, y + 3, Skin.MUTED);
+				ui.small(mine ? "Saved" : "Your servers", x + 14, y + 3, Skin.MUTED);
 				y += 17;
 			}
 			row(ui, r, i, x + 12, y, w - 31);
-			y += 37;
+			y += 38;
 		}
 		ui.endScroll("rows", x + 12, ly, w - 24, lh, y - start);
 		if (note != null) {
 			int nw = Math.min(w - 20, ui.width(Skin.body(note)) + 24);
-			ui.round(width / 2 - nw / 2, top + h - 29, nw, 19, 9, 0xF5FFFFFF);
-			ui.center(Skin.body(ui.trim(note, nw - 16)), width / 2, top + h - 23, Skin.INK);
+			ui.slab(width / 2f - nw / 2f, top + h - 30, nw, 19, Skin.night(0.92f));
+			ui.lit(width / 2f - nw / 2f, top + h - 30, nw, 19, 0.25f, 1f);
+			ui.center(Skin.body(ui.trim(note, nw - 16)), width / 2, top + h - 24, Skin.TEXT);
 		}
 	}
 
-	private void row(Ui ui, Row r, int i, int x, int y, int w) {
-		boolean on = r.state == 2 || r.data.players != null, hot = ui.hover(x, y, w, 33);
+	private void row(Ui ui, ServerRows.Row r, int i, int x, int y, int w) {
+		boolean on = r.on(), hot = ui.hover(x, y, w, 34);
 		float t = ui.anim("srv" + i, hot, 16);
-		ui.card("srv" + i, x, y, w, 33);
-		ui.disc(x + 11, y + 13, 7, on ? Skin.MINT : r.state == 3 ? Skin.white(0.4f) : Skin.SUN);
-		ui.heavy(ui.trim(r.data.name, w - 160), x + 27, y + 6, Skin.TEXT);
+		ui.card("srv" + i, x, y, w, 34);
+		ServerIcon.draw(ui, r, x + 5, y + 5, 24);
+		ui.heavy(ui.trimHeavy(r.data.name, w - 164), x + 37, y + 7, Skin.TEXT);
 		String line;
 		if (on) line = (r.data.players != null ? r.data.players.online() + " of " + r.data.players.max() + " playing" : "On") + (r.data.ping > 0 ? "  ·  " + r.data.ping + " ms" : "");
-		else if (r.state == 3) line = r.local != null ? "Off. Start it in the server app." : "Can't be reached";
+		else if (r.off()) line = r.local != null ? "Off. Start it in the server app." : "Can't be reached";
 		else line = "Checking…";
-		ui.small(ui.trimSmall(line, w - 160), x + 27, y + 18, Skin.MUTED);
-		if (r.local == null) {
-			if (hot || ui.focused("del" + i)) ui.button("del" + i, "Remove", x + w - 121, y + 8, 54, 18, Ui.Kind.DANGER, true, () -> {
-				saved.remove(r.data);
-				saved.save();
-				rows.remove(r);
-			});
-		}
-		ui.rowButton("join" + i, "Join", x + w - 63, y + 8, 54, 18, t, true, () -> join(r));
+		ui.slab(x + 37, y + 21, 4, 4, on ? Skin.MINT : r.off() ? 0xFF8790AC : Skin.SUN);
+		ui.small(ui.trimSmall(line, w - 170), x + 45, y + 19, Skin.MUTED);
+		if (r.local == null && (hot || ui.focused("del" + i))) ui.button("del" + i, "Remove", x + w - 123, y + 8, 56, 18, Ui.Kind.DANGER, true, () -> list.remove(r));
+		ui.rowButton("join" + i, "Join", x + w - 62, y + 8, 54, 18, t, true, () -> join(r));
 	}
 
 	@Override
@@ -226,15 +197,14 @@ public final class ServersScreen extends OxScreen {
 		g.nextStratum();
 		int w = 236, h = 120, x = (width - w) / 2, y = height / 2 - 64;
 		ui.dialog(x, y, w, h);
-		ui.text(Skin.title("Add a server"), x + 17, y + 14, Skin.TEXT);
+		ui.text(Skin.title("Add a server"), x + 15, y + 14, Skin.TEXT);
 		ui.field(name, x + 14, y + 30, w - 28, 19);
 		ui.field(address, x + 14, y + 55, w - 28, 19);
 		boolean ok = ServerAddress.isValidAddress(address.getValue().trim());
 		ui.button("cancel", "Cancel", x + 14, y + h - 33, 66, 19, Ui.Kind.GLASS, true, this::stopAdding);
 		ui.button("save", "Add server", x + w - 98, y + h - 33, 84, 19, Ui.Kind.PRIMARY, ok, () -> {
 			String a = address.getValue().trim(), n = name.getValue().isBlank() ? a : name.getValue().trim();
-			saved.add(new ServerData(n, a, ServerData.Type.OTHER), false);
-			saved.save();
+			list.add(new ServerData(n, a, ServerData.Type.OTHER));
 			name.setValue("");
 			address.setValue("");
 			stopAdding();

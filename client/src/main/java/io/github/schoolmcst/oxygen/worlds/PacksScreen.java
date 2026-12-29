@@ -2,6 +2,7 @@ package io.github.schoolmcst.oxygen.worlds;
 
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
+import io.github.schoolmcst.oxygen.ui.Sign;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Ui;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,14 +21,15 @@ public final class PacksScreen extends OxScreen {
 
 	@Override
 	protected void paint(Ui ui) {
-		int w = Math.min(420, width - 24), x = (width - w) / 2, top = Math.max(10, height / 2 - 130), h = height - top * 2;
-		ui.pane(x, top, w, h, 13);
-		header(ui, "Modded worlds", "Each one has its own mods", x + 12, top + 12);
-		ui.button("new", "New modded world", x + w - 122, top + 12, 110, 18, Ui.Kind.PRIMARY, true, () -> minecraft.gui.setScreen(new ModPickerScreen(this, null)));
-		int ly = top + 40, lh = h - 52;
+		int w = Math.min(430, width - 24), x = (width - w) / 2, top = Math.max(10, height / 2 - 130), h = height - top * 2;
+		ui.pane(x, top, w, h);
+		header(ui, "Modded worlds", "Each one has its own mods", x + 12, top + 11);
+		ui.button("new", Sign.PLUS, "New modded world", x + w - 136, top + 11, 124, 19, Ui.Kind.PRIMARY, true, () -> minecraft.gui.setScreen(new ModPickerScreen(this, null)));
+		int ly = top + 40, lh = h - 50;
 		if (packs.isEmpty()) {
-			ui.center(Skin.heavy("Make your first one"), width / 2, top + h / 2 - 12, Skin.TEXT);
-			ui.center(Skin.small("Name it, pick mods from Modrinth, and play. No files to move around."), width / 2, top + h / 2 + 3, Skin.MUTED);
+			ui.sign(Sign.PICKAXE, width / 2f, top + h / 2f - 28, 40, Skin.white(0.5f));
+			ui.center(Skin.heavy("Make your first one"), width / 2, top + h / 2 + 2, Skin.TEXT);
+			ui.center(Skin.small("Name it, pick mods from Modrinth, and play. No files to move around."), width / 2, top + h / 2 + 16, Skin.MUTED);
 			return;
 		}
 		int off = ui.startScroll("packs", x + 12, ly, w - 24, lh), y = ly - off;
@@ -36,9 +38,11 @@ public final class PacksScreen extends OxScreen {
 			boolean old = !WorldPacks.gameVersion().equals(p.minecraft), here = WorldPacks.current() != null && WorldPacks.current().id.equals(p.id);
 			float t = ui.anim("pack" + i, ui.hover(x + 12, y, w - 31, 34), 16);
 			ui.card("pack" + i, x + 12, y, w - 31, 34);
-			if (here) ui.ring(x + 12, y, w - 31, 34, 8, Skin.TEXT);
-			ui.heavy(ui.trim(p.name, w - 224), x + 23, y + 7, Skin.TEXT);
-			ui.small(p.mods.size() + (p.mods.size() == 1 ? " mod" : " mods") + "  ·  Minecraft " + p.minecraft, x + 23, y + 19, old ? Skin.SUN : Skin.MUTED);
+			if (here) ui.lit(x + 12, y, w - 31, 34, 0.22f, 1f);
+			ui.slab(x + 17, y + 5, 24, 24, Skin.night(0.45f));
+			ui.sign(Sign.PICKAXE, x + 29, y + 17, 20, Skin.TEXT);
+			ui.heavy(ui.trimHeavy(p.name, w - 252), x + 49, y + 7, Skin.TEXT);
+			ui.small(p.mods.size() + (p.mods.size() == 1 ? " mod" : " mods") + "  ·  Minecraft " + p.minecraft, x + 49, y + 19, old ? Skin.SUN : Skin.MUTED);
 			int bx = x + w - 27;
 			if (asking == p) {
 				ui.button("yes" + i, "Remove", bx - 58, y + 8, 58, 18, Ui.Kind.DANGER, true, () -> {
@@ -59,11 +63,11 @@ public final class PacksScreen extends OxScreen {
 				});
 				if (!here) {
 					ui.button("mods" + i, "Mods", bx - 108, y + 8, 46, 18, Ui.Kind.GHOST, true, () -> minecraft.gui.setScreen(new ModPickerScreen(this, p)));
-					ui.button("del" + i, "×", bx - 130, y + 8, 18, 18, Ui.Kind.GHOST, true, () -> asking = p);
+					ui.button("del" + i, Sign.TRASH, null, bx - 130, y + 8, 18, 18, Ui.Kind.GHOST, true, () -> asking = p);
 				}
 			}
 			y += 38;
 		}
-		ui.endScroll("packs", x + 12, ly, w - 24, lh, packs.size() * 38);
+		ui.endScroll("packs", x + 12, ly, w - 24, lh, packs.size() * 38 - 4);
 	}
 }

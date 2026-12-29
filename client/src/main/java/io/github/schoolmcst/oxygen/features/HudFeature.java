@@ -1,6 +1,7 @@
 package io.github.schoolmcst.oxygen.features;
 
 import io.github.schoolmcst.oxygen.Config;
+import io.github.schoolmcst.oxygen.ui.Sign;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Ui;
 import net.minecraft.client.Minecraft;
@@ -13,8 +14,8 @@ public class HudFeature extends Feature {
 	private final float defX, defY;
 	private final Function<Minecraft, List<String>> lines;
 
-	public HudFeature(String id, String name, String blurb, float defX, float defY, Function<Minecraft, List<String>> lines) {
-		super(id, Group.SCREEN, name, blurb);
+	public HudFeature(String id, Sign sign, String name, String blurb, float defX, float defY, Function<Minecraft, List<String>> lines) {
+		super(id, sign, Group.SCREEN, name, blurb);
 		this.defX = defX;
 		this.defY = defY;
 		this.lines = lines;
@@ -58,10 +59,10 @@ public class HudFeature extends Feature {
 		for (int i = 0; i < l.size(); i++) ui.heavy(l.get(i), 6, 4 + i * 10, ink());
 	}
 
-	protected static void back(Ui ui, int w, int h) { ui.round(0, 0, w, h, 5, plate()); }
+	protected static void back(Ui ui, int w, int h) { ui.slab(0, 0, w, h, plate()); }
 
-	/** The dark glass behind on-screen things. */
-	protected static int plate() { return Skin.alpha(Skin.NAVY, Config.integer("hud.back", 45) / 100f); }
+	/** The dark plate behind on-screen things. */
+	protected static int plate() { return Skin.night(Config.integer("hud.back", 45) / 100f); }
 
 	protected static int ink() {
 		return Config.integer("hud.ink", 0) == 0 ? Skin.TEXT : Skin.ACCENTS[Math.floorMod(Config.integer("hud.ink", 0) - 1, Skin.ACCENTS.length)];

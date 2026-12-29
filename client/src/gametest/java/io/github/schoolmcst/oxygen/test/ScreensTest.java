@@ -6,6 +6,7 @@ import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudEditor;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
+import io.github.schoolmcst.oxygen.servers.ServerRows;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Sky;
@@ -22,8 +23,9 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.network.protocol.status.ServerStatus;
 
+import java.util.List;
 import java.util.function.Function;
 
 /** Opens every OXYGEN screen in the real game and takes a picture of it. */
@@ -40,6 +42,19 @@ public class ScreensTest implements FabricClientGameTest {
 		shot(name);
 	}
 
+	/** Servers to look at, without any network. */
+	private void servers() {
+		c.runOnClient(mc -> {
+			ServerData sky = new ServerData("Skyblock", "localhost:24", ServerData.Type.OTHER), friends = new ServerData("Friends", "localhost:25", ServerData.Type.OTHER);
+			sky.players = new ServerStatus.Players(500, 214, List.of());
+			sky.ping = 24;
+			friends.players = new ServerStatus.Players(20, 3, List.of());
+			friends.ping = 9;
+			ServerRows.pretend = List.of(sky, friends, new ServerData("Building club", "localhost:26", ServerData.Type.OTHER));
+			ServerRows.changed();
+		});
+	}
+
 	private void press(String button) {
 		c.runOnClient(mc -> { if (!((OxScreen) mc.gui.screen()).ui.press(button)) System.out.println("OXYGEN test: no button " + button); });
 	}
@@ -54,15 +69,25 @@ public class ScreensTest implements FabricClientGameTest {
 		c.runOnClient(mc -> mc.options.guiScale().set(3));
 		c.runOnClient(mc -> mc.getWindow().setGuiScale(3));
 		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+		shot("title-new"); // nothing played, no servers yet
+		servers();
+		set("last.server.ip", "localhost:26"); // as if a server had been the last thing
+		set("last.server.name", "Building club");
+		set("last.server.when", System.currentTimeMillis() + 60_000);
+		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
 		String[] extras = {"", "glasswings", "halo", "emberwings", "orbit"};
-		float[] hours = {12, 18.6f, 23, 6.5f, 17.2f};
+		float[] hours = {6.4f, 23, 18.6f, 12, 17.2f};
+		int[][] mouse = {{392, 221}, {190, 221}, {900, 480}, {260, 528}, {840, 610}}; // on a tile, on another, on Continue, on Client, on a server
 		for (int i = 0; i < hours.length; i++) {
 			float h = hours[i];
 			c.runOnClient(mc -> Sky.pretendHour(h));
 			set("wear.extra", extras[i]);
+			c.getInput().setCursorPos(mouse[i][0], mouse[i][1]);
 			shot("title-" + (int) h);
 		}
 		set("wear.extra", "");
+		c.getInput().setCursorPos(700, 20);
+		c.runOnClient(mc -> Sky.pretendHour(6.4f));
 		open("menu-features", t -> new ClientMenu(t, ClientMenu.Page.FEATURES));
 		press("o:coords");
 		shot("feature-settings");
@@ -72,13 +97,7 @@ public class ScreensTest implements FabricClientGameTest {
 		set("wear.cape", "aurora");
 		open("menu-cosmetics", t -> new ClientMenu(t, ClientMenu.Page.COSMETICS));
 		open("menu-look", t -> new ClientMenu(t, ClientMenu.Page.LOOK));
-		c.runOnClient(mc -> {
-			ServerList l = new ServerList(mc);
-			l.load();
-			l.add(new ServerData("Friends", "localhost:25", ServerData.Type.OTHER), false);
-			l.add(new ServerData("Building club", "localhost:26", ServerData.Type.OTHER), false);
-			l.save();
-		});
+		c.getInput().setCursorPos(880, 200);
 		open("servers", ServersScreen::new);
 		press("add");
 		shot("add-server");
@@ -92,7 +111,6 @@ public class ScreensTest implements FabricClientGameTest {
 		shot("create-world-loaded");
 		open("options", t -> new OptionsScreen(t, net.minecraft.client.Minecraft.getInstance().options));
 
-		c.runOnClient(mc -> Sky.pretendHour(12));
 		set("wear.cape", "");
 		try (TestSingleplayerContext world = c.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
@@ -187,11 +205,10 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitForScreen(TitleScreen.class);
 		c.waitTicks(20);
 		int n = 0;
-		set("last.server.ip", "localhost:26"); // as if a server had been the last thing
 		set("last.server.name", "Friend's server");
 		set("last.server.when", System.currentTimeMillis() + 60_000);
 		for (int[] s : new int[][]{{1920, 1080, 4}, {1920, 1080, 3}, {1920, 1080, 2}, {1280, 720, 3}, {1280, 720, 2}, {854, 480, 2}, {1720, 720, 3}, {1024, 768, 3}}) {
-			float hour = new float[]{12, 18.6f, 23, 6.5f}[n++ % 4];
+			float hour = new float[]{6.4f, 23, 18.6f, 12}[n++ % 4];
 			c.runOnClient(mc -> Sky.pretendHour(hour));
 			c.getInput().resizeWindow(s[0], s[1]);
 			c.runOnClient(mc -> mc.options.guiScale().set(s[2]));

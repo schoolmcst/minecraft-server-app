@@ -165,7 +165,7 @@ public final class ModPickerScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int x = left(), w = wide(), y = top(), h = height - y * 2;
-		ui.pane(x, y, w, h, 13);
+		ui.pane(x, y, w, h);
 		header(ui, pack == null ? "New modded world" : pack.name, null, x + 12, y + 11);
 		String site = "Mods from Modrinth, for Minecraft " + WorldPacks.gameVersion();
 		if (w > 330) ui.right(Skin.small(site), x + w - 15, y + 17, Skin.MUTED);
@@ -215,9 +215,9 @@ public final class ModPickerScreen extends OxScreen {
 		boolean in = picked.containsKey(project), ours = OURS.containsKey(project) && FabricLoader.getInstance().isModLoaded(OURS.get(project));
 		float t = ui.anim("row" + id, ui.hover(x, y, w, 30), 16);
 		ui.card("mod" + id, x, y, w, 30);
-		if (in) ui.ring(x, y, w, 30, 8, Skin.white(0.85f));
+		if (in) ui.lit(x, y, w, 30, 0.20f, 1f);
 		int tw = w - 82;
-		ui.heavy(ui.trim(title, tw - 62), x + 11, y + 5, Skin.TEXT);
+		ui.heavy(ui.trimHeavy(title, tw - 62), x + 11, y + 5, Skin.TEXT);
 		if (downloads >= 0) {
 			String d = downloads >= 1_000_000 ? String.format(java.util.Locale.ROOT, "%.1fM", downloads / 1e6) : downloads >= 1000 ? downloads / 1000 + "K" : String.valueOf(downloads);
 			ui.right(Skin.small(d + " downloads"), x + w - 70, y + 5, Skin.MUTED);

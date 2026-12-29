@@ -1,6 +1,7 @@
 package io.github.schoolmcst.oxygen.features;
 
 import io.github.schoolmcst.oxygen.Config;
+import io.github.schoolmcst.oxygen.ui.Sign;
 import net.minecraft.client.Minecraft;
 
 import java.util.List;
@@ -17,10 +18,12 @@ public class Feature {
 
 	public final String id, name, blurb;
 	public final Group group;
+	public final Sign sign;
 	private List<Option> options = List.of();
 
-	public Feature(String id, Group group, String name, String blurb) {
+	public Feature(String id, Sign sign, Group group, String name, String blurb) {
 		this.id = id;
+		this.sign = sign;
 		this.group = group;
 		this.name = name;
 		this.blurb = blurb;

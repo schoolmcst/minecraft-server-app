@@ -1,10 +1,12 @@
 package io.github.schoolmcst.oxygen.cosmetics;
 
 import io.github.schoolmcst.oxygen.Oxygen;
+import io.github.schoolmcst.oxygen.ui.Ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.PlayerModelPart;
@@ -36,6 +38,16 @@ public final class Person {
 					.exceptionally(t -> null);
 		}
 		return skin.get();
+	}
+
+	/** Your face, with whatever your skin wears on its head. */
+	public static void face(Ui ui, float cx, float cy, float size) {
+		Oxygen.guard("Your face", () -> {
+			Minecraft mc = Minecraft.getInstance();
+			Identifier skin = skin(mc).body().texturePath();
+			ui.squares(skin, cx, cy, size, 8, 8, 8, 64, 64, 0xFFFFFFFF);
+			if (mc.options.isModelPartEnabled(PlayerModelPart.HAT)) ui.squares(skin, cx, cy, size, 40, 8, 8, 64, 64, 0xFFFFFFFF);
+		});
 	}
 
 	/**

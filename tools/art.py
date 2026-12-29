@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
 """Draws every picture OXYGEN uses. All of it is original: run this again after changing a design.  python3 tools/art.py"""
-import json, math, os, random, shutil
-import cv2
+import json, math, os, random, shutil, sys
 import numpy as np
 from fontTools import subset
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+sys.path[1:1] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scene')]
+import letters, pixel, signs
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'src', 'main', 'resources')
 A = os.path.join(ROOT, 'assets', 'oxygen')
 FONTS = '/usr/share/fonts/truetype/google-fonts/ofl/'
-HEAVY = FONTS + 'archivoblack/ArchivoBlack-Regular.ttf'  # the app icon and two capes
-REGULAR, MEDIUM = (FONTS + f'../Poppins-{w}.ttf' for w in ('Regular', 'Medium'))
+HEAVY = FONTS + 'archivoblack/ArchivoBlack-Regular.ttf'  # two capes
+REGULAR = FONTS + '../Poppins-Regular.ttf'
+PIXEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', 'PixelifySans-Medium.ttf')
 CORAL, SUN, MINT, SKY, LILAC, SAND, INK = '#FF6257', '#FFD166', '#7FE0B0', '#7CC8FF', '#BBA8FF', '#E9D6B6', '#0A1620'
 
-LADDER = [11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 29, 32, 35, 38, 42, 46, 50, 55, 60, 66, 72, 80, 88, 96, 106, 116, 128, 140]  # sizes of the main menu's lettering
+# sizes of the main menu's lettering, in real pixels; the pixel letters are only sharp in steps of 9, the chunky ones in steps of 10
+TEXT_SIZES = [11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 29, 32, 35, 38, 42, 46, 50, 55, 60, 66, 72, 80]
+PIXEL_SIZES, CHUNKY_SIZES = [9 * i for i in range(1, 13)], [10 * i for i in range(1, 13)]
 
 
 def rgb(h, a=255):
@@ -304,272 +309,195 @@ def wings():
     save(Image.new('RGBA', (8, 8), (255, 255, 255, 255)), A, 'textures', 'cosmetic', 'white.png')
 
 
-# ------------------------------------------------------------------ menus: everything is white and see-through, the game tints it
+# ------------------------------------------------------------------ menus: dark slabs with stepped corners, white signs, a sunrise for what matters
 
-def blend(*layers):
-    """Lays see-through sheets over each other and returns how much is covered."""
-    out = np.zeros_like(layers[0])
-    for l in layers:
-        out = 1 - (1 - out) * (1 - np.clip(l, 0, 1))
-    return out
+NIGHT = '#0A0D1C'                                     # what slabs are made of
+SUNRISE = ('#FFC533', '#FF6F5E', '#F0529C')           # gold, coral, rose
+GRADIENTS = [SUNRISE, ('#FFF09A', '#FFD23E', '#FF9A3C'), ('#9CF7C4', '#3FD6A4', '#2AA0C0'), ('#8CE4FF', '#4FB0FF', '#6A7CFF'), ('#E6BEFF', '#AE82FF', '#7C6CFF'),
+             ('#FFC6DE', '#FF7FB8', '#D8509E'), ('#FFECC8', '#E8C48A', '#C08E5C'), ('#FFFFFF', '#DCE6F5', '#A6B6D6')]   # the accent colors, in the order of Skin.ACCENTS
 
 
-def distance(size, half, r, cy=None):
-    """How far every pixel is from the edge of a rounded square (inside is negative), and which way that edge looks."""
-    y, x = np.mgrid[0:size, 0:size] + .5
-    px, py = x - size / 2, y - (size / 2 if cy is None else cy)
-    qx, qy = np.abs(px) - (half - r), np.abs(py) - (half - r)
-    out = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0))
-    d = out + np.minimum(np.maximum(qx, qy), 0) - r
-    nx, ny = np.maximum(qx, 0), np.maximum(qy, 0)
-    flat = out == 0
-    nx, ny = np.where(flat, qx >= qy, nx / np.maximum(out, 1e-6)), np.where(flat, qx < qy, ny / np.maximum(out, 1e-6))
-    return d, nx * np.sign(px), ny * np.sign(py), y / size
+def along(stops, t):
+    a, b, c = (rgb(x) for x in stops)
+    return mix(a, b, t * 2) if t < .5 else mix(b, c, t * 2 - 1)
 
 
-def white(alpha, tint=None):
-    h, w = alpha.shape
-    img = np.full((h, w, 4), 255, np.uint8)
-    if tint is not None:
-        img[..., :3] = np.clip(tint * 255, 0, 255)
-    img[..., 3] = np.round(np.clip(alpha, 0, 1) * 255)
-    return Image.fromarray(img, 'RGBA')
+def gradients(n=64):
+    """Every accent color as one row, from its light to its deep end."""
+    im = Image.new('RGBA', (n, len(GRADIENTS)))
+    for y, stops in enumerate(GRADIENTS):
+        for x in range(n):
+            im.putpixel((x, y), along(stops, x / (n - 1)))
+    return im
 
 
-def smooth_file(*path):
-    with open(os.path.join(*path) + '.mcmeta', 'w') as f:
-        json.dump({'texture': {'blur': True, 'clamp': True}}, f)
+def fade(n=256):
+    """From solid to nothing, left to right. It darkens the landscape behind lettering."""
+    im = Image.new('RGBA', (n, 1))
+    for x in range(n):
+        im.putpixel((x, 0), (255, 255, 255, round(255 * (1 - x / (n - 1)) ** 1.25)))
+    return im
 
 
-def solid(d, soft=1.0):
-    return np.clip(.5 - d / soft, 0, 1)
+def wordmark(text='OXYGEN', pad=4):
+    """The name in our own chunky letters: a sunrise from left to right, lit from above, with a thick lower edge and a dark outline.
+    Every square of the letters is two by two pixels here."""
+    b = letters.picture(text)
+    f = np.repeat(np.repeat(b, 2, 0), 2, 1)
+    h, w = f.shape
+    a = np.zeros((h + 2 * pad + 3, w + 2 * pad), bool)
+    a[pad:pad + h, pad:pad + w] = f
+    move = lambda m, dx, dy: np.roll(np.roll(m, dy, 0), dx, 1)
+    low = a | move(a, 0, 1) | move(a, 0, 2) | move(a, 0, 3)
+    halo = low.copy()
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            halo |= move(low, dx, dy)
+    out = np.zeros(a.shape + (4,), np.float32)
+    out[halo] = (18, 12, 38, 235)
+    for y, x in zip(*np.nonzero(low)):
+        c = np.array(along(SUNRISE, min(1, max(0, (x - pad) / w)))[:3], np.float32)
+        if a[y, x]:
+            v = (y - pad) / h
+            col = c * .45 + 255 * .55 if not a[y - 1, x] else c * .80 if not a[y + 1, x] else c * (1.06 - .16 * v) + 24 * (1 - v)
+        else:
+            col = c * .42 + np.array([11, 3, 20])
+        out[y, x] = (*np.clip(col, 0, 255), 255)
+    return Image.fromarray(out.round().astype(np.uint8), 'RGBA')
 
 
-def pane(size, r, rim, sheen=1.0):
-    """Clear glass: a soft light from above, a bright rim on top, a fainter one below."""
-    d, nx, ny, v = distance(size, size / 2, r)
-    s = -d
-    light = np.where(ny < 0, .80, .34) * ny ** 2 + np.where(nx < 0, .36, .25) * nx ** 2
-    line = np.exp(-((s - rim * .42) / (rim * .48)) ** 2) * light
-    body = np.interp(v, [0, .46, 1], [.185, .045, .085]) * sheen
-    inner = .07 * np.exp(-(s / (rim * 4)) ** 2)
-    return blend(body, line, inner) * solid(d)
+def app_icon(n):
+    """The first letter of the name in the evening sky. n is 16 or 32 squares."""
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    k = n // 16
+    stops, cols = [0, .45, .75, 1], np.array([rgb(c)[:3] for c in ('#0B0E2C', '#1E1A52', '#54307E', '#A2468A')], np.float32)
+    v = np.floor(y / (n - 1) * 9 + (((x + y) % 2) - .5) * .5 + .5) / 9
+    out = np.dstack([np.interp(v, stops, cols[:, i]) for i in range(3)] + [np.full((n, n), 255.)])
+    for sx, sy in ((2, 3), (13, 2), (14, 7), (1, 8)):
+        out[sy * k, sx * k, :3] = (220, 230, 255)
+    for q in range(2 * k):  # stepped corners
+        for dx in range(2 * k - q):
+            for yy, xx in ((q, dx), (q, n - 1 - dx), (n - 1 - q, dx), (n - 1 - q, n - 1 - dx)):
+                out[yy, xx, 3] = 0
+
+    def block(x0, y0, x1, y1, cut):
+        return (x >= x0) & (x < x1) & (y >= y0) & (y < y1) & ~((np.minimum(x - x0, x1 - 1 - x) + np.minimum(y - y0, y1 - 1 - y)) < cut)
+    o = block(3, 2, 13, 12, 1) & ~block(6, 5, 10, 9, 0) if n == 16 else block(6, 4, 26, 24, 3) & ~block(12, 10, 20, 18, 1)
+    deep = np.roll(o, 1, 0) | (np.roll(o, 2, 0) if n == 16 else np.roll(o, 2, 0) | np.roll(o, 3, 0) | np.roll(o, 4, 0))
+    near = np.zeros_like(o)
+    for dx in range(-1, 2):
+        for dy in range(-1, 2):
+            near |= np.roll(np.roll(o | deep, dy, 0), dx, 1)
+    out[near & (out[..., 3] > 0), :3] = (12, 7, 28)
+    span = (x - 3 * k) / (10 * k - 1)
+    face = np.array([[along(SUNRISE, min(1, max(0, float(t))))[:3] for t in r] for r in span], np.float32)
+    out[deep, :3] = (face * .46 + np.array([14, 4, 24]))[deep]
+    out[o, :3] = np.clip(face * 1.03 + 8, 0, 255)[o]
+    top = o & ~np.roll(o, 1, 0)
+    out[top, :3] = (face * .45 + 255 * .55)[top]
+    if n > 16:
+        low = o & ~np.roll(o, -1, 0)
+        out[low, :3] = (face * .82)[low]
+    return Image.fromarray(out.round().clip(0, 255).astype(np.uint8), 'RGBA')
 
 
-def ring(size, r, t):
-    d, *_ = distance(size, size / 2, r)
-    return solid(d) * np.clip(t + .5 + d, 0, 1)
+def big(im, k):
+    return im.resize((im.width * k, im.height * k), Image.NEAREST)
 
 
-def shade(size, inset, r, blur, drop):
-    """A shadow around a pane, with the place of the pane itself left out."""
-    d, *_ = distance(size, size / 2 - inset, r, size / 2 + drop)
-    b = cv2.GaussianBlur(solid(d).astype(np.float32), (0, 0), blur)
-    return b * (1 - solid(distance(size, size / 2 - inset, r)[0]))
-
-
-def sheet():
-    img = Image.new('RGBA', (512, 512), (255, 255, 255, 0))
-    put = lambda a, x, y: img.paste(white(a), (x, y))
-    big, small = distance(128, 64, 60)[0], distance(64, 32, 28)[0]
-    put(solid(big), 0, 0), put(pane(128, 60, 3.5), 136, 0), put(ring(128, 60, 4.2), 272, 0)
-    put(solid(small), 408, 0), put(pane(64, 28, 3.3), 408, 72), put(ring(64, 28, 4.0), 408, 144)
-    y, x = np.mgrid[0:128, 0:128] + .5
-    q = np.hypot(x - 64, y - 64)
-    put(np.clip(62.5 - q, 0, 1), 0, 136), put(np.clip(62.5 - q, 0, 1) * np.clip(q - 53, 0, 1), 136, 136), put(np.exp(-(q / 26) ** 2) * np.clip((64 - q) / 12, 0, 1), 272, 136)
-    put(shade(224, 48, 60, 17, 13), 0, 272)
-    save(img, A, 'textures', 'gui', 'glass.png')
-    smooth_file(A, 'textures', 'gui', 'glass.png')
-
-
-def bubble_real(n=128, k=3):
-    """A soap bubble: thin bright edge, a curved window reflection, a hint of color on the rim."""
-    y, x = (np.mgrid[0:n * k, 0:n * k] + .5) / (n * k) * 2 - 1
-    q, a = np.hypot(x, y) / .97, np.arctan2(y, x)
-    side = np.cos(a + math.pi * .75)  # 1 toward the light, up and to the left
-    edge = np.exp(-((q - .955) / .035) ** 2) * (.30 + .55 * np.clip(side, 0, 1) ** 2 + .30 * np.clip(-side, 0, 1) ** 3)
-    haze = .16 * np.clip(q, 0, 1) ** 5 + .03
-    arc = lambda r, w, mid, wide, s: s * np.exp(-((q - r) / w) ** 2) * np.exp(-((np.angle(np.exp(1j * (a - mid)))) / wide) ** 2)
-    shine = blend(arc(.74, .055, -math.pi * .75, .34, .95), arc(.70, .16, -math.pi * .75, .55, .28), arc(.80, .05, math.pi * .25, .30, .40), arc(.74, .13, math.pi * .25, .6, .14))
-    al = blend(edge, haze, shine) * np.clip((1 - q) * n * k * .485 + .5, 0, 1)
-    rim = np.clip((q - .62) / .33, 0, 1)[..., None] * (1 - np.clip(shine, 0, 1))[..., None]
-    hue = np.stack([.86 + .14 * np.cos(a * 2 + .4), .93 + .05 * np.cos(a * 2 + 2.6), np.ones_like(a)], -1)
-    im = white(al, 1 - rim * (1 - hue))
-    return im.resize((n, n), Image.LANCZOS)
-
-
-def lettering(text, weight, px, gap, k, w, h, left=False):
-    """Letters with air between them, as one smooth picture. Sizes are in the game's scaled pixels, k is how fine it is drawn."""
-    q = 4
-    f = ImageFont.truetype(weight, round(px * k * q))
-    im = Image.new('L', (w * k * q, h * k * q), 0)
-    d = ImageDraw.Draw(im)
-    total = sum(f.getlength(c) for c in text) + gap * k * q * (len(text) - 1)
-    x = 0 if left else (im.width - total) / 2
-    for c in text:
-        d.text((x, h * k * q / 2 + px * k * q * .352), c, font=f, fill=255, anchor='ls')
-        x += f.getlength(c) + gap * k * q
-    a = np.asarray(im.resize((w * k, h * k), Image.BOX), np.float32) / 255
-    return white(cv2.GaussianBlur(a, (0, 0), .45))
-
-
-def name_on_menu(k=6, w=216, h=46):
-    """The name on the main menu. The white letters carry a soft shadow with them, so they can be read on any sky."""
-    a = np.asarray(lettering('OXYGEN', MEDIUM, 39, 9.4, k, w, h), np.float32)[..., 3] / 255
-    drop = lambda blur, down, much: much * cv2.warpAffine(cv2.GaussianBlur(a, (0, 0), blur * k), np.float32([[1, 0, 0], [0, 1, down * k]]), (a.shape[1], a.shape[0]))
-    s = np.clip(drop(2.7, 1.3, .62) + drop(.7, .5, .34), 0, .75)
-    al = a + s * (1 - a)
-    y = np.linspace(0, 1, a.shape[0])[:, None, None]
-    face = np.array([255, 255, 255]) * (1 - y) + np.array([226, 240, 255]) * y
-    c = (face * a[..., None] + np.array([5, 24, 56]) * (s * (1 - a))[..., None]) / np.maximum(al, 1e-4)[..., None]
-    c[al < .002] = (5, 24, 56)
-    return Image.fromarray(np.dstack([c, al * 255]).round().astype(np.uint8), 'RGBA')
-
-
-def icons(n=128, q=4):
-    """The pictures on the buttons of the main menu, drawn in boxes of 24 by 24: eight of them, four in a row."""
-    k = n * q / 24
-    out = Image.new('RGBA', (n * 4, n * 2), (255, 255, 255, 0))
-
-    def arc(cx, cy, r, a0, a1, m=24):
-        return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / m)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / m))) for i in range(m + 1)]
-
-    def box(x0, y0, x1, y1, r):
-        return arc(x1 - r, y0 + r, r, -90, 0, 8) + arc(x1 - r, y1 - r, r, 0, 90, 8) + arc(x0 + r, y1 - r, r, 90, 180, 8) + arc(x0 + r, y0 + r, r, 180, 270, 8)
-
-    def put(i, *lines, wide=1.75, full=()):
-        im = Image.new('L', (n * q, n * q), 0)
-        d = ImageDraw.Draw(im)
-        for pts, closed in lines:
-            p = [(x * k, y * k) for x, y in pts] + ([(pts[0][0] * k, pts[0][1] * k)] if closed else [])
-            d.line(p, fill=255, width=round(wide * k), joint='curve')
-            for x, y in p:  # round corners and ends
-                d.ellipse((x - wide * k / 2, y - wide * k / 2, x + wide * k / 2, y + wide * k / 2), fill=255)
-        for pts in full:
-            d.polygon([(x * k, y * k) for x, y in pts], fill=255)
-        a = np.asarray(im.resize((n, n), Image.BOX), np.float32) / 255
-        out.paste(white(a), (i % 4 * n, i // 4 * n))
-
-    def cube(cx, cy, s):  # seen from a corner
-        dx, dy = s * .84, s * .47
-        rim = [(cx, cy - 2 * dy), (cx + dx, cy - dy), (cx + dx, cy + dy), (cx, cy + 2 * dy), (cx - dx, cy + dy), (cx - dx, cy - dy)]
-        return (rim, True), ([(cx - dx, cy - dy), (cx, cy), (cx + dx, cy - dy)], False), ([(cx, cy), (cx, cy + 2 * dy)], False)
-
-    def person(x, y):
-        return (box(x, y, x + 7, y + 7, 1.3), True)
-
-    put(0, *cube(12, 12, 10))                                                          # singleplayer: a world
-    put(1, person(3, 4), (arc(4.6, 17.2, 2.9, 180, 270, 8) + arc(8.4, 17.2, 2.9, 270, 360, 8), False), ([(1.7, 17.2), (1.7, 20)], False), ([(11.3, 17.2), (11.3, 20)], False),
-        person(14, 4), ([(14.9, 14.3), (19.2, 14.3)] + arc(19.4, 17.2, 2.9, 270, 360, 8) + [(22.3, 20)], False))   # multiplayer: friends
-    put(2, *cube(10.4, 13.4, 8.3), ([(19.4, 2), (19.4, 7.4)], False), ([(16.7, 4.7), (22.1, 4.7)], False))          # modded worlds: a world and more
-    neck = [(8.2 + 7.6 * i / 12, 3.2 + 2.4 * math.sin(math.pi * i / 12)) for i in range(13)]
-    put(3, (neck + [(20.8, 5.5), (19.4, 10.2), (16.8, 9.5), (16.8, 20.6), (7.2, 20.6), (7.2, 9.5), (4.6, 10.2), (3.2, 5.5)], True))   # cosmetics: something to wear
-    put(4, ([(3.4, 7), (12.1, 7)], False), ([(17.5, 7), (20.6, 7)], False), ([(3.4, 17), (6.5, 17)], False), ([(11.9, 17), (20.6, 17)], False),
-        (arc(14.8, 7, 2.65, 0, 360, 40), True), (arc(9.2, 17, 2.65, 0, 360, 40), True))   # client: sliders
-    gear = []
-    for i in range(8):
-        t = i * 45
-        gear += [(12 + r * math.cos(math.radians(t + a)), 12 + r * math.sin(math.radians(t + a))) for a, r in ((-13, 6.9), (-8.5, 9.4), (8.5, 9.4), (13, 6.9))]
-    put(5, (gear, True), (arc(12, 12, 3.1, 0, 360, 40), True), wide=1.7)                # options: a gear
-    tri = [(7.4, 5), (18.6, 12), (7.4, 19)]
-    put(6, (tri, True), wide=2.6, full=[tri])                                            # play
-    save(out, A, 'textures', 'gui', 'icons.png')
+HERE = os.path.dirname(os.path.abspath(__file__))
+RES = os.path.join(HERE, '..', 'launcher', 'res')
 
 
 def menus():
-    sheet()
-    icons()
-    b = bubble_real()
-    save(b, A, 'textures', 'gui', 'bubble.png')
-    soft = np.asarray(b.resize((64, 64), Image.LANCZOS), np.float32) / 255
-    al = cv2.GaussianBlur(np.pad(soft[..., 3], 16), (0, 0), 5.5)
-    save(white(al * 1.25), A, 'textures', 'gui', 'bubble_soft.png')
-    save(name_on_menu(), A, 'textures', 'gui', 'wordmark.png')
-    save(lettering('OXYGEN', MEDIUM, 9.6, 1.9, 6, 60, 12, True), A, 'textures', 'gui', 'wordmark_small.png')
-    for n in ('bubble', 'bubble_soft', 'icons', 'wordmark', 'wordmark_small'):
-        smooth_file(A, 'textures', 'gui', n + '.png')
-
-    i = Image.new('RGBA', (512, 512), rgb(CORAL))
-    d = ImageDraw.Draw(i)
-    d.text((256, 270), 'O', font=ImageFont.truetype(HEAVY, 380), fill=rgb(INK), anchor='mm')
-    d.text((40, 30), '8', font=ImageFont.truetype(HEAVY, 84), fill=rgb(INK))
-    icon = i.resize((256, 256), Image.LANCZOS)
+    shutil.rmtree(os.path.join(A, 'textures', 'gui'), ignore_errors=True)
+    for name, im in (('signs', signs.sheet()), ('gradients', gradients()), ('fade', fade()), ('wordmark', wordmark())):
+        save(im, A, 'textures', 'gui', name + '.png')
+    icon = big(app_icon(32), 8)
     save(icon, A, 'icon.png')
-    save(icon, os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'res', 'icon.png')
-    icon.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'oxygen.ico'), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (256, 256)])
-    buttons(icon)
+    save(icon, RES, 'icon.png')
+    small = app_icon(16)
+    sizes = {16: small, 24: big(small, 3).resize((24, 24), Image.BOX), 32: big(small, 2), 48: big(small, 3), 64: big(app_icon(32), 2), 256: icon}
+    sizes[256].save(os.path.join(HERE, '..', 'launcher', 'oxygen.ico'), sizes=[(s, s) for s in sizes], append_images=[sizes[s] for s in sizes if s != 256])
+    buttons(big(app_icon(32), 4))
+
+
+def scenery():
+    """The landscape: tools/scene/pixel.py paints it."""
+    pixel.paint(os.path.join(A, 'textures', 'scene'))
 
 
 def buttons(icon):
-    """The same glass for the buttons, sliders, boxes and tabs in the game's own menus, as a resource pack."""
+    """The same slabs for the buttons, sliders, boxes and tabs in the game's own menus, as a resource pack."""
     pack = os.path.join(ROOT, 'resourcepacks', 'buttons')
     shutil.rmtree(pack, ignore_errors=True)
     gui = os.path.join(pack, 'assets', 'minecraft', 'textures', 'gui')
-    K, SOFT = 12, 5  # very fine, with soft edges: the game picks single pixels from it, and this stays smooth at any size
+    night = lambda a: rgb(NIGHT, a)
 
-    def shape(W, H, r, tint, sheen, rim, top=None):
-        """W by H in the game's pixels; tint is (r, g, b, a), sheen and rim say how strong the light is."""
-        w, h = W * K, H * K
-        y, x = np.mgrid[0:h, 0:w] + .5
-        R = r * K
-        qx, qy = np.abs(x - w / 2) - (w / 2 - R), np.abs(y - h / 2) - (h / 2 - R)
-        out = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0))
-        d = out + np.minimum(np.maximum(qx, qy), 0) - R
-        s, body = -d, np.clip((-d + .5) / SOFT, 0, 1)
-        vert = np.clip(np.where(out > 0, np.maximum(qy, 0) / np.maximum(out, 1e-6), qy >= qx), 0, 1) ** 2
-        up = y < h / 2
-        light = vert * np.where(up, .80, .34) + (1 - vert) * .30
-        t = K * .8
-        line = np.clip(1.25 - s / t, 0, 1) * light * rim
-        glow = np.interp(y / h, [0, .5, 1], [.20, .05, .09]) * sheen
-        wa, ta = blend(line, glow), tint[3] / 255
-        alpha = wa + ta * (1 - wa)
-        rgb3 = (wa[..., None] * 255 + (ta * (1 - wa))[..., None] * np.array(tint[:3])) / np.maximum(alpha, 1e-6)[..., None]
-        img = np.dstack([np.clip(rgb3, 0, 255), alpha * body * 255]).round().astype(np.uint8)
-        return Image.fromarray(img, 'RGBA')
+    def slab(w, h, fill, line, cut=2, light=0, glow=0, low=0):
+        """fill and line are colors, or None for the sunrise; glow says how strong it fills; low is a darker edge at the bottom."""
+        im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        for y in range(h):
+            for x in range(w):
+                ex, ey = min(x, w - 1 - x), min(y, h - 1 - y)
+                if ex + ey < cut:
+                    continue
+                sun = along(SUNRISE, x / max(1, w - 1))
+                c = fill
+                if glow:
+                    c = tuple(round(a * (1 - glow) + b * glow) for a, b in zip(fill, sun[:3] + (255,)))
+                if light and y == 1:
+                    c = tuple(round(a + (255 - a) * light) for a in c[:3]) + (c[3],)
+                if low and y >= h - 1 - low:
+                    c = tuple(round(a * .72) for a in c[:3]) + (c[3],)
+                if ex == 0 or ey == 0 or ex + ey == cut:
+                    c = sun if line is None else line if line[3] == 255 else tuple(round((a * c[3] * (255 - line[3]) / 255 + b * line[3]) / max(1, c[3] + line[3] - c[3] * line[3] / 255)) for a, b in zip(c[:3], line[:3])) + (round(c[3] + line[3] - c[3] * line[3] / 255),)
+                im.putpixel((x, y), c)
+        return im
 
-    def sprite(name, im, W, H, border=None, folder='widget'):
+    def sprite(name, im, border=None, folder='widget'):
         save(im, gui, 'sprites', folder, name + '.png')
         if border:
             with open(os.path.join(gui, 'sprites', folder, name + '.png.mcmeta'), 'w') as f:
-                json.dump({'gui': {'scaling': {'type': 'nine_slice', 'width': W, 'height': H, 'border': border, 'stretch_inner': True}}}, f)
+                json.dump({'gui': {'scaling': {'type': 'nine_slice', 'width': im.width, 'height': im.height, 'border': border, 'stretch_inner': True}}}, f)
 
-    navy = lambda a: (8, 28, 52, a)
-    sprite('button', shape(28, 20, 7, navy(92), 1, 1), 28, 20, 9)
-    sprite('button_highlighted', shape(28, 20, 7, (120, 180, 228, 150), 1.6, 1.2), 28, 20, 9)
-    sprite('button_disabled', shape(28, 20, 7, navy(70), .25, .35), 28, 20, 9)
-    sprite('slider', shape(28, 20, 7, navy(120), .3, .7), 28, 20, 9)
-    sprite('slider_highlighted', shape(28, 20, 7, navy(120), .5, 1.1), 28, 20, 9)
-    sprite('slider_handle', shape(8, 20, 4, (255, 255, 255, 66), 0, 1.1), 8, 20)  # clear, so the text under it can still be read
-    sprite('slider_handle_highlighted', shape(8, 20, 4, (255, 255, 255, 104), 0, 1.4), 8, 20)
-    sprite('text_field', shape(28, 20, 6, navy(120), .25, .7), 28, 20, 8)
-    sprite('text_field_highlighted', shape(28, 20, 6, navy(140), .35, 1.25), 28, 20, 8)
-    box = shape(17, 17, 5, navy(110), .5, .9)
-    lit = shape(17, 17, 5, (120, 180, 228, 140), 1.2, 1.2)
-    tick = Image.new('RGBA', box.size, (0, 0, 0, 0))
-    ImageDraw.Draw(tick).line([(4.6 * K, 8.9 * K), (7.4 * K, 11.7 * K), (12.6 * K, 5.9 * K)], fill=(255, 255, 255, 255), width=round(1.9 * K), joint='curve')
-    tick = tick.filter(ImageFilter.GaussianBlur(1.6))
-    sprite('checkbox', box, 17, 17), sprite('checkbox_highlighted', lit, 17, 17)
-    sprite('checkbox_selected', Image.alpha_composite(box, tick), 17, 17), sprite('checkbox_selected_highlighted', Image.alpha_composite(lit, tick), 17, 17)
-    for n, tint, sh, rm in (('tab', navy(80), .4, .5), ('tab_highlighted', (120, 180, 228, 90), .9, .9), ('tab_selected', (150, 200, 240, 96), 1.2, 1), ('tab_selected_highlighted', (160, 208, 246, 120), 1.3, 1.2)):
-        tall = shape(40, 36, 7, tint, sh, rm).crop((0, 0, 40 * K, 24 * K))
-        sprite(n, tall, 40, 24, {'left': 9, 'top': 9, 'right': 9, 'bottom': 0})
-    hint = Image.new('RGBA', (40 * K, 40 * K), (8, 28, 52, 0))  # the game leaves 7 free pixels around the hints it shows at the mouse
-    hint.paste(shape(26, 26, 6, navy(238), .35, .8), (7 * K, 7 * K))
-    sprite('background', hint, 40, 40, 14, 'tooltip'), sprite('frame', Image.new('RGBA', (16, 16), (0, 0, 0, 0)), 16, 16, None, 'tooltip')
-    sprite('scroller', shape(6, 32, 2.6, (255, 255, 255, 150), 0, 0), 6, 32, 2)
-    sprite('scroller_background', shape(6, 32, 2.6, navy(90), 0, 0), 6, 32, 2)
+    thin = (255, 255, 255, 62)
+    sprite('button', slab(200, 20, night(176), thin, light=.10), 3)
+    sprite('button_highlighted', slab(200, 20, night(190), None, glow=.42), 3)
+    sprite('button_disabled', slab(200, 20, night(120), (255, 255, 255, 26)), 3)
+    sprite('slider', slab(200, 20, night(190), (255, 255, 255, 46)), 3)
+    sprite('slider_highlighted', slab(200, 20, night(190), None), 3)
+    knob = slab(8, 20, (222, 228, 242, 150), (255, 255, 255, 235), 1)      # see-through, so the text under it can still be read
+    sprite('slider_handle', knob)
+    sprite('slider_handle_highlighted', slab(8, 20, (255, 197, 51, 170), (255, 236, 170, 255), 1))
+    sprite('text_field', slab(200, 20, night(200), (255, 255, 255, 56)), 3)
+    sprite('text_field_highlighted', slab(200, 20, night(214), None), 3)
+    box, lit = slab(17, 17, night(190), (255, 255, 255, 84)), slab(17, 17, night(190), None, glow=.35)
+    tick = signs.picture('check')
+    for n, base in (('checkbox', box), ('checkbox_highlighted', lit)):
+        sprite(n, base)
+        on = slab(17, 17, night(255), None, glow=.85) if base is box else slab(17, 17, night(255), (255, 255, 255, 255), glow=.95)
+        on.alpha_composite(tick, (3, 3))
+        sprite(n.replace('checkbox', 'checkbox_selected'), on)
+    for n, fill, line, glow in (('tab', night(140), (255, 255, 255, 40), 0), ('tab_highlighted', night(176), (255, 255, 255, 120), 0), ('tab_selected', night(200), None, .30), ('tab_selected_highlighted', night(200), None, .45)):
+        tall = slab(130, 40, fill, line, glow=glow).crop((0, 0, 130, 24))
+        sprite(n, tall, {'left': 3, 'top': 3, 'right': 3, 'bottom': 0})
+    hint = Image.new('RGBA', (100, 100), (0, 0, 0, 0))  # the game leaves free pixels around the hints it shows at the mouse
+    hint.paste(slab(86, 86, night(240), (255, 255, 255, 84)), (7, 7))
+    sprite('background', hint, 11, 'tooltip'), sprite('frame', Image.new('RGBA', (16, 16), (0, 0, 0, 0)), None, 'tooltip')
+    sprite('scroller', slab(6, 32, (255, 255, 255, 190), (255, 255, 255, 190), 1), 2)
+    sprite('scroller_background', slab(6, 32, night(150), night(150), 1), 2)
 
     flat = lambda c, w=16, h=16: Image.new('RGBA', (w, h), c)
-    for n, c in (('menu_background', navy(46)), ('menu_list_background', navy(58)), ('inworld_menu_background', navy(92)), ('inworld_menu_list_background', navy(70))):
+    for n, c in (('menu_background', night(70)), ('menu_list_background', night(96)), ('inworld_menu_background', night(110)), ('inworld_menu_list_background', night(96))):
         save(flat(c), gui, n + '.png')
     for n in ('header_separator', 'footer_separator', 'inworld_header_separator', 'inworld_footer_separator'):
         im = flat((255, 255, 255, 0), 32, 2)
         im.paste((255, 255, 255, 56), (0, 1 if 'header' in n else 0, 32, 2 if 'header' in n else 1))
         save(im, gui, n + '.png')
     with open(os.path.join(pack, 'pack.mcmeta'), 'w') as f:
-        json.dump({'pack': {'description': 'Glass buttons in every menu', 'min_format': 71, 'max_format': 2048}}, f, indent=2)
-    save(icon.resize((128, 128), Image.LANCZOS), pack, 'pack.png')
+        json.dump({'pack': {'description': 'Pixel buttons in every menu', 'min_format': 71, 'max_format': 2048}}, f, indent=2)
+    save(icon, pack, 'pack.png')
 
 
 def words():
@@ -577,52 +505,58 @@ def words():
     for d in (f, lic):
         shutil.rmtree(d, ignore_errors=True)
         os.makedirs(d)
-    for src, name in ((REGULAR, 'regular'), (MEDIUM, 'medium')):
-        shutil.copy(src, os.path.join(f, name + '.ttf'))
+
+    def few(src, to, hints):
+        """Only the Latin letters; anything else is written by the game's own lettering."""
+        t = TTFont(src)
+        o = subset.Options(layout_features=['kern'], hinting=hints, notdef_outline=True)
+        cut = subset.Subsetter(o)
+        cut.populate(unicodes=list(range(0x20, 0x180)) + [0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2039, 0x203A])
+        cut.subset(t)
+        t.save(to)
+    shutil.copy(REGULAR, os.path.join(f, 'regular.ttf'))
+    few(REGULAR, os.path.join(f, 'regular_latin.ttf'), False)
+    few(PIXEL, os.path.join(f, 'pixel.ttf'), True)   # its hints put every edge onto a pixel at sizes of 18, 27, 36 ...
+    letters.make(os.path.join(f, 'chunky.ttf'))
     owner = TTFont(REGULAR)['name'].getDebugName(0)
     ofl = open(FONTS + 'firasans/OFL.txt', encoding='utf-8').read()
     with open(os.path.join(lic, 'Poppins-OFL.txt'), 'w', encoding='utf-8') as o:
         o.write(owner + '\n\n' + ofl[ofl.index('This Font Software is licensed'):])
+    shutil.copy(PIXEL.replace('-Medium.ttf', '-OFL.txt'), lic)
     ttf = lambda file, size, over: {'type': 'ttf', 'file': 'oxygen:' + file + '.ttf', 'size': size, 'oversample': over, 'shift': [0.0, 0.0]}
     rest = {'type': 'reference', 'id': 'minecraft:default'}
-    # The game shows the drawn letters pixel by pixel, so they are only smooth when they are drawn for exactly the size of a pixel:
+    # The game shows the drawn letters pixel by pixel, so they are only sharp when they are drawn for exactly the size of a pixel:
     # one set for every GUI scale. Skin picks the right one.
-    for name, (file, size) in {'body': ('regular', 8.2), 'small': ('regular', 7.4), 'heavy': ('medium', 8.5), 'title': ('medium', 10.5)}.items():
+    for name, (file, size) in {'body': ('regular', 8.2), 'small': ('regular', 7.4), 'heavy': ('pixel', 9.0), 'title': ('chunky', 10.0)}.items():
         for scale in range(1, 9):
             with open(os.path.join(f, f'{name}{scale}.json'), 'w') as o:
                 json.dump({'providers': [ttf(file, size, float(scale)), rest]}, o)
-    # The main menu grows with the window, so its lettering comes in many sizes, named after their height in real pixels.
-    # These only need Latin letters; anything else is written by the game's own lettering. Skin.java has the same list.
-    for file, short, most in (('medium', 'm', 999), ('regular', 'r', 80)):
-        few = TTFont(os.path.join(f, file + '.ttf'))
-        o = subset.Options(layout_features=['kern'], hinting=False, notdef_outline=True)
-        cut = subset.Subsetter(o)
-        cut.populate(unicodes=list(range(0x20, 0x180)) + [0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026])
-        cut.subset(few)
-        few.save(os.path.join(f, file + '_latin.ttf'))
-        for px in LADDER:
-            if px <= most:
-                with open(os.path.join(f, f'{short}{px}.json'), 'w') as out:
-                    json.dump({'providers': [ttf(file + '_latin', float(px), 1.0)]}, out)
-    res = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'res')  # the launcher uses the same
-    for n in os.listdir(res):
-        if n != 'icon.png':
-            os.remove(os.path.join(res, n))
-    for n in ('regular', 'medium'):
-        shutil.copy(os.path.join(f, n + '.ttf'), res)
-    shutil.copy(os.path.join(lic, 'Poppins-OFL.txt'), res)
-    for n in ('bubble', 'bubble_soft', 'wordmark'):
-        shutil.copy(os.path.join(A, 'textures', 'gui', n + '.png'), res)
-    for h in ('dawn', 'day', 'dusk', 'night'):  # the landscape comes from tools/scene/make.sh
-        big = cv2.imread(os.path.join(A, 'scene', f'far_{h}.jpg'))
-        if big is not None:
-            cv2.imwrite(os.path.join(res, f'far_{h}.jpg'), cv2.resize(big, (1920, 810), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 86, cv2.IMWRITE_JPEG_OPTIMIZE, 1])
-            shutil.copy(os.path.join(A, 'scene', f'far_{h}_soft.jpg'), res)
+    # The main menu grows with the window, so its lettering comes in many sizes, named after their height in real pixels. Skin.java has the same lists.
+    for file, short, sizes in (('regular_latin', 'r', TEXT_SIZES), ('pixel', 'p', PIXEL_SIZES), ('chunky', 'c', CHUNKY_SIZES)):
+        for px in sizes:
+            with open(os.path.join(f, f'{short}{px}.json'), 'w') as out:
+                json.dump({'providers': [ttf(file, float(px), 1.0)]}, out)
     os.makedirs(os.path.join(A, 'lang'), exist_ok=True)
     with open(os.path.join(A, 'lang', 'en_us.json'), 'w') as o:
         json.dump({'key.category.oxygen.keys': 'OXYGEN', 'key.oxygen.menu': 'Open the OXYGEN menu', 'key.oxygen.zoom': 'Zoom', 'key.oxygen.waypoint': 'Mark this place'}, o, indent='\t')
 
 
+def launcher():
+    """The launcher shows the same pictures and letters."""
+    for n in os.listdir(RES):
+        if n != 'icon.png':
+            os.remove(os.path.join(RES, n))
+    for n in ('regular', 'pixel', 'chunky'):
+        shutil.copy(os.path.join(A, 'font', n + '.ttf'), RES)
+    for n in ('Poppins', 'PixelifySans'):
+        shutil.copy(os.path.join(ROOT, 'licenses', n + '-OFL.txt'), RES)
+    for n in ('signs', 'gradients', 'wordmark'):
+        shutil.copy(os.path.join(A, 'textures', 'gui', n + '.png'), RES)
+    for n in os.listdir(os.path.join(A, 'textures', 'scene')):
+        if not n.startswith('near'):
+            shutil.copy(os.path.join(A, 'textures', 'scene', n), RES)
+
+
 if __name__ == '__main__':
-    capes(), wings(), menus(), words()
+    capes(), wings(), menus(), scenery(), words(), launcher()
     print('drawn')

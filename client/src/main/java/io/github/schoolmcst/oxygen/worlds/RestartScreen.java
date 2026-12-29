@@ -43,15 +43,17 @@ public final class RestartScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int w = Math.min(290, width - 24), h = 116, x = (width - w) / 2, y = (height - h) / 2;
-		ui.pane(x, y, w, h, 13);
-		ui.text(Skin.title(ui.trim(pack == null ? "Back to your normal game?" : pack.name + " is ready", w - 50)), x + 16, y + 15, Skin.TEXT);
+		ui.pane(x, y, w, h);
+		String title = pack == null ? "Back to normal?" : "Ready to play";
+		ui.text(Skin.title(title), x + 16, y + 15, Skin.TEXT);
+		if (pack != null) ui.right(Skin.heavy(ui.trimHeavy(pack.name, w - 44 - ui.width(Skin.title(title)))), x + w - 16, y + 15, Skin.SUN);
 		if (going) {
 			spin += 0.04f;
 			ui.wrap("Starting the game again. This window closes when the new one opens.", x + 16, y + 34, w - 32, Skin.MUTED, 3);
 			int bw = w - 32;
 			float p = (float) (0.5 + 0.5 * Math.sin(spin));
-			ui.round(x + 16, y + h - 24, bw, 4, 2, Skin.white(0.20f));
-			ui.round(x + 16 + Math.round((bw - 50) * p), y + h - 24, 50, 4, 2, Skin.accent());
+			ui.bar(x + 16, y + h - 26, bw, 7, 0);
+			ui.lit(x + 17 + Math.round((bw - 52) * p), y + h - 25, 50, 5, 1f, 0f);
 			return;
 		}
 		String text = pack == null ? "The game restarts without this world's mods. It takes about as long as starting it normally."

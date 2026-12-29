@@ -80,16 +80,16 @@ public final class ShaderScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int w = Math.min(420, width - 24), x = (width - w) / 2, y = Math.max(10, height / 2 - 130), h = height - y * 2;
-		ui.pane(x, y, w, h, 13);
-		header(ui, "Shaders", iris() ? "Get a pack, then choose it" : "Needs Iris: the OXYGEN launcher sets it up", x + 12, y + 12);
-		ui.button("pick", "Choose a pack", x + w - 106, y + 12, 94, 18, Ui.Kind.PRIMARY, iris(), this::choose);
+		ui.pane(x, y, w, h);
+		header(ui, "Shaders", iris() ? "Get a pack, then choose it" : "Needs Iris: the OXYGEN launcher sets it up", x + 12, y + 11);
+		ui.button("pick", "Choose a pack", x + w - 108, y + 11, 96, 19, Ui.Kind.PRIMARY, iris(), this::choose);
 		int ly = y + 40, lh = h - 52, off = ui.startScroll("sh", x + 12, ly, w - 24, lh), ry = ly - off;
 		List<Modrinth.Project> l = found;
 		for (int i = 0; i < l.size(); i++) {
 			Modrinth.Project p = l.get(i);
 			float t = ui.anim("sh" + i, ui.hover(x + 12, ry, w - 31, 30), 16);
 			ui.card("sh" + i, x + 12, ry, w - 31, 30);
-			ui.heavy(ui.trim(p.title(), w - 120), x + 23, ry + 5, Skin.TEXT);
+			ui.heavy(ui.trimHeavy(p.title(), w - 120), x + 23, ry + 5, Skin.TEXT);
 			ui.small(ui.trimSmall(p.text().replace('\n', ' '), w - 114), x + 23, ry + 17, Skin.MUTED);
 			String j = jobs.get(p.id());
 			ui.rowButton("g" + i, j == null ? "Get" : j, x + w - 79, ry + 6, 52, 18, t, j == null || j.equals("Failed"), () -> get(p));

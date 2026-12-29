@@ -12,6 +12,7 @@ import io.github.schoolmcst.oxygen.features.HudFeature;
 import io.github.schoolmcst.oxygen.features.Option;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
+import io.github.schoolmcst.oxygen.ui.Sign;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.ui.Ui;
@@ -29,14 +30,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** The menu behind the right Shift key: features, cosmetics, crosshair and looks. */
+/** The menu behind the right Shift key: features as tiles, cosmetics, crosshair and looks, with a bar on top to get around. */
 public final class ClientMenu extends OxScreen {
 	public enum Page {
-		FEATURES("Features"), COSMETICS("Cosmetics"), CROSSHAIR("Crosshair"), LOOK("Look");
+		FEATURES("Features", Sign.SLIDERS), COSMETICS("Cosmetics", Sign.SHIRT), CROSSHAIR("Crosshair", Sign.CROSS_AIM), LOOK("Look", Sign.BRUSH);
 
 		final String label;
+		final Sign sign;
 
-		Page(String label) { this.label = label; }
+		Page(String label, Sign sign) {
+			this.label = label;
+			this.sign = sign;
+		}
 	}
 
 	private static Page lastPage = Page.FEATURES;
@@ -55,22 +60,24 @@ public final class ClientMenu extends OxScreen {
 		this.page = page == null ? lastPage : page;
 	}
 
+	private static final int BAR = 27;
+
 	private void layout() {
-		pw = Math.min(width - 20, 470);
-		ph = Math.min(height - 20, 290);
+		pw = Math.min(width - 16, 470);
+		ph = Math.min(height - 16, 300);
 		px = (width - pw) / 2;
 		py = (height - ph) / 2;
-		cx = px + 98;
-		cy = py + 11;
-		cw = pw - 110;
-		ch = ph - 22;
+		cx = px + 12;
+		cy = py + BAR + 10;
+		cw = pw - 24;
+		ch = ph - BAR - 21;
 	}
 
 	@Override
 	protected void init() {
 		layout();
 		String was = search == null ? "" : search.getValue();
-		search = box(cx + 11, cy + 5, cw - 96, "Search", 40);
+		search = box(cx + cw - 180, cy + 5, 90, "Search", 40);
 		search.setValue(was);
 		search.setResponder(s -> ui.resetScroll("features"));
 		addRenderableWidget(search);
@@ -86,16 +93,18 @@ public final class ClientMenu extends OxScreen {
 	protected void paint(Ui ui) {
 		layout();
 		search.setVisible(page == Page.FEATURES && open == null);
-		ui.pane(px, py, pw, ph, 13);
+		ui.pane(px, py, pw, ph);
 
-		// ---- left side
-		ui.wordmarkSmall(px + 16, py + 14);
-		int y = py + 38;
-		for (Page p : Page.values()) y = nav("nav" + p.name(), p.label, page == p, y, () -> show(p));
-		y += 8;
-		y = nav("navservers", "Servers", false, y, () -> minecraft.gui.setScreen(new ServersScreen(this)));
-		nav("navworlds", "Modded worlds", false, y, () -> minecraft.gui.setScreen(new PacksScreen(this)));
-		nav("close", "Close", false, py + ph - 27, this::onClose);
+		// ---- the bar
+		ui.fill(px + 2, py + BAR, pw - 4, 1, Skin.white(0.16f));
+		boolean wide = pw >= 360;
+		int x = px + 11;
+		if (pw >= 440) x += Math.round(88 * ui.wordmark(x, py + 6.5f, 0.7f, 1f)) + 9;
+		for (Page p : Page.values()) x = tab("nav" + p.name(), p.sign, p.label, page == p, wide || page == p, x, () -> show(p));
+		x = px + pw - 8 - 18;
+		square("close", Sign.CROSS, "Close", x, this::onClose);
+		square("navworlds", Sign.PICKAXE, "Modded worlds", x - 21, () -> minecraft.gui.setScreen(new PacksScreen(this)));
+		square("navservers", Sign.RACK, "Servers", x - 42, () -> minecraft.gui.setScreen(new ServersScreen(this)));
 
 		switch (page) {
 			case FEATURES -> {
@@ -108,26 +117,44 @@ public final class ClientMenu extends OxScreen {
 		}
 	}
 
-	private int nav(String id, String label, boolean on, int y, Runnable act) {
-		int x = px + 8, w = 80, h = 18;
+	private int tab(String id, Sign sign, String label, boolean on, boolean named, int x, Runnable act) {
+		int y = py + 5, h = 18, w = named ? ui.width(Skin.heavy(label)) + 26 : 20;
 		float t = ui.anim("n:" + id, ui.hover(x, y, w, h) || ui.focused(id), 18);
-		ui.round(x, y, w, h, 9, Skin.white(on ? 0.19f : 0.11f * t));
-		ui.text(on ? Skin.heavy(label) : Skin.body(label), x + 10, y + 5, Skin.white(on ? 1f : 0.78f + 0.22f * t));
-		ui.focus(id, x, y, w, h, 9);
+		if (on) ui.lit(x, y, w, h, 0.42f, 1f);
+		else if (t > 0) ui.slab(x, y, w, h, Skin.white(0.13f * t));
+		int ink = Skin.white(on ? 1f : 0.76f + 0.24f * t);
+		ui.sign(sign, x + 10, y + h / 2f, 12, ink);
+		if (named) ui.heavy(label, x + 20, y + 5, ink);
+		else if (ui.hover(x, y, w, h)) ui.tip(label);
+		ui.focus(id, x, y, w, h);
 		ui.zone(id, x, y, w, h, act);
-		return y + h + 2;
+		return x + w + 2;
+	}
+
+	private void square(String id, Sign sign, String name, int x, Runnable act) {
+		int y = py + 5, s = 18;
+		float t = ui.anim("n:" + id, ui.hover(x, y, s, s) || ui.focused(id), 18);
+		if (t > 0) ui.slab(x, y, s, s, Skin.white(0.13f * t));
+		ui.sign(sign, x + s / 2f, y + s / 2f, 12, Skin.white(0.76f + 0.24f * t));
+		if (ui.hover(x, y, s, s)) ui.tip(name);
+		ui.focus(id, x, y, s, s);
+		ui.zone(id, x, y, s, s, act);
 	}
 
 	// ---------------------------------------------------------------- features
 
 	private void features(Ui ui) {
-		ui.field(search, cx, cy, cw - 74, 19);
-		ui.button("move", "Move HUD", cx + cw - 68, cy, 68, 19, Ui.Kind.GLASS, true, () -> minecraft.gui.setScreen(new HudEditor(this)));
-		int x = cx, y = cy + 26;
-		x += ui.chip("g:all", "All", group == null, x, y, () -> pick(null)) + 2;
-		for (Feature.Group g : Feature.Group.values()) x += ui.chip("g:" + g, g.label, group == g, x, y, () -> pick(g)) + 2;
-		long count = Features.ALL.stream().filter(Feature::on).count();
-		ui.right(Skin.small(count == 0 ? "Everything is off" : count + " on"), cx + cw - 3, y + 4, Skin.MUTED);
+		int x = cx, sw = Math.min(108, cw / 3);
+		x += ui.chip("g:all", "All", group == null, x, cy + 2, () -> pick(null)) + 2;
+		for (Feature.Group g : Feature.Group.values()) x += ui.chip("g:" + g, g.label, group == g, x, cy + 2, () -> pick(g)) + 2;
+		int mx = cx + cw - 78, sx = mx - 5 - sw;
+		if (sx < x + 4) sw = Math.max(40, mx - 5 - (sx = x + 4));
+		search.setX(sx + 18);
+		search.setY(cy + 6);
+		search.setWidth(sw - 24);
+		ui.field(search, sx, cy, sw, 19);
+		ui.sign(Sign.SEARCH, sx + 9.5f, cy + 9.5f, 9, Skin.white(0.7f));
+		ui.button("move", "Move HUD", mx, cy, 78, 19, Ui.Kind.GLASS, true, () -> minecraft.gui.setScreen(new HudEditor(this)));
 
 		String q = search.getValue().trim().toLowerCase(Locale.ROOT);
 		List<Feature> list = new ArrayList<>();
@@ -135,11 +162,11 @@ public final class ClientMenu extends OxScreen {
 			if (group != null && f.group != group && q.isEmpty()) continue;
 			if (q.isEmpty() || (f.name + " " + f.blurb).toLowerCase(Locale.ROOT).contains(q)) list.add(f);
 		}
-		int ly = cy + 48, lh = ch - 48, cols = cw >= 260 ? 2 : 1, colW = (cw - 7 - (cols - 1) * 5) / cols, rowH = 31;
+		int ly = cy + 26, lh = ch - 26, cols = Math.max(2, (cw - 3) / 86), colW = (cw - 7 - (cols - 1) * 5) / cols, rowH = 62;
 		int off = ui.startScroll("features", cx, ly, cw, lh);
-		for (int i = 0; i < list.size(); i++) card(ui, list.get(i), cx + (i % cols) * (colW + 5), ly - off + (i / cols) * (rowH + 4), colW, rowH);
+		for (int i = 0; i < list.size(); i++) tile(ui, list.get(i), cx + (i % cols) * (colW + 5), ly - off + (i / cols) * (rowH + 5), colW, rowH, ly);
 		if (list.isEmpty()) ui.center(Skin.body("Nothing called that. Try zoom, ping or armor."), cx + cw / 2, ly + 30, Skin.MUTED);
-		ui.endScroll("features", cx, ly, cw, lh, (list.size() + cols - 1) / cols * (rowH + 4));
+		ui.endScroll("features", cx, ly, cw, lh, (list.size() + cols - 1) / cols * (rowH + 5) - 5);
 	}
 
 	private void pick(Feature.Group g) {
@@ -147,33 +174,41 @@ public final class ClientMenu extends OxScreen {
 		ui.resetScroll("features");
 	}
 
-	private void card(Ui ui, Feature f, int x, int y, int w, int h) {
-		if (y > cy + ch || y + h < cy + 40) return;
+	/** A click switches it on or off, a click on the wheel or the right button opens its settings. */
+	private void tile(Ui ui, Feature f, int x, int y, int w, int h, int top) {
+		if (y > cy + ch || y + h < top) return;
 		String id = "f:" + f.id;
-		boolean hot = ui.hover(x, y, w, h) || ui.focused(id), more = !f.options().isEmpty() || f instanceof HudFeature;
-		ui.card(f.id, x, y, w, h);
-		ui.heavy(f.name, x + 10, y + 5, Skin.TEXT);
-		ui.small(ui.trimSmall(f.blurb, w - 62), x + 10, y + 17, Skin.MUTED);
-		ui.toggle("sw:" + f.id, f.on(), x + w - 29, y + 10);
+		boolean on = f.on(), hot = ui.hover(x, y, w, h) || ui.focused(id), more = !f.options().isEmpty() || f instanceof HudFeature;
+		float t = ui.anim("k:" + id, hot, 16), o = ui.anim("o:" + id, on, 14);
+		ui.slab(x, y, w, h, Skin.night(0.34f + 0.10f * t));
+		ui.lit(x, y, w, h, 0.22f * o, 0);
+		ui.fill(x + 1, y + h - 13, w - 2, 12, Skin.white(0.06f * (1 - o)));
+		ui.frame(x, y, w, h, Skin.white((0.18f + 0.34f * t) * (1 - o)));
+		ui.lit(x, y, w, h, 0, o);
+		ui.sign(f.sign, x + w / 2f, y + 18, 24, Skin.white(on ? 1f : 0.80f + 0.20f * t));
+		ui.center(Skin.heavy(ui.trimHeavy(f.name, w - 6)), x + w / 2, y + 36, Skin.white(on ? 1f : 0.88f + 0.12f * t));
+		ui.center(Skin.small(on ? "On" : "Off"), x + w / 2, y + h - 11, Skin.white(on ? 1f : 0.62f));
 		ui.zone(id, x, y, w, h, () -> f.set(!f.on()), more ? () -> open = f : null);
-		if (more && hot) {
-			int gx = x + w - 49, gy = y + 8;
-			boolean gh = ui.hover(gx, gy, 15, 15);
+		if (hot) ui.tip(f.blurb);
+		if (more) {
+			int gx = x + w - 16, gy = y + 2;
+			boolean gh = ui.hover(gx, gy, 14, 14);
 			if (gh) {
-				ui.round(gx, gy, 15, 15, 7, Skin.white(0.22f));
+				ui.slab(gx, gy, 14, 14, Skin.white(0.20f));
 				ui.tip("Settings");
 			}
-			for (int i = 0; i < 3; i++) ui.disc(gx + 3 + i * 4, gy + 7, 2, Skin.white(gh ? 1f : 0.7f));
-			ui.zone("o:" + f.id, gx, gy, 15, 15, () -> open = f);
+			ui.sign(Sign.GEAR, gx + 7, gy + 7, 9, Skin.white(gh ? 1f : 0.45f + 0.30f * t));
+			ui.zone("o:" + f.id, gx, gy, 14, 14, () -> open = f);
 		}
-		ui.focus(id, x, y, w, h, 8);
+		ui.focus(id, x, y, w, h);
 	}
 
 	/** Settings of one feature. */
 	private void sheet(Ui ui) {
-		ui.button("sheetback", "‹", cx, cy, 18, 18, Ui.Kind.GLASS, true, () -> open = null);
-		ui.text(Skin.title(open.name), cx + 27, cy + 1, Skin.TEXT);
-		ui.small(ui.trimSmall(open.blurb, cw - 70), cx + 27, cy + 12, Skin.MUTED);
+		ui.button("sheetback", Sign.BACK, null, cx, cy, 19, 19, Ui.Kind.GLASS, true, () -> open = null);
+		ui.sign(open.sign, cx + 34, cy + 9.5f, 12, Skin.TEXT);
+		ui.text(Skin.title(open.name), cx + 46, cy + 2, Skin.TEXT);
+		ui.small(ui.trimSmall(open.blurb, cw - 90), cx + 46, cy + 12, Skin.MUTED);
 		ui.toggle("sheetsw", open.on(), cx + cw - 28, cy + 4);
 		ui.zone("sheetswitch", cx + cw - 30, cy + 1, 26, 17, () -> open.set(!open.on()));
 		int y = cy + 30;
@@ -182,16 +217,17 @@ public final class ClientMenu extends OxScreen {
 			y = row(ui, "Size", y);
 			ui.slider("size", cx + cw - 152, y - 20, 110, (h.scale() - 0.5) / 2.5, v -> h.resize((float) (0.5 + v * 2.5)));
 			ui.right(Skin.body(Math.round(h.scale() * 100) + "%"), cx + cw - 10, y - 19, Skin.TEXT);
-			ui.button("mv", "Move it", cx, y + 6, 72, 18, Ui.Kind.PRIMARY, true, () -> {
+			ui.button("mv", "Move it", cx, y + 6, 72, 19, Ui.Kind.PRIMARY, true, () -> {
 				h.set(true);
 				minecraft.gui.setScreen(new HudEditor(this));
 			});
-			ui.button("rs", "Put it back", cx + 78, y + 6, 82, 18, Ui.Kind.GLASS, true, h::resetPlace);
+			ui.button("rs", "Put it back", cx + 78, y + 6, 82, 19, Ui.Kind.GLASS, true, h::resetPlace);
 		}
 	}
 
 	private int row(Ui ui, String label, int y) {
-		ui.round(cx, y, cw, 22, 8, Skin.white(0.095f));
+		ui.slab(cx, y, cw, 22, Skin.white(0.06f));
+		ui.frame(cx, y, cw, 22, Skin.white(0.12f));
 		ui.text(label, cx + 11, y + 7, Skin.TEXT);
 		return y + 26;
 	}
@@ -222,9 +258,10 @@ public final class ClientMenu extends OxScreen {
 
 	private void colors(Ui ui, String key, int def, int x, int y) {
 		int now = Math.floorMod(Config.integer(key, def), Skin.ACCENTS.length);
+		boolean menus = key.equals("look.accent"); // these run from one color into another
 		for (int i = 0; i < Skin.ACCENTS.length; i++) {
-			int k = i;
-			ui.swatch("col" + key + i, Skin.ACCENTS[i], i == now, x + i * 16, y, 11, Skin.ACCENT_NAMES[i], () -> Config.set(key, k));
+			int k = i, c = menus ? Skin.end(i, 0) : Skin.ACCENTS[i], c2 = menus ? Skin.end(i, 1) : Skin.mix(c, Skin.NIGHT, 0.16f);
+			ui.swatch("col" + key + i, c, c2, i == now, x + i * 16, y, 11, menus ? Skin.GRADIENT_NAMES[i] : Skin.ACCENT_NAMES[i], () -> Config.set(key, k));
 		}
 	}
 
@@ -261,7 +298,8 @@ public final class ClientMenu extends OxScreen {
 		ui.endScroll("wear", cx, ly, gw, lh, total);
 
 		int vx = cx + gw + 8;
-		ui.round(vx, ly, pv, lh, 10, Skin.white(0.095f));
+		ui.slab(vx, ly, pv, lh, Skin.night(0.40f));
+		ui.frame(vx, ly, pv, lh, Skin.white(0.16f));
 		if (!turning) turn += 0.35f;
 		person(ui, vx + 1, ly + 1, pv - 2, lh - 26);
 		ui.center(Skin.small("Drag to turn"), vx + pv / 2, ly + lh - 26, Skin.MUTED);
@@ -270,27 +308,27 @@ public final class ClientMenu extends OxScreen {
 
 	private static void cape(Ui ui, Cosmetics.Cape c, int x, int y, int w, int h) {
 		int k = Cosmetics.CAPE_W / 64;
-		ui.round(x - 1, y + 1, w + 2, h + 2, 3, 0x3A04142C);
+		ui.fill(x + 1, y + 1, w, h, 0x5004060F);
 		ui.image(c.texture(), x, y, w, h, k, k, 10 * k, 16 * k, Cosmetics.CAPE_W, Cosmetics.CAPE_H, 0xFFFFFFFF);
 	}
 
 	private void item(Ui ui, String slot, String id, String name, int x, int y, int w, int h) {
 		boolean on = Cosmetics.worn(slot).equals(id);
 		ui.card(slot + id, x, y, w, h);
-		if (on) ui.ring(x, y, w, h, 8, Skin.TEXT);
+		if (on) ui.lit(x, y, w, h, 0.30f, 1f);
 		ui.center(Skin.small(ui.trimSmall(name, w - 6)), x + w / 2, y + h - 14, on ? Skin.TEXT : Skin.MUTED);
-		ui.focus(slot + id, x, y, w, h, 8);
+		ui.focus(slot + id, x, y, w, h);
 		ui.zone(slot + id, x, y, w, h, () -> Cosmetics.wear(slot, id));
 	}
 
 	private void line(Ui ui, String slot, String id, String name, int color, int x, int y, int w, int h) {
 		boolean on = Cosmetics.worn(slot).equals(id);
 		ui.card(slot + id, x, y, w, h);
-		if (on) ui.ring(x, y, w, h, 8, Skin.TEXT);
-		ui.disc(x + 9, y + 8, 10, color);
-		ui.heavy(ui.trim(name, w - 50), x + 26, y + 9, Skin.TEXT);
-		if (on) ui.right(Skin.small("On"), x + w - 9, y + 9, Skin.MUTED);
-		ui.focus(slot + id, x, y, w, h, 8);
+		if (on) ui.lit(x, y, w, h, 0.30f, 1f);
+		ui.slab(x + 9, y + 8, 10, 10, color);
+		ui.heavy(ui.trimHeavy(name, w - 50), x + 26, y + 9, Skin.TEXT);
+		if (on) ui.sign(Sign.CHECK, x + w - 13, y + 13, 12, Skin.TEXT);
+		ui.focus(slot + id, x, y, w, h);
 		ui.zone(slot + id, x, y, w, h, () -> Cosmetics.wear(slot, id));
 	}
 
@@ -324,10 +362,14 @@ public final class ClientMenu extends OxScreen {
 	private void crosshair(Ui ui) {
 		boolean on = Crosshair.on();
 		int pv = Math.clamp(ch - 7 - 4 * 26 + 4, 70, 104); // four rows have to fit below
-		ui.round(cx, cy, pv, pv, 10, on ? 0xFF7FB2DD : 0x40FFFFFF);
-		ui.g.enableScissor(cx, cy + pv / 2 + 12, cx + pv, cy + pv);
-		ui.round(cx, cy, pv, pv, 10, on ? 0xFF64904F : 0x26FFFFFF);
-		ui.g.disableScissor();
+		ui.slab(cx, cy, pv, pv, on ? 0xFF6FA6DC : Skin.night(0.45f));
+		if (on) {
+			ui.g.enableScissor(cx, cy + pv / 2 + 12, cx + pv, cy + pv);
+			ui.slab(cx, cy, pv, pv, 0xFF4E8A46);
+			ui.g.disableScissor();
+			ui.fill(cx, cy + pv / 2 + 12, pv, 2, 0xFF7CC058);
+		}
+		ui.frame(cx, cy, pv, pv, Skin.white(0.34f));
 		if (on) Crosshair.draw(ui.g, cx + pv / 2, cy + pv / 2, 3);
 		else ui.center(Skin.body("Off"), cx + pv / 2, cy + pv / 2 - 4, Skin.TEXT);
 		int x = cx + pv + 12, w = cw - pv - 12;
@@ -359,13 +401,13 @@ public final class ClientMenu extends OxScreen {
 
 	private void look(Ui ui) {
 		int y = cy;
+		y = option(ui, new Option.Pick("look.sky", "Time of day in the menus", Sky.TIMES, 0), y);
 		y = option(ui, new Option.Color("look.accent", "Accent color", 0), y);
 		y = option(ui, new Option.Flip("look.title", "OXYGEN main menu", true), y);
-		y = option(ui, new Option.Pick("look.time", "Time of day in the menus", Sky.TIMES, 0), y);
-		y = option(ui, new Option.Flip("look.skyAll", "Islands behind the game's own menus", true), y);
-		y = option(ui, new Option.Slide("hud.back", "Dark glass behind the HUD", 0, 100, 5, 45, v -> Math.round(v) + "%"), y);
+		y = option(ui, new Option.Flip("look.skyAll", "The lake behind the game's own menus", true), y);
+		y = option(ui, new Option.Slide("hud.back", "Dark plates behind the HUD", 0, 100, 5, 45, v -> Math.round(v) + "%"), y);
 		y = option(ui, new Option.Act("Shaders", "Open", () -> ShaderScreen.open(this)), y);
-		ui.wrap("The glass buttons in the game's own menus are a resource pack. Turn them off in Options, Resource Packs.", cx + 2, y + 5, cw - 6, Skin.MUTED, 3);
+		ui.wrap("The buttons in the game's own menus are a resource pack. Turn it off in Options, Resource Packs.", cx + 2, y + 5, cw - 6, Skin.MUTED, 3);
 	}
 
 	// ---------------------------------------------------------------- turning the character
