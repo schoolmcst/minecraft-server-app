@@ -26,7 +26,7 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 
 ## In the game (Minecraft 26.4.1)
 
-- **Main menu**: big picture buttons over a pixel lake at sunrise with northern lights, your own player wearing what you
+- **Main menu**: big glass buttons over a pixel lake at sunrise with northern lights, your own player wearing what you
   picked, and your servers with who's online. **Continue** takes you straight back into the last world or server. Day, sunset,
   night or your own clock are under Client, Look.
 - **Client menu** (Right Shift): 22 features, **all off** until you turn them on.

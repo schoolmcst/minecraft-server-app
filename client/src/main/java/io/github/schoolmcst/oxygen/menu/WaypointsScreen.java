@@ -18,7 +18,7 @@ public final class WaypointsScreen extends OxScreen {
 		ui.page(x, y, w, h);
 		header(ui, "Saved places", "Press B in the game to add one", x + 12, y + 11);
 		List<Waypoints.Point> all = List.copyOf(Waypoints.here(minecraft));
-		int ly = y + 40, lh = h - 52;
+		int ly = y + 40, lh = h - 41;
 		if (all.isEmpty()) {
 			ui.center(Skin.body(minecraft.level == null ? "Join a world first." : "Nothing saved here yet."), width / 2, y + h / 2, Skin.MUTED);
 			return;
@@ -34,6 +34,6 @@ public final class WaypointsScreen extends OxScreen {
 			ui.button("del" + i, "Delete", x + w - 77, ry + 6, 50, 18, Ui.Kind.DANGER, true, () -> Waypoints.remove(minecraft, p));
 			ry += 34;
 		}
-		ui.endScroll("points", x + 12, ly, w - 24, lh, all.size() * 34);
+		ui.endScroll("points", x + 12, ly, w - 24, lh, all.size() * 34 - 4, 10);
 	}
 }

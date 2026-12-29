@@ -31,16 +31,21 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the
 character in the middle, a gold Play button and a servers panel; northern lights over a lake, dark see-through buttons and an
 orange-to-pink highlight; square tiles with white pixel tools on them. OXYGEN's version of that is drawn from scratch: no
-layouts, logos or art taken over. Before that they asked for "glassy and cleaner" and turned down a main menu with small tiles
-("looks small and not good"). So: big, few words, a real scene, and shown to them before it is published.
-- **Everything is squares** of whole real pixels, nothing is ever scaled by a broken number. Dark night-blue slabs with stepped
-  corners and thin light lines; the sunrise gradient (gold, coral, rose) marks what is chosen or under the mouse; the one
-  solid gold button on a screen is the main action.
-- **`tools/art.py`** makes every picture and font in 6 seconds and copies the launcher's share. It uses `scene/pixel.py` (the
-  landscape in four lights: `back`, `clouds`, `land`, `near`, plus `aurora` and `bubbles`), `signs.py` (55 icons as text; the order
-  must be the same in `ui/Sign.java`, and the launcher's `Look.Sign` knows places on the sheet), `letters.py` (two fonts of
-  our own, a square is a tenth of the size, so they are only sharp at 10, 20, 30 ... pixels) and `buttons()` (a built-in
-  resource pack for the game's own menus). Small text is Poppins.
+layouts, logos or art taken over. The first try had pixels everywhere, and they said: "Make it less pixelated in the settings tab
+area, and any other side tab and also change up the game version search bar and horizontal bar. It looks bad." So now:
+- **Pixels only for the landscape and what stands in it**: lake, bank, the name, the gold Play button (`Ui.gold`, `Pen.gold`), the
+  four tools on the main menu's tiles, and what is on the game's own screen (HUD letters). **Everything there is to read or to set
+  is smooth**: dark glass with round corners, a thin light line, thin round icons, Poppins (regular for texts, medium for names
+  and buttons, bold for headings). The sunrise gradient (gold, coral, rose) marks what is chosen or under the mouse; one gold
+  button per page is the main action. Few words, large, and shown to them before it is published.
+- **`tools/art.py`** makes every picture and font in 7 seconds and copies the launcher's share. It uses `scene/pixel.py` (the
+  landscape in four lights: `back`, `clouds`, `land`, `near`, blurred `soft_*`, plus `aurora` and `bubbles`), `icons.py` (44 icons as SVG
+  lines, one sheet per size in real pixels; `check()` compares the order with `ui/Sign.java` and `Look.Icon`), `signs.py` (the pixel
+  tools), `letters.py` (our two pixel fonts, a square is a tenth of the size) and `buttons()` (a built-in resource pack for the
+  game's own menus). It needs `rsvg-convert`.
+- **`ui/Ui`** draws shapes in real pixels: `corners.png` has a smooth corner for every size, so edges are never blurred.
+  `Ui.pane` is glass; with `sky` on (main menu) `Sky.frost` puts the blurred landscape behind it. All other pages use the
+  game's own blur (`OxScreen.extractBackground`), also over the lake.
 - **`ui/Sky`** draws the landscape in layers that move: stars, northern lights in columns, clouds, their reflections, glitter,
   bubbles. `Sky.title` adds the bank and is for the main menu, `Sky.draw` is darker and for everything else. The time of day is
   the setting `look.sky` (Daybreak unless changed). How strong the northern lights are is written in `pixel.py`, `Sky.java` and `Look.java`.
@@ -49,9 +54,11 @@ layouts, logos or art taken over. Before that they asked for "glassy and cleaner
 - **Lettering**: the game copies letters pixel by pixel, so they must be made for exactly the size they are shown at. Normal
   menus have one font per GUI scale (`Skin.body` and so on), the main menu a ladder of sizes in real pixels (`Ui.large`).
 - **Launcher** (`Look.java`, `Window.java`): the same with Java2D. `Look.Pen` draws in real pixels at every Windows scale (100, 125,
-  150 % ...), `Look.Air` is the landscape. The player's own character stands there (`You.java`) once OXYGEN's menu has been open in the game,
-  which leaves a copy of the skin in `.minecraft/oxygen/you.png`; until then our explorer does. The tests press Play by its place
-  (`tools/hidden.py`, `tools/direct.py`), so change those when it moves.
+  150 % ...), `Look.Air` is the landscape and the glass on it (`Hero.arrange` says where). Left: search, one row of kinds, the
+  versions. Under Play: what the version comes with, or what is going on. Bottom: the bar with the settings. The player's own
+  character stands there (`You.java`) once OXYGEN's menu has been open in the game, which leaves a copy of the skin in
+  `.minecraft/oxygen/you.png`; until then our explorer does. The tests press Play by its place (`tools/hidden.py`,
+  `tools/direct.py`), so change those when it moves.
 
 ## Ship an update
 1. Change the code. For a new client: `version` in `client/gradle.properties`. For a new launcher: `VERSION` in

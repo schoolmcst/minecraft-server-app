@@ -60,7 +60,7 @@ public final class ClientMenu extends OxScreen {
 		this.page = page == null ? lastPage : page;
 	}
 
-	private static final int BAR = 27;
+	private static final int BAR = 27, FOOT = 10;
 
 	private void layout() {
 		pw = Math.min(width - 16, 470);
@@ -96,7 +96,7 @@ public final class ClientMenu extends OxScreen {
 		ui.page(px, py, pw, ph);
 
 		// ---- the bar
-		ui.fill(px + 1, py + BAR, pw - 2, 1, Skin.white(0.09f));
+		ui.rule(px + 1, py + BAR, pw - 2, Skin.white(0.12f));
 		boolean wide = pw >= 360;
 		int x = px + 11;
 		if (pw >= 440) x += Math.round(88 * ui.wordmark(x, py + 6.5f, 0.7f, 1f)) + 9;
@@ -162,11 +162,11 @@ public final class ClientMenu extends OxScreen {
 			if (group != null && f.group != group && q.isEmpty()) continue;
 			if (q.isEmpty() || (f.name + " " + f.blurb).toLowerCase(Locale.ROOT).contains(q)) list.add(f);
 		}
-		int ly = cy + 26, lh = ch - 26, cols = Math.max(2, (cw - 3) / 86), colW = (cw - 7 - (cols - 1) * 5) / cols, rowH = 62;
+		int ly = cy + 26, lh = ch - 26 + FOOT, cols = Math.max(2, (cw - 3) / 86), colW = (cw - 7 - (cols - 1) * 5) / cols, rowH = 62;
 		int off = ui.startScroll("features", cx, ly, cw, lh);
 		for (int i = 0; i < list.size(); i++) tile(ui, list.get(i), cx + (i % cols) * (colW + 5), ly - off + (i / cols) * (rowH + 5), colW, rowH, ly);
 		if (list.isEmpty()) ui.center(Skin.body("Nothing called that. Try zoom, ping or armor."), cx + cw / 2, ly + 30, Skin.MUTED);
-		ui.endScroll("features", cx, ly, cw, lh, (list.size() + cols - 1) / cols * (rowH + 5) - 5);
+		ui.endScroll("features", cx, ly, cw, lh, (list.size() + cols - 1) / cols * (rowH + 5) - 5, FOOT);
 	}
 
 	private void pick(Feature.Group g) {
@@ -176,7 +176,7 @@ public final class ClientMenu extends OxScreen {
 
 	/** A click switches it on or off, a click on the wheel or the right button opens its settings. */
 	private void tile(Ui ui, Feature f, int x, int y, int w, int h, int top) {
-		if (y > cy + ch || y + h < top) return;
+		if (y > cy + ch + FOOT || y + h < top) return;
 		String id = "f:" + f.id;
 		boolean on = f.on(), hot = ui.hover(x, y, w, h) || ui.focused(id), more = !f.options().isEmpty() || f instanceof HudFeature;
 		float t = ui.anim("k:" + id, hot, 16), o = ui.anim("o:" + id, on, 14);
@@ -277,7 +277,7 @@ public final class ClientMenu extends OxScreen {
 			}) + 2;
 		}
 		int pv = Math.min(118, cw / 3), gw = cw - pv - 8, ly = cy + 25, lh = ch - 25;
-		int off = ui.startScroll("wear", cx, ly, gw, lh), y = ly - off, total;
+		int off = ui.startScroll("wear", cx, ly, gw, lh + FOOT), y = ly - off, total;
 		if (wardrobe == 0) {
 			int cols = Math.max(3, gw / 56), w = (gw - 6 - (cols - 1) * 5) / cols, h = 78;
 			for (int i = 0; i < Cosmetics.CAPES.size(); i++) {
@@ -287,14 +287,14 @@ public final class ClientMenu extends OxScreen {
 				int iw = 32, ih = 51;
 				cape(ui, c, bx + (w - iw) / 2, by + 7, iw, ih);
 			}
-			total = (Cosmetics.CAPES.size() + cols - 1) / cols * (h + 5);
+			total = (Cosmetics.CAPES.size() + cols - 1) / cols * (h + 5) - 5;
 		} else {
 			int cols = gw >= 200 ? 2 : 1, w = (gw - 5 - (cols - 1) * 4) / cols, h = 26, n = 0;
 			if (wardrobe == 1) for (Cosmetics.Trail t : Cosmetics.TRAILS) line(ui, "trail", t.id(), t.name(), t.color(), cx + (n % cols) * (w + 4), y + (n++ / cols) * (h + 4), w, h);
 			else for (Cosmetics.Extra e : Cosmetics.EXTRAS) line(ui, "extra", e.id(), e.name(), e.color(), cx + (n % cols) * (w + 4), y + (n++ / cols) * (h + 4), w, h);
-			total = (n + cols - 1) / cols * (h + 4);
+			total = (n + cols - 1) / cols * (h + 4) - 4;
 		}
-		ui.endScroll("wear", cx, ly, gw, lh, total);
+		ui.endScroll("wear", cx, ly, gw, lh + FOOT, total, FOOT);
 
 		int vx = cx + gw + 8;
 		ui.slab(vx, ly, pv, lh, Skin.white(0.055f));

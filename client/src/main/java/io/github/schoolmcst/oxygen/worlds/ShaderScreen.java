@@ -83,7 +83,7 @@ public final class ShaderScreen extends OxScreen {
 		ui.page(x, y, w, h);
 		header(ui, "Shaders", iris() ? "Get a pack, then choose it" : "Needs Iris: the OXYGEN launcher sets it up", x + 12, y + 11);
 		ui.button("pick", "Choose a pack", x + w - 108, y + 11, 96, 19, Ui.Kind.PRIMARY, iris(), this::choose);
-		int ly = y + 40, lh = h - 52, off = ui.startScroll("sh", x + 12, ly, w - 24, lh), ry = ly - off;
+		int ly = y + 40, lh = h - 41, off = ui.startScroll("sh", x + 12, ly, w - 24, lh), ry = ly - off;
 		List<Modrinth.Project> l = found;
 		for (int i = 0; i < l.size(); i++) {
 			Modrinth.Project p = l.get(i);
@@ -95,7 +95,7 @@ public final class ShaderScreen extends OxScreen {
 			ui.rowButton("g" + i, j == null ? "Get" : j, x + w - 79, ry + 6, 52, 18, t, j == null || j.equals("Failed"), () -> get(p));
 			ry += 34;
 		}
-		ui.endScroll("sh", x + 12, ly, w - 24, lh, l.size() * 34);
+		ui.endScroll("sh", x + 12, ly, w - 24, lh, l.size() * 34 - 4, 10);
 		if (!state.isEmpty()) ui.center(Skin.body(state), width / 2, y + h / 2, Skin.MUTED);
 	}
 }

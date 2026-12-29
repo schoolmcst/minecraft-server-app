@@ -279,6 +279,13 @@ public final class Ui {
 		close();
 	}
 
+	/** A thin line from side to side. */
+	public void rule(float x, float y, float w, int color) {
+		open(x, y, w, 1, 0);
+		rect(x0, y0, x1, y0 + line, color);
+		close();
+	}
+
 	/** What a page is on: dark glass, dense enough for lists. What is behind it has been blurred by the game. */
 	public void page(float x, float y, float w, float h) {
 		open(x, y, w, h, 12);
@@ -638,7 +645,7 @@ public final class Ui {
 		return w;
 	}
 
-	public int chipWidth(String label) { return font.width(Skin.body(label)) + 15; }
+	public int chipWidth(String label) { return font.width(Skin.body(label)) + 13; }
 
 	/** The on/off switch. */
 	public void toggle(String id, boolean on, int x, int y) {
@@ -692,10 +699,13 @@ public final class Ui {
 		return Math.round(scrolls.getOrDefault(id + "~", 0f));
 	}
 
-	public void endScroll(String id, int x, int y, int w, int h, int contentHeight) {
+	public void endScroll(String id, int x, int y, int w, int h, int contentHeight) { endScroll(id, x, y, w, h, contentHeight, 0); }
+
+	/** The same for a list that goes on to the edge of its page. {@code foot} is the room that stays free there when it is scrolled to its end. */
+	public void endScroll(String id, int x, int y, int w, int h, int contentHeight, int foot) {
 		g.disableScissor();
 		clipped = false;
-		int max = Math.max(0, contentHeight - h);
+		int max = Math.max(0, contentHeight + foot - h);
 		float to = Math.clamp(scrolls.getOrDefault(id, 0f), 0, max);
 		scrolls.put(id, to);
 		float now = scrolls.getOrDefault(id + "~", 0f);
@@ -704,7 +714,7 @@ public final class Ui {
 		scrolls.put(id + "~", now);
 		buildingScrollers.add(new Scroller(id, x, y, w, h, max));
 		if (max > 0) {
-			int bh = Math.max(14, h * h / contentHeight), by = y + Math.round((h - bh) * now / max);
+			int track = h - foot, bh = Math.max(14, track * h / (contentHeight + foot)), by = y + Math.round((track - bh) * now / max);
 			slab(x + w - 2.5f, by, 2.5f, bh, 1.25f, Skin.white(0.34f));
 		}
 	}

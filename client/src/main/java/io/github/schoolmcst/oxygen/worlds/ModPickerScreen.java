@@ -193,7 +193,8 @@ public final class ModPickerScreen extends OxScreen {
 			rows = l.size();
 			for (int i = 0; i < l.size(); i++) row(ui, "r" + i, l.get(i).id(), l.get(i).title(), l.get(i).text(), l.get(i).downloads(), x + 12, ry + i * 34, w - 31, ly, lh);
 		}
-		ui.endScroll("found", x + 12, ly, w - 24, lh, rows * 34);
+		ui.endScroll("found", x + 12, ly, w - 24, lh, rows * 34 - 4, 6);
+		ui.rule(x + 1, ly + lh, w - 2, Skin.white(0.12f));
 		if (!onlyPicked && !state.isEmpty()) ui.center(Skin.body(state), width / 2, ly + lh / 2 - 4, Skin.MUTED);
 
 		int by = y + h - 29;

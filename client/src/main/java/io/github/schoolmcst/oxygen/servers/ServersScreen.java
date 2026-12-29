@@ -135,7 +135,7 @@ public final class ServersScreen extends OxScreen {
 		ui.button("again", Sign.REFRESH, null, bx - 19, top + 11, 19, 19, Ui.Kind.GLASS, true, this::load);
 		if (ui.hover(bx - 19, top + 11, 19, 19)) ui.tip("Ask again who is on");
 
-		int ly = top + 40, lh = h - 50;
+		int ly = top + 40, lh = h - 41;
 		List<ServerRows.Row> rows = list.rows;
 		if (rows.isEmpty()) {
 			ui.sign(Sign.RACK, width / 2f, top + h / 2f - 28, 32, Skin.white(0.5f));
@@ -160,7 +160,7 @@ public final class ServersScreen extends OxScreen {
 			row(ui, r, i, x + 12, y, w - 31);
 			y += 38;
 		}
-		ui.endScroll("rows", x + 12, ly, w - 24, lh, y - start);
+		ui.endScroll("rows", x + 12, ly, w - 24, lh, y - start - 4, 10);
 		if (note != null) {
 			int nw = Math.min(w - 20, ui.width(Skin.body(note)) + 24);
 			ui.slab(width / 2f - nw / 2f, top + h - 30, nw, 19, 0xF5151A30);

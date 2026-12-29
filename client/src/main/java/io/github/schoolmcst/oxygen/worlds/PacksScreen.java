@@ -25,7 +25,7 @@ public final class PacksScreen extends OxScreen {
 		ui.page(x, top, w, h);
 		header(ui, "Modded worlds", "Each one has its own mods", x + 12, top + 11);
 		ui.button("new", Sign.PLUS, "New modded world", x + w - 136, top + 11, 124, 19, Ui.Kind.PRIMARY, true, () -> minecraft.gui.setScreen(new ModPickerScreen(this, null)));
-		int ly = top + 40, lh = h - 50;
+		int ly = top + 40, lh = h - 41;
 		if (packs.isEmpty()) {
 			ui.sign(Sign.PICKAXE, width / 2f, top + h / 2f - 26, 32, Skin.white(0.5f));
 			ui.center(Skin.heavy("Make your first one"), width / 2, top + h / 2 + 2, Skin.TEXT);
@@ -68,6 +68,6 @@ public final class PacksScreen extends OxScreen {
 			}
 			y += 38;
 		}
-		ui.endScroll("packs", x + 12, ly, w - 24, lh, packs.size() * 38 - 4);
+		ui.endScroll("packs", x + 12, ly, w - 24, lh, packs.size() * 38 - 4, 10);
 	}
 }

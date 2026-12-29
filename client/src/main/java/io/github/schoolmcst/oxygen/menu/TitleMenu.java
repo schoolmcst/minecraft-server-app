@@ -156,7 +156,7 @@ public final class TitleMenu {
 		float t = lit(e.id, x, y, TILE_W, TILE_H), dy = (1 - part) * 14 - 2 * t, mid = x + TILE_W / 2f;
 		int ink = Skin.white(part * (0.94f + 0.06f * t));
 		ui.pane(x, y + dy, TILE_W, TILE_H, part, t);
-		ui.tool(e.tool, mid, y + dy + 26, 35 + 5 * t, ink, true);
+		ui.tool(e.tool, mid, y + dy + 25.5f, 35, ink, true);
 		ui.large(e.name, mid, y + dy + TILE_H - 7.5f, 9.2f, Face.MEDIUM, ink, 0.5f, TILE_W - 8);
 		ui.focus(e.id, x, y + dy, TILE_W, TILE_H);
 		ui.zone(e.id, x, y, TILE_W, TILE_H, e.act);
