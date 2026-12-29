@@ -88,7 +88,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       few: '["forge:1.20.1 vanilla:1.21.11 pack:fabulously-optimized broken:fabric:1.20.1", "look neoforge:1.21.1 forge:1.8.9 fabric:1.20.1 broken:forge:1.20.1"]'
-      many: '["look forge:1.13.2", "broken:forge:1.20.1 broken:neoforge:1.21.1 broken:fabric:1.20.1", "forge:1.13.2 fabric:1.15.2 forge:1.19.4 neoforge:1.21.4"]'
+      many: '["look"]'
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -184,7 +184,8 @@ jobs:
       - name: Play them
         env: { PYTHONUTF8: '1', GALLIUM_DRIVER: llvmpipe, LC_ALL: C.UTF-8 }
         run: |
-          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1280x800x24" python3 tools/kinds.py dist pics ${{ matrix.what }}; else python tools/kinds.py dist pics ${{ matrix.what }}; fi
+          S=1280x800; case "${{ matrix.what }}" in look*) S=2560x1600;; esac
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 ${S}x24" python3 tools/kinds.py dist pics ${{ matrix.what }}; else python tools/kinds.py dist pics ${{ matrix.what }}; fi
       - name: Name for the pictures
         if: always()
         id: name

@@ -49,18 +49,18 @@ final class Crash {
         if (m.find()) {
             String a = m.group(1), b = m.group(5) != null ? m.group(5) : m.group(7), id = m.group(6) != null ? m.group(6) : m.group(7);
             List<Mods.Mod> one = by(all, m.group(2));
-            if (!m.group(3).equals("requires")) return new Found(a + " and " + b + " can't be used together, so Minecraft didn't start." + off(one), one, null, false, mark);
-            if (id.equals("minecraft")) return new Found(a + " is made for another Minecraft version." + off(one), one, null, false, mark);
+            if (!m.group(3).equals("requires")) return new Found(a + " and " + b + " can't be used together, so Minecraft didn't start." + off(one, false), one, null, false, mark);
+            if (id.equals("minecraft")) return new Found(a + " is made for another Minecraft version." + off(one, true), one, null, false, mark);
             if (m.group(8).contains("missing")) return new Found(a + " needs another mod, and that isn't here: " + b + ".", List.of(), b, false, mark);
-            return new Found(a + " needs another version of " + b + "." + off(one), one, null, false, mark);
+            return new Found(a + " needs another version of " + b + "." + off(one, false), one, null, false, mark);
         }
         m = FORGE.matcher(text);
         if (m.find()) {
             List<Mods.Mod> one = by(all, m.group(2));
             String a = one.isEmpty() ? m.group(2) : one.get(0).name, b = m.group(1);
-            if (b.equals("minecraft")) return new Found(a + " is made for another Minecraft version." + off(one), one, null, false, mark);
+            if (b.equals("minecraft")) return new Found(a + " is made for another Minecraft version." + off(one, true), one, null, false, mark);
             if (m.group(4).contains("MISSING") && !Set.of("forge", "neoforge").contains(b)) return new Found(a + " needs another mod, and that isn't here: " + b + ".", List.of(), b, false, mark);
-            return new Found(a + " needs another version of " + (b.equals("forge") ? "Forge" : b.equals("neoforge") ? "NeoForge" : b) + "." + off(one), one, null, false, mark);
+            return new Found(a + " needs another version of " + (b.equals("forge") ? "Forge" : b.equals("neoforge") ? "NeoForge" : b) + "." + off(one, false), one, null, false, mark);
         }
         if (early && (s.loader == Loader.FORGE || s.loader == Loader.NEOFORGE)) { // some crash before Forge gets to say that
             Map.Entry<Mods.Mod, String> gap = Mods.missing(all);
@@ -70,7 +70,7 @@ final class Crash {
         if (m.find()) {
             String id = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3);
             List<Mods.Mod> same = by(all, id);
-            if (same.size() > 1) return new Found(same.get(0).name + " is in here twice, and Minecraft can't start like that." + off(same.subList(0, 1)), List.of(same.get(0)), null, false, mark);
+            if (same.size() > 1) return new Found(same.get(0).name + " is in here twice, and Minecraft can't start like that. Switch one off, then press Play again.", List.of(same.get(0)), null, false, mark);
         }
         if (text.contains("java.lang.OutOfMemoryError")) return new Found("Minecraft ran out of memory.", List.of(), null, true, mark);
         if (text.contains("Pixel format not accelerated") || text.contains("driver does not appear to support OpenGL"))
@@ -87,7 +87,7 @@ final class Crash {
         }
         if (!guilty.isEmpty()) {
             List<Mods.Mod> these = List.copyOf(guilty).subList(0, Math.min(3, guilty.size()));
-            return new Found(names(these) + " made Minecraft crash." + off(these), these, null, false, mark);
+            return new Found(names(these) + " made Minecraft crash." + off(these, true), these, null, false, mark);
         }
         if (!guess) return null;
         if (!early) return new Found("Minecraft crashed last time, and its report doesn't say why.", List.of(), null, false, mark);
@@ -95,7 +95,7 @@ final class Crash {
         if ((own.isEmpty() || s.pack != null) && !quick.isEmpty()) return new Found("Minecraft crashed while it was starting. I switched the speed mods off. Press Play again.", quick, null, false, mark);
         if (!own.isEmpty() && s.pack == null) { // most of the time it is the one that was added last
             Mods.Mod last = own.stream().max(Comparator.comparingLong(x -> changed(x.file))).get();
-            return new Found("Minecraft crashed while it was starting. The mod that was added last is " + last.name + "." + off(List.of(last)), List.of(last), null, false, mark);
+            return new Found("Minecraft crashed while it was starting. The mod that was added last is " + last.name + "." + off(List.of(last), true), List.of(last), null, false, mark);
         }
         return new Found("Minecraft crashed while it was starting, and its report doesn't say why.", List.of(), null, false, mark);
     }
@@ -109,11 +109,11 @@ final class Crash {
         return out;
     }
 
-    /** The end of the sentence. What OXYGEN has put there itself, it takes away without asking. */
-    private static String off(List<Mods.Mod> these) {
+    /** The end of the sentence. What OXYGEN has put there itself, it takes away without asking. {@code clear}: only one mod was named before, so "it" is enough. */
+    private static String off(List<Mods.Mod> these, boolean clear) {
         if (these.isEmpty()) return "";
-        String it = these.size() == 1 ? these.get(0).name : "them";
-        return these.stream().allMatch(m -> m.ours) ? " I switched " + (these.size() == 1 ? "it" : it) + " off. Press Play again." : " Switch " + it + " off, then press Play again.";
+        String it = these.size() > 1 ? "them" : clear ? "it" : these.get(0).name;
+        return these.stream().allMatch(m -> m.ours) ? " I switched " + it + " off. Press Play again." : " Switch " + it + " off, then press Play again.";
     }
 
     private static String names(List<Mods.Mod> these) {

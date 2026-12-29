@@ -221,7 +221,9 @@ def look():
     from window import Window
     print('\n===== look')
     told = os.path.join(WORK, 'told.txt')
-    p = subprocess.Popen(['java', '-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8094/', '-Doxygen.noupdate=true', '-Doxygen.tell=' + told, '-jar', os.path.join(DIST, 'oxygen-launcher.jar')],
+    print(launcher('--prepare', '26.4.1', '--with', 'fabric').stdout[-300:])  # so that there are some mods to see
+    large = [] if WIN else ['-Dsun.java2d.uiScale.enabled=true', '-Dsun.java2d.uiScale=2']  # sharp pictures
+    p = subprocess.Popen(['java', *large, '-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8094/', '-Doxygen.noupdate=true', '-Doxygen.tell=' + told, '-jar', os.path.join(DIST, 'oxygen-launcher.jar')],
                          stdout=open(os.path.join(PICS, 'look.log'), 'wb'), stderr=subprocess.STDOUT)
     w = Window(p.pid, PICS, 'OXYGEN', None)
     end = time.time() + 60
@@ -241,16 +243,21 @@ def look():
         w.press(told, 'Fabric')
         w.press(told, 'Mods')
         w.press(told, 'Popular')
-        time.sleep(3)
-        first = next(n for n in w.told(told) if n[0].startswith('tile '))
-        w.click(first[1], first[2])
-        time.sleep(12)
+        time.sleep(4)
+        nice, got = ['Mouse Tweaks', 'AppleSkin', 'Jade \U0001f50d', 'Jade', 'Simple Voice Chat', 'Sound Physics Remastered', 'Mod Menu', "Biomes O' Plenty", 'Euphoria Patches', 'No Chat Reports', 'Just Enough Items (JEI)'], []
+        for tile, x, y in w.told(told):
+            if tile[5:] in nice and len(got) < 4:
+                w.click(x, y)
+                got.append(tile)
+                time.sleep(6)
         w.press(told, 'Yours')
-        time.sleep(2)
+        time.sleep(3)
+        w.move(5, 5)
         w.picture('look-mod-added')
-        print('added', first[0], [n[0] for n in w.told(told)])
-        if not any(n[0] == first[0] for n in w.told(told)):
-            return 'the mod did not arrive'
+        there = [n[0] for n in w.told(told)]
+        print('added', got, there)
+        if not got or not all(g in there for g in got):
+            return 'the mods did not arrive'
     except RuntimeError as e:
         w.picture('look-stuck')
         return str(e)
