@@ -1,8 +1,8 @@
 {
   "launcher": {
-    "version": "0.2.1",
+    "version": "0.3.0",
     "file": "oxygen-launcher.jar",
-    "sha256": "f3330df56680be14e796c26305010deb7c7fac5cb494d27d0bdda77987e11a5a"
+    "sha256": "f5b84a68c29e22d52b466a2077e5c1e4fd950ab1eaf7e14878ffcc2aebf06f94"
   },
   "clients": {
     "26.4.1": {
@@ -12,9 +12,7 @@
     }
   },
   "notes": [
-    "A new, much bigger main menu: large glass buttons, your own player with everything it wears, and islands in the sky behind it.",
-    "Morning, day, sunset and night follow your clock. In Client, Look you can also keep the one you like best.",
-    "Continue takes you straight back into your last world or onto your last server, and shows its whole name.",
-    "Choosing the memory yourself keeps Minecraft's own settings against small freezes switched on."
+    "Press Play and Minecraft opens. The Minecraft Launcher does its part out of sight.",
+    "It only shows up when it needs you. The first time it may warn you about mods: tick the box and press Play there."
   ]
 }
