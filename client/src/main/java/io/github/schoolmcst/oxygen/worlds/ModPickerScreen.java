@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 /** Make a modded world: a name, then as many mods as you like. Also changes the mods of one that exists. */
 public final class ModPickerScreen extends OxScreen {
 	private static final String[][] KINDS = {{"Popular", null}, {"Adventure", "adventure"}, {"Mobs", "mobs"}, {"Magic", "magic"}, {"Tech", "technology"},
-			{"Landscapes", "worldgen"}, {"Building", "decoration"}, {"Food", "food"}, {"Handy", "utility"}};
+			{"Terrain", "worldgen"}, {"Decor", "decoration"}, {"Food", "food"}, {"Handy", "utility"}};
 	/** Fabric API is part of OXYGEN's own setup, so packs never need their own copy. */
 	private static final Set<String> HAVE = Set.of("P7dR8mSH", "fabric-api");
 	private static final ExecutorService WORK = Executors.newSingleThreadExecutor(r -> {
@@ -165,7 +165,7 @@ public final class ModPickerScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int x = left(), w = wide(), y = top(), h = height - y * 2;
-		ui.pane(x, y, w, h);
+		ui.page(x, y, w, h);
 		header(ui, pack == null ? "New modded world" : pack.name, null, x + 12, y + 11);
 		String site = "Mods from Modrinth, for Minecraft " + WorldPacks.gameVersion();
 		if (w > 330) ui.right(Skin.small(site), x + w - 15, y + 17, Skin.MUTED);

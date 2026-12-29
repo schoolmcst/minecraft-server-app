@@ -152,7 +152,7 @@ public final class Ui {
 	/** How many steps the corners have. */
 	private int steps() {
 		int small = Math.min(x1 - x0, y1 - y0);
-		return small >= 13 * d ? 2 : small >= 4 * d ? 1 : 0;
+		return small >= 13 * d ? 2 : small >= 6 * d ? 1 : 0;
 	}
 
 	private void rect(int ax, int ay, int bx, int by, int color) { if (bx > ax && by > ay && color >>> 24 != 0) g.fill(ax, ay, bx, by, color); }
@@ -223,7 +223,11 @@ public final class Ui {
 		close();
 	}
 
-	public void pane(float x, float y, float w, float h) { pane(x, y, w, h, 1f, 0f); }
+	/** What a page is on: like a pane, but darker, so that lists on it are easy to read. */
+	public void page(float x, float y, float w, float h) {
+		slab(x, y, w, h, Skin.night(0.55f));
+		pane(x, y, w, h, 1f, 0f);
+	}
 
 	/** A dark slab with a thin light line. {@code a} is how much of it is there while it fades in, {@code lit} how far the mouse has lit it. */
 	public void pane(float x, float y, float w, float h, float a, float lit) {
@@ -260,8 +264,8 @@ public final class Ui {
 	/** A pane that lies on top of another one. */
 	public void dialog(int x, int y, int w, int h) {
 		g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0x96060812);
-		slab(x, y, w, h, Skin.night(0.80f));
-		pane(x, y, w, h);
+		slab(x, y, w, h, Skin.night(0.86f));
+		pane(x, y, w, h, 1f, 0f);
 	}
 
 	/** An area inside a pane; it brightens under the mouse. */
@@ -345,9 +349,10 @@ public final class Ui {
 	 */
 	public float large(String s, float x, float base, float size, Skin.Face face, int color, float side, float most) {
 		float dots = dots(), one = g.pose().m00() * dots; // real pixels in one unit
-		if (!Skin.latin(s)) { // other alphabets: the game's own letters, enlarged
+		if (face == Skin.Face.CHUNKY && !Skin.has(face, s)) face = Skin.Face.PIXEL;
+		if (!Skin.has(face, s)) { // other alphabets: the game's own letters, enlarged
 			Component c = Skin.heavy(s);
-			float k = size / 9f, w = font.width(c) * k;
+			float k = size / (face == Skin.Face.TEXT ? 8f : 10f), w = font.width(c) * k;
 			if (w > most) {
 				k *= Math.max(0.7f, most / w);
 				c = Skin.heavy(trim(s, (int) (most / k), Skin::heavy));
@@ -360,7 +365,6 @@ public final class Ui {
 			g.pose().popMatrix();
 			return w;
 		}
-		if (face == Skin.Face.CHUNKY && !Skin.chunky(s)) face = Skin.Face.PIXEL;
 		int rung = face.rung(size * one), width = Math.round(most * one);
 		Component c = Skin.large(s, face, rung);
 		while (font.width(c) > width && face.below(rung) != rung && rung > size * one * 0.72f) c = Skin.large(s, face, rung = face.below(rung));
@@ -378,6 +382,12 @@ public final class Ui {
 	}
 
 	public float large(String s, float x, float base, float size, Skin.Face face, int color, float side) { return large(s, x, base, size, face, color, side, 9999); }
+
+	/** The size at which all of these fit into the same width, or the next smaller one if they don't. For names in a row, which should look alike. */
+	public float same(List<String> names, float size, Skin.Face face, float most) {
+		for (String s : names) if (large(s, 0, 0, size, face, 0, 0) > most) return size * 0.75f;
+		return size;
+	}
 
 	/** The same with a hard shadow, for lettering that stands in the landscape. */
 	public float largeOnSky(String s, float x, float base, float size, Skin.Face face, int color, float side, float most) {
@@ -459,9 +469,9 @@ public final class Ui {
 			}
 		}
 		focus(id, x, y, w, h);
-		int cx = x + (w - all) / 2, up = kind == Kind.PRIMARY && enabled ? 1 : 0;
-		if (sign != null) sign(sign, cx + 6, y + h / 2f - up * 0.5f, 12, ink);
-		if (c != null) text(c, cx + sw, y + (h - 8 - up) / 2, ink);
+		int cx = x + (w - all) / 2, edge = kind == Kind.PRIMARY && enabled ? 2 : 0; // a bright button has a thick lower edge
+		if (sign != null) sign(sign, cx + 6, y + (h - edge) / 2f, 12, ink);
+		if (c != null) text(c, cx + sw, y + (h - 7 - edge) / 2, ink);
 		if (enabled) zone(id, x, y, w, h, act);
 		return w;
 	}
@@ -480,7 +490,7 @@ public final class Ui {
 			if (enabled) lit(x, y, w, h, 0.38f * t, t);
 		}
 		focus(id, x, y, w, h);
-		text(c, x + (w - font.width(c)) / 2, y + (h - 8 - (on ? 1 : 0)) / 2, ink);
+		text(c, x + (w - font.width(c)) / 2, y + (h - 7 - (on ? 2 : 0)) / 2, ink);
 		if (enabled) zone(id, x, y, w, h, act);
 	}
 
@@ -497,7 +507,7 @@ public final class Ui {
 		return w;
 	}
 
-	public int chipWidth(String label) { return font.width(Skin.body(label)) + 14; }
+	public int chipWidth(String label) { return font.width(Skin.body(label)) + 13; }
 
 	/** The on/off switch. */
 	public void toggle(String id, boolean on, int x, int y) {

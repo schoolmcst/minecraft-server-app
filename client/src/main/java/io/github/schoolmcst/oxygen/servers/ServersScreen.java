@@ -123,7 +123,7 @@ public final class ServersScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int w = Math.min(430, width - 24), x = (width - w) / 2, top = Math.max(10, height / 2 - 140), h = height - top * 2;
-		ui.pane(x, top, w, h);
+		ui.page(x, top, w, h);
 		header(ui, "Servers", null, x + 12, top + 11);
 		int bx = x + w - 12;
 		bx -= ui.button("add", Sign.PLUS, "Add server", bx - 86, top + 11, 86, 19, Ui.Kind.PRIMARY, true, () -> {

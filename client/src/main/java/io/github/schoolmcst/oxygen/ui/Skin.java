@@ -42,7 +42,7 @@ public final class Skin {
 	/** The lettering of the main menu: r is for texts, p for names, c for large words. The numbers are heights in real pixels; tools/art.py has the same lists. */
 	public enum Face {
 		TEXT('r', 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 29, 32, 35, 38, 42, 46, 50, 55, 60, 66, 72, 80),
-		PIXEL('p', 9, 18, 27, 36, 45, 54, 63, 72, 81, 90, 99, 108),
+		PIXEL('p', 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120),
 		CHUNKY('c', 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120);
 
 		final char letter;
@@ -129,8 +129,19 @@ public final class Skin {
 		return Component.literal(s).withStyle(st -> st.withFont(d));
 	}
 
-	/** Whether the lettering of the main menu has all of these letters. */
-	static boolean latin(String s) { return s.chars().allMatch(c -> c >= 0x20 && c < 0x17F && c != 0x7F && c != 0x138 && (c < 0x80 || c >= 0xA0) || c == 0x2013 || c == 0x2014 || c == 0x2018 || c == 0x2019 || c == 0x201C || c == 0x201D || c == 0x2022 || c == 0x2026); }
+	/** What our own small letters can write besides plain English; tools/letters.py draws them. */
+	private static final String MARKED = "¡£©«°±·»¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĨ"
+			+ "ĩĪīĬĭĮįİıĴĵĶķĹĺĻļĽľŁłŃńŅņŇňŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžǍǎǏǐǑǒǓǔǢǣǦǧǨǩǪǫǰǴǵǸǹǼǽǾǿȘșȚțȞȟȦȧȨ"
+			+ "ȩȮȯȲȳ–—‘’“”•…‹›€";
+
+	/** Whether this lettering has all of these letters. */
+	static boolean has(Face face, String s) {
+		return switch (face) {
+			case CHUNKY -> chunky(s);
+			case PIXEL -> s.chars().allMatch(c -> c >= 0x20 && c < 0x7F || MARKED.indexOf(c) >= 0);
+			case TEXT -> s.chars().allMatch(c -> c >= 0x20 && c < 0x7F || c >= 0xA0 && c < 0x17F && c != 0x138 || "\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026".indexOf(c) >= 0);
+		};
+	}
 
 	/** The game's own lettering tool, but writing like the rest of OXYGEN. For text boxes, which measure and draw by themselves. */
 	public static Font typing() {

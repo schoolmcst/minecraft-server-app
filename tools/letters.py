@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""OXYGEN's own large lettering, drawn by hand in squares: capitals, numbers and signs, eight squares high with strokes of two.
-make() turns it into a font in which one square is a tenth of the size, so at 10, 20, 30 ... pixels every edge lies on a pixel.
-(Names and buttons are written in Pixelify Sans, texts in Poppins.)"""
-import sys
+"""OXYGEN's own pixel lettering, drawn by hand in squares.
+  chunky   capitals, numbers and signs, eight squares high with strokes of two: for large words
+  pixel    small and capital letters with thin strokes, capitals seven squares high: for names, buttons and numbers
+In both fonts a square is a tenth of the size, so at sizes of 10, 20, 30 ... pixels every edge lies on a pixel.
+      letters.py [folder]     writes chunky.ttf and pixel.ttf"""
+import os, sys, unicodedata
 import numpy as np
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
-ART = r'''
+CHUNKY = r'''
 A .####. ###### ##..## ##..## ###### ###### ##..## ##..##
 B #####. ###### ##..## #####. #####. ##..## ###### #####.
 C .##### ###### ##.... ##.... ##.... ##.... ###### .#####
@@ -59,12 +61,150 @@ Z ###### ###### ...### ..###. .###.. ###... ###### ######
 % ##..## ##..## ...##. ...##. .##... .##... ##..## ##..##
 '''
 
+PIXEL = r'''
+A .###. #...# #...# ##### #...# #...# #...#
+B ####. #...# #...# ####. #...# #...# ####.
+C .#### #.... #.... #.... #.... #.... .####
+D ####. #...# #...# #...# #...# #...# ####.
+E ##### #.... #.... ####. #.... #.... #####
+F ##### #.... #.... ####. #.... #.... #....
+G .#### #.... #.... #..## #...# #...# .####
+H #...# #...# #...# ##### #...# #...# #...#
+I ### .#. .#. .#. .#. .#. ###
+J ....# ....# ....# ....# ....# #...# .###.
+K #...# #..#. #.#.. ##... #.#.. #..#. #...#
+L #.... #.... #.... #.... #.... #.... #####
+M #.....# ##...## #.#.#.# #..#..# #.....# #.....# #.....#
+N #...# ##..# ##..# #.#.# #..## #..## #...#
+O .###. #...# #...# #...# #...# #...# .###.
+P ####. #...# #...# ####. #.... #.... #....
+Q .###. #...# #...# #...# #.#.# #..#. .##.#
+R ####. #...# #...# ####. #.#.. #..#. #...#
+S .#### #.... #.... .###. ....# ....# ####.
+T ##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..
+U #...# #...# #...# #...# #...# #...# .###.
+V #...# #...# #...# #...# #...# .#.#. ..#..
+W #.....# #.....# #.....# #..#..# #.#.#.# ##...## #.....#
+X #...# #...# .#.#. ..#.. .#.#. #...# #...#
+Y #...# #...# .#.#. ..#.. ..#.. ..#.. ..#..
+Z ##### ....# ...#. ..#.. .#... #.... #####
+a ..... ..... .###. ....# .#### #...# .####
+b #.... #.... ####. #...# #...# #...# ####.
+c .... .... .### #... #... #... .###
+d ....# ....# .#### #...# #...# #...# .####
+e ..... ..... .###. #...# ##### #.... .####
+f .## #.. ### #.. #.. #.. #..
+g ..... ..... .#### #...# #...# #...# .#### ....# .###.
+h #.... #.... ####. #...# #...# #...# #...#
+i # . # # # # #
+j ..# ... ..# ..# ..# ..# ..# ..# ##.
+k #... #... #..# #.#. ##.. #.#. #..#
+l #. #. #. #. #. #. .#
+m ....... ....... ######. #..#..# #..#..# #..#..# #..#..#
+n ..... ..... ####. #...# #...# #...# #...#
+o ..... ..... .###. #...# #...# #...# .###.
+p ..... ..... ####. #...# #...# #...# ####. #.... #....
+q ..... ..... .#### #...# #...# #...# .#### ....# ....#
+r .... .... #.## ##.. #... #... #...
+s ..... ..... .#### #.... .###. ....# ####.
+t .#. .#. ### .#. .#. .#. ..#
+u ..... ..... #...# #...# #...# #...# .####
+v ..... ..... #...# #...# #...# .#.#. ..#..
+w ....... ....... #..#..# #..#..# #..#..# #..#..# .##.##.
+x ..... ..... #...# .#.#. ..#.. .#.#. #...#
+y ..... ..... #...# #...# #...# #...# .#### ....# .###.
+z ..... ..... ##### ...#. ..#.. .#... #####
+0 .###. #...# #...# #.#.# #...# #...# .###.
+1 .#. ##. .#. .#. .#. .#. ###
+2 ####. ....# ....# .###. #.... #.... #####
+3 ####. ....# ....# .###. ....# ....# ####.
+4 #...# #...# #...# ##### ....# ....# ....#
+5 ##### #.... #.... ####. ....# ....# ####.
+6 .###. #.... #.... ####. #...# #...# .###.
+7 ##### ....# ....# ...#. ..#.. ..#.. ..#..
+8 .###. #...# #...# .###. #...# #...# .###.
+9 .###. #...# #...# .#### ....# ....# .###.
+. . . . . . . #
+, . . . . . . # #
+: . . # . . # .
+; . . # . . # . #
+! # # # # # . #
+? .###. #...# ....# ...#. ..#.. ..... ..#..
+' # # . . . . .
+" #.# #.# ... ... ... ... ...
+( .# #. #. #. #. #. .#
+) #. .# .# .# .# .# #.
+[ ## #. #. #. #. #. ##
+] ## .# .# .# .# .# ##
+{ ..# .#. .#. #.. .#. .#. ..#
+} #.. .#. .#. ..# .#. .#. #..
+/ ....# ....# ...#. ..#.. .#... #.... #....
+\ #.... #.... .#... ..#.. ...#. ....# ....#
+| # # # # # # #
+- .... .... .... #### .... .... ....
+_ ..... ..... ..... ..... ..... ..... .....  #####
++ ..... ..... ..#.. ..#.. ##### ..#.. ..#..
+= .... .... #### .... #### .... ....
+* ... ... #.# .#. #.# ... ...
+< ... ..# .#. #.. .#. ..# ...
+> ... #.. .#. ..# .#. #.. ...
+~ ..... ..... .#..# #.#.# #..#. ..... .....
+^ ..#.. .#.#. #...# ..... ..... ..... .....
+` #. .# .. .. .. .. ..
+# .#.#. .#.#. ##### .#.#. ##### .#.#. .#.#.
+$ ..#.. .#### #.... .###. ....# ####. ..#..
+% #...# #..#. ...#. ..#.. .#... .#..# #...#
+& .##.. #..#. #..#. .##.# #..#. #..#. .##.#
+@ .###. #...# #.### #.#.# #.### #.... .####
+· . . . # . . .
+• .. .. .. ## ## .. ..
+… ..... ..... ..... ..... ..... ..... #.#.#
+– .... .... .... #### .... .... ....
+— ...... ...... ...... ###### ...... ...... ......
+‘ .# #. .. .. .. .. ..
+’ .# #. .. .. .. .. ..
+“ .#.# #.#. .... .... .... .... ....
+” .#.# #.#. .... .... .... .... ....
+‹ ... ... ..# .#. #.. .#. ..#
+› ... ... #.. .#. ..# .#. #..
+« ..... ..... ..#.# .#.#. #.#.. .#.#. ..#.#
+» ..... ..... #.#.. .#.#. ..#.# .#.#. #.#..
+× ... ... ... #.# .#. #.# ...
+÷ ..... ..#.. ..... ##### ..... ..#.. .....
+° .#. #.# .#. ... ... ... ...
+± ..#.. ..#.. ##### ..#.. ..#.. ..... #####
+€ ..### .#... ####. .#... ####. .#... ..###
+£ ..##. .#... .#... ####. .#... .#... #####
+© .#####. #..##.# #.#...# #.#...# #..##.# .#####. .......
+ı . . # # # # #
+ß .##.. #..#. #..#. #.##. #...# #...# #.##.
+Æ .#### #..#. #..#. ##### #..#. #..#. #..##
+æ ....... ....... .##.##. ...#..# .###### #..#... .#####.
+Ø .###. #..## #..## #.#.# ##..# ##..# .###.
+ø ..... ..... .###. #..## #.#.# ##..# .###.
+Œ .#### #.#.. #.#.. #.### #.#.. #.#.. .####
+œ ....... ....... .##.##. #..#..# #..#### #..#... .##.###
+Ł .#... .#... .##.. ##... .#... .#... .####
+ł .#. .#. .## ##. .#. .#. ..#
+Đ .###. .#..# .#..# ###.# .#..# .#..# .###.
+đ ...#. ..### ...#. .#### #...# #...# .####
+Þ #.... ####. #...# #...# ####. #.... #....
+þ #.... #.... ####. #...# #...# #...# ####. #.... #....
+¿ ..#.. ..... ..#.. .#... #.... #...# .###.
+¡ # . # # # # #
+'''
 
-def glyphs():
+# what letters like ä are put together from: rows above the letter, from the top
+MARKS = {'\u0300': ('#..', '.#.'), '\u0301': ('..#', '.#.'), '\u0302': ('.#.', '#.#'), '\u0303': ('.#.#', '#.#.'), '\u0308': ('...', '#.#'), '\u030a': ('.#.', '#.#', '.#.'),
+         '\u0304': ('...', '###'), '\u0306': ('#.#', '.#.'), '\u0307': ('.', '#'), '\u030c': ('#.#', '.#.'), '\u030b': ('.#.#', '#.#.')}
+BELOW = {'\u0327': ('.#', '#.'), '\u0326': ('.#', '#.'), '\u0328': ('#.', '.#')}
+
+
+def glyphs(art=None):
     """Letter -> rows from the top, True where there is a square."""
     out = {}
-    for line in ART.strip().split('\n'):
-        name, *rows = line.split(' ')
+    for line in (art or CHUNKY).strip().split('\n'):
+        name, *rows = line.split()
         wide = max(map(len, rows))
         assert all(len(r) == wide for r in rows), line
         out[name] = np.array([[c == '#' for c in r] for r in rows])
@@ -77,7 +217,7 @@ def width(text, gap=1, blank=3):
 
 
 def picture(text, gap=1, blank=3):
-    """A word as squares, eight rows high."""
+    """A word in chunky letters as squares, eight rows high."""
     g, x = glyphs(), 0
     out = np.zeros((9, width(text, gap, blank)), bool)
     for c in text.upper():
@@ -90,18 +230,48 @@ def picture(text, gap=1, blank=3):
     return out[:8]
 
 
-def make(path):
+def accents(g):
+    """Letters with marks on them or below them, for the languages of Europe."""
+    out = {}
+    for code in range(0xC0, 0x250):
+        parts = unicodedata.normalize('NFD', chr(code))
+        if len(parts) != 2 or parts[0] not in g:
+            continue
+        base, mark = parts
+        b = g['ı'] if base == 'i' and mark in MARKS else g['j'][2:] if base == 'j' and mark in MARKS else g[base]
+        if base == 'j' and mark in MARKS:
+            b = np.vstack([np.zeros((2, b.shape[1]), bool), b])
+        high = np.nonzero(b.any(1))[0][0]   # its first row with ink
+        if mark in MARKS:
+            m = np.array([[c == '#' for c in r] for r in MARKS[mark]])
+            m = m[np.nonzero(m.any(1))[0][0]:]
+            w = max(b.shape[1], m.shape[1])
+            top = high - 1 - len(m) if base.islower() or mark != '\u0308' else high - 2
+            up = max(0, -top)
+            t = np.zeros((b.shape[0] + up, w), bool)
+            bx, mx = (w - b.shape[1]) // 2, (w - m.shape[1] + 1) // 2
+            t[up:, bx:bx + b.shape[1]] = b
+            t[top + up:top + up + len(m), mx:mx + m.shape[1]] |= m
+            out[chr(code)] = (t, up)
+        elif mark in BELOW:
+            m = np.array([[c == '#' for c in r] for r in BELOW[mark]])
+            t = np.zeros((max(9, b.shape[0]), max(2, b.shape[1])), bool)
+            t[:b.shape[0], :b.shape[1]] = b
+            mx = (b.shape[1] - 2) // 2 + (mark == '\u0328')
+            t[7:9, mx:mx + 2] |= m
+            out[chr(code)] = (t, 0)
+    return out
+
+
+def build(letters, tall, name, path):
+    """letters: character -> (rows from the top, how many of them lie above the usual top). tall is how high capitals are."""
     order, cmap, outlines, widths = ['.notdef', 'space'], {0x20: 'space', 0xA0: 'space'}, {}, {'.notdef': (600, 0), 'space': (400, 0)}
     outlines['.notdef'] = outlines['space'] = TTGlyphPen(None).glyph()
-    for ch, b in glyphs().items():
-        name = f'u{ord(ch):04X}'
-        order.append(name)
-        for c in {ch, ch.lower()}:   # small letters are written as capitals
-            cmap[ord(c)] = name
-        if ch == "'":
-            cmap[0x2019] = name
-        pen = TTGlyphPen(None)
-        open_runs = {}
+    for ch, (b, up) in letters.items():
+        g = f'u{ord(ch):04X}'
+        order.append(g)
+        cmap[ord(ch)] = g
+        pen, open_runs = TTGlyphPen(None), {}
         for j in range(b.shape[0] + 1):  # rows of squares, joined with the same row above
             now, i = {}, 0
             while j < b.shape[0] and i < b.shape[1]:
@@ -114,11 +284,11 @@ def make(path):
                 else:
                     i += 1
             for (a, e), start in open_runs.items():
-                x0, x1, y1, y0 = a * 100, e * 100, (8 - start) * 100, (8 - j) * 100
+                x0, x1, y1, y0 = a * 100, e * 100, (tall + up - start) * 100, (tall + up - j) * 100
                 pen.moveTo((x0, y0)), pen.lineTo((x0, y1)), pen.lineTo((x1, y1)), pen.lineTo((x1, y0)), pen.closePath()
             open_runs = now
-        outlines[name] = pen.glyph()
-        widths[name] = ((b.shape[1] + 1) * 100, 0)
+        outlines[g] = pen.glyph()
+        widths[g] = ((b.shape[1] + 1) * 100, 0)
     fb = FontBuilder(1000, isTTF=True)
     fb.setupGlyphOrder(order)
     fb.setupCharacterMap(cmap)
@@ -126,11 +296,21 @@ def make(path):
     glyf = fb.font['glyf']
     fb.setupHorizontalMetrics({g: (w, glyf[g].xMin if glyf[g].numberOfContours else 0) for g, (w, _) in widths.items()})
     fb.setupHorizontalHeader(ascent=900, descent=-200)
-    fb.setupNameTable({'familyName': 'OXYGEN Chunky', 'styleName': 'Regular'})
-    fb.setupOS2(sTypoAscender=900, sTypoDescender=-200, usWinAscent=900, usWinDescent=200, sCapHeight=800, sxHeight=800)
+    fb.setupNameTable({'familyName': name, 'styleName': 'Regular'})
+    fb.setupOS2(sTypoAscender=900, sTypoDescender=-200, usWinAscent=1100, usWinDescent=300, sCapHeight=tall * 100, sxHeight=500)
     fb.setupPost()
     fb.save(path)
 
 
+def make(folder):
+    big = {c: (b, 0) for c, b in glyphs(CHUNKY).items()}
+    for c in list(big):   # small letters are written as capitals
+        big[c.lower()] = big[c]
+    big['\u2019'] = big["'"]
+    build(big, 8, 'OXYGEN Chunky', os.path.join(folder, 'chunky.ttf'))
+    small = glyphs(PIXEL)
+    build({**{c: (b, 0) for c, b in small.items()}, **accents(small)}, 7, 'OXYGEN Pixel', os.path.join(folder, 'pixel.ttf'))
+
+
 if __name__ == '__main__':
-    make(sys.argv[1])
+    make(sys.argv[1] if len(sys.argv) > 1 else '.')

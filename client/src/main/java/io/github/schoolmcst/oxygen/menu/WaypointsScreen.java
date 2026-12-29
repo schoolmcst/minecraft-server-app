@@ -15,7 +15,7 @@ public final class WaypointsScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int w = Math.min(340, width - 24), h = Math.min(230, height - 24), x = (width - w) / 2, y = (height - h) / 2;
-		ui.pane(x, y, w, h);
+		ui.page(x, y, w, h);
 		header(ui, "Saved places", "Press B in the game to add one", x + 12, y + 11);
 		List<Waypoints.Point> all = List.copyOf(Waypoints.here(minecraft));
 		int ly = y + 40, lh = h - 52;

@@ -93,7 +93,7 @@ public final class ClientMenu extends OxScreen {
 	protected void paint(Ui ui) {
 		layout();
 		search.setVisible(page == Page.FEATURES && open == null);
-		ui.pane(px, py, pw, ph);
+		ui.page(px, py, pw, ph);
 
 		// ---- the bar
 		ui.fill(px + 2, py + BAR, pw - 4, 1, Skin.white(0.16f));

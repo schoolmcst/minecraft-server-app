@@ -22,7 +22,7 @@ public final class PacksScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int w = Math.min(430, width - 24), x = (width - w) / 2, top = Math.max(10, height / 2 - 130), h = height - top * 2;
-		ui.pane(x, top, w, h);
+		ui.page(x, top, w, h);
 		header(ui, "Modded worlds", "Each one has its own mods", x + 12, top + 11);
 		ui.button("new", Sign.PLUS, "New modded world", x + w - 136, top + 11, 124, 19, Ui.Kind.PRIMARY, true, () -> minecraft.gui.setScreen(new ModPickerScreen(this, null)));
 		int ly = top + 40, lh = h - 50;

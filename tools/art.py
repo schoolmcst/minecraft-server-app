@@ -14,12 +14,11 @@ A = os.path.join(ROOT, 'assets', 'oxygen')
 FONTS = '/usr/share/fonts/truetype/google-fonts/ofl/'
 HEAVY = FONTS + 'archivoblack/ArchivoBlack-Regular.ttf'  # two capes
 REGULAR = FONTS + '../Poppins-Regular.ttf'
-PIXEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', 'PixelifySans-Medium.ttf')
 CORAL, SUN, MINT, SKY, LILAC, SAND, INK = '#FF6257', '#FFD166', '#7FE0B0', '#7CC8FF', '#BBA8FF', '#E9D6B6', '#0A1620'
 
-# sizes of the main menu's lettering, in real pixels; the pixel letters are only sharp in steps of 9, the chunky ones in steps of 10
+# sizes of the main menu's lettering, in real pixels; our own letters are only sharp in steps of 10
 TEXT_SIZES = [11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 29, 32, 35, 38, 42, 46, 50, 55, 60, 66, 72, 80]
-PIXEL_SIZES, CHUNKY_SIZES = [9 * i for i in range(1, 13)], [10 * i for i in range(1, 13)]
+SQUARE_SIZES = [10 * i for i in range(1, 13)]
 
 
 def rgb(h, a=255):
@@ -505,34 +504,27 @@ def words():
     for d in (f, lic):
         shutil.rmtree(d, ignore_errors=True)
         os.makedirs(d)
-
-    def few(src, to, hints):
-        """Only the Latin letters; anything else is written by the game's own lettering."""
-        t = TTFont(src)
-        o = subset.Options(layout_features=['kern'], hinting=hints, notdef_outline=True)
-        cut = subset.Subsetter(o)
-        cut.populate(unicodes=list(range(0x20, 0x180)) + [0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2039, 0x203A])
-        cut.subset(t)
-        t.save(to)
     shutil.copy(REGULAR, os.path.join(f, 'regular.ttf'))
-    few(REGULAR, os.path.join(f, 'regular_latin.ttf'), False)
-    few(PIXEL, os.path.join(f, 'pixel.ttf'), True)   # its hints put every edge onto a pixel at sizes of 18, 27, 36 ...
-    letters.make(os.path.join(f, 'chunky.ttf'))
+    few = TTFont(REGULAR)  # for the main menu, only the Latin letters
+    cut = subset.Subsetter(subset.Options(layout_features=['kern'], hinting=False, notdef_outline=True))
+    cut.populate(unicodes=list(range(0x20, 0x180)) + [0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2039, 0x203A])
+    cut.subset(few)
+    few.save(os.path.join(f, 'regular_latin.ttf'))
+    letters.make(f)
     owner = TTFont(REGULAR)['name'].getDebugName(0)
     ofl = open(FONTS + 'firasans/OFL.txt', encoding='utf-8').read()
     with open(os.path.join(lic, 'Poppins-OFL.txt'), 'w', encoding='utf-8') as o:
         o.write(owner + '\n\n' + ofl[ofl.index('This Font Software is licensed'):])
-    shutil.copy(PIXEL.replace('-Medium.ttf', '-OFL.txt'), lic)
     ttf = lambda file, size, over: {'type': 'ttf', 'file': 'oxygen:' + file + '.ttf', 'size': size, 'oversample': over, 'shift': [0.0, 0.0]}
     rest = {'type': 'reference', 'id': 'minecraft:default'}
     # The game shows the drawn letters pixel by pixel, so they are only sharp when they are drawn for exactly the size of a pixel:
     # one set for every GUI scale. Skin picks the right one.
-    for name, (file, size) in {'body': ('regular', 8.2), 'small': ('regular', 7.4), 'heavy': ('pixel', 9.0), 'title': ('chunky', 10.0)}.items():
+    for name, (file, size) in {'body': ('regular', 8.2), 'small': ('regular', 7.4), 'heavy': ('pixel', 10.0), 'title': ('chunky', 10.0)}.items():
         for scale in range(1, 9):
             with open(os.path.join(f, f'{name}{scale}.json'), 'w') as o:
                 json.dump({'providers': [ttf(file, size, float(scale)), rest]}, o)
     # The main menu grows with the window, so its lettering comes in many sizes, named after their height in real pixels. Skin.java has the same lists.
-    for file, short, sizes in (('regular_latin', 'r', TEXT_SIZES), ('pixel', 'p', PIXEL_SIZES), ('chunky', 'c', CHUNKY_SIZES)):
+    for file, short, sizes in (('regular_latin', 'r', TEXT_SIZES), ('pixel', 'p', SQUARE_SIZES), ('chunky', 'c', SQUARE_SIZES)):
         for px in sizes:
             with open(os.path.join(f, f'{short}{px}.json'), 'w') as out:
                 json.dump({'providers': [ttf(file, float(px), 1.0)]}, out)
@@ -548,8 +540,7 @@ def launcher():
             os.remove(os.path.join(RES, n))
     for n in ('regular', 'pixel', 'chunky'):
         shutil.copy(os.path.join(A, 'font', n + '.ttf'), RES)
-    for n in ('Poppins', 'PixelifySans'):
-        shutil.copy(os.path.join(ROOT, 'licenses', n + '-OFL.txt'), RES)
+    shutil.copy(os.path.join(ROOT, 'licenses', 'Poppins-OFL.txt'), RES)
     for n in ('signs', 'gradients', 'wordmark'):
         shutil.copy(os.path.join(A, 'textures', 'gui', n + '.png'), RES)
     for n in os.listdir(os.path.join(A, 'textures', 'scene')):

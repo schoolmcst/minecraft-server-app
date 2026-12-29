@@ -43,7 +43,7 @@ public final class HudEditor extends OxScreen {
 		}
 		int w = 250, x = (width - w) / 2, y = height / 2 - 24;
 		if (!any) {
-			ui.pane(x, y, w, 48);
+			ui.page(x, y, w, 48);
 			ui.center(Skin.heavy("Nothing is switched on yet"), width / 2, y + 12, Skin.TEXT);
 			ui.center(Skin.small("Switch on something from On screen, then come back."), width / 2, y + 27, Skin.MUTED);
 		}

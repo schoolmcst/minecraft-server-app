@@ -43,7 +43,7 @@ public final class RestartScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		int w = Math.min(290, width - 24), h = 116, x = (width - w) / 2, y = (height - h) / 2;
-		ui.pane(x, y, w, h);
+		ui.page(x, y, w, h);
 		String title = pack == null ? "Back to normal?" : "Ready to play";
 		ui.text(Skin.title(title), x + 16, y + 15, Skin.TEXT);
 		if (pack != null) ui.right(Skin.heavy(ui.trimHeavy(pack.name, w - 44 - ui.width(Skin.title(title)))), x + w - 16, y + 15, Skin.SUN);

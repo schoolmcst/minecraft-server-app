@@ -153,7 +153,7 @@ public final class TitleMenu {
 		int ink = Skin.white(part * (0.94f + 0.06f * t));
 		ui.pane(x, y + dy, TILE_W, TILE_H, part, t);
 		ui.signOnSky(e.sign, mid, y + dy + 26, 35 + 5 * t, ink);
-		ui.largeOnSky(e.name, mid, y + dy + TILE_H - 7.5f, 9, Face.PIXEL, ink, 0.5f, TILE_W - 8);
+		ui.largeOnSky(e.name, mid, y + dy + TILE_H - 7, 10, Face.PIXEL, ink, 0.5f, TILE_W - 8);
 		ui.focus(e.id, x, y + dy, TILE_W, TILE_H);
 		ui.zone(e.id, x, y, TILE_W, TILE_H, e.act);
 	}
@@ -166,7 +166,7 @@ public final class TitleMenu {
 		ui.pane(left, y + dy, COLUMN, ROW_H, part, 0);
 		ui.lit(left, y + dy, COLUMN, ROW_H, (0.42f + 0.34f * t) * part, part);
 		ui.signOnSky(Sign.SLIDERS, left + 14, y + dy + ROW_H / 2f, 12, ink);
-		ui.largeOnSky("Client", left + 26, y + dy + 13.2f, 9, Face.PIXEL, ink, 0, 60);
+		ui.largeOnSky("Client", left + 26, y + dy + 13.5f, 10, Face.PIXEL, ink, 0, 60);
 		ui.large("Mods, HUD, crosshair", left + COLUMN - 9, y + dy + 12.4f, 6.2f, Face.TEXT, Skin.white(0.88f * part), 1, 90);
 		ui.focus(id, left, y + dy, COLUMN, ROW_H);
 		ui.zone(id, left, y, COLUMN, ROW_H, () -> go(new ClientMenu(screen, ClientMenu.Page.FEATURES)));
@@ -177,7 +177,7 @@ public final class TitleMenu {
 		float t = lit(id, left, y, wide, ROW_H), dy = (1 - part) * 10 - t;
 		ui.pane(left, y + dy, wide, ROW_H, part, t);
 		ui.signOnSky(Sign.GEAR, left + 14, y + dy + ROW_H / 2f, 12, Skin.white(part));
-		ui.largeOnSky("Options", left + 26, y + dy + 13.2f, 9, Face.PIXEL, Skin.white(part), 0, wide - 30);
+		ui.largeOnSky("Options", left + 26, y + dy + 13.5f, 10, Face.PIXEL, Skin.white(part), 0, wide - 30);
 		ui.focus(id, left, y + dy, wide, ROW_H);
 		ui.zone(id, left, y, wide, ROW_H, () -> go(new OptionsScreen(screen, mc.options)));
 	}
@@ -211,11 +211,11 @@ public final class TitleMenu {
 	private void you(float part) {
 		String name = mc.getUser().getName();
 		boolean in = mc.getUser().getAccessToken().length() > 100; // the token of a real sign-in is long
-		int bw = Math.clamp(Math.round(ui.large(name, 0, 0, 9, Face.PIXEL, 0, 0)) + 42, 96, 142), bh = 30, x = right - bw;
+		int bw = Math.clamp(Math.round(ui.large(name, 0, 0, 10, Face.PIXEL, 0, 0)) + 42, 96, 142), bh = 30, x = right - bw;
 		float t = lit("you", x, top, bw, bh), y = top - (1 - part) * 10;
 		ui.pane(x, y, bw, bh, part, t);
 		if (part > 0.6f) Person.face(ui, x + 15, y + 15, 20);
-		ui.largeOnSky(name, x + 31, y + 13.4f, 9, Face.PIXEL, Skin.white(part), 0, bw - 38);
+		ui.largeOnSky(name, x + 31, y + 13.5f, 10, Face.PIXEL, Skin.white(part), 0, bw - 38);
 		ui.slab(x + 31, y + 18.6f, 4, 4, Skin.alpha(in ? Skin.MINT : 0xFF8790AC, part));
 		ui.large(in ? "Signed in" : "Offline", x + 38, y + 22.8f, 6.4f, Face.TEXT, Skin.white(0.80f * part), 0);
 		ui.focus("you", x, y, bw, bh);
@@ -237,21 +237,22 @@ public final class TitleMenu {
 		ui.focus("allservers", ax, ay, 54, 12);
 		ui.zone("allservers", ax, ay, 54, 12, () -> go(new ServersScreen(screen)));
 		int y = stripY + 18;
+		float size = ui.same(rows.stream().limit(slots).map(r -> r.data.name).toList(), 10, Face.PIXEL, cw - 30);
 		for (int i = 0; i < Math.min(slots, rows.size() + 1); i++) {
 			int x = stripX + 8 + i * (cw + 4);
-			if (i < rows.size()) server(rows.get(i), "server" + i, x, y, cw, dy, part);
+			if (i < rows.size()) server(rows.get(i), "server" + i, x, y, cw, dy, part, size);
 			else add(x, y, cw, dy, part);
 		}
 	}
 
-	private void server(ServerRows.Row r, String id, int x, int y, int cw, float dy, float part) {
+	private void server(ServerRows.Row r, String id, int x, int y, int cw, float dy, float part, float size) {
 		float t = lit(id, x, y, cw, CARD_H);
 		ui.slab(x, y + dy, cw, CARD_H, Skin.white(0.07f * part));
 		ui.lit(x, y + dy, cw, CARD_H, 0.32f * t, 0);
 		ui.frame(x, y + dy, cw, CARD_H, Skin.white(0.16f * part * (1 - t)));
 		ui.lit(x, y + dy, cw, CARD_H, 0, t);
 		if (part > 0.6f) ServerIcon.draw(ui, r, x + 4, y + dy + 4, 17);
-		ui.large(r.data.name, x + 26, y + dy + 11.6f, 9, Face.PIXEL, Skin.white(part), 0, cw - 30);
+		ui.large(r.data.name, x + 26, y + dy + 11.5f, size, Face.PIXEL, Skin.white(part), 0, cw - 30);
 		int dot = r.on() ? Skin.MINT : r.off() ? 0xFF8790AC : Skin.SUN;
 		ui.slab(x + 26, y + dy + 16, 3, 3, Skin.alpha(dot, part));
 		String line = r.on() ? r.data.players != null ? r.data.players.online() + " online" : "Online" : r.off() ? "Offline" : "Checking";
