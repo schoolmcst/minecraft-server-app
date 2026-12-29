@@ -90,8 +90,13 @@ def by_hand():
     time.sleep(12)
     w.find()
     w.grid = (w.w, w.h)
+    w.click(w.w / 2, w.h - 211)  # the page with all versions, and back
+    time.sleep(1.5)
+    screen('versions')
+    w.escape()
+    time.sleep(1)
     screen('window')
-    w.click(328 + (w.w - 346) / 2, w.h - 226)  # Play, as Window.java places it
+    w.click(w.w / 2, w.h - 276)  # Play, as Window.java places it
     time.sleep(3)
     screen('code')
     end = time.time() + 400

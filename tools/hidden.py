@@ -132,8 +132,19 @@ def oxygen(name, extra):
     time.sleep(12)
     w.find()
     w.grid = (w.w, w.h)
+    if name == 'stand':  # once by hand: the page with all versions, the kind "OXYGEN", and the first one there
+        top = (w.h - min(600, w.h - 48)) / 2
+        w.click(w.w / 2, w.h - 211)
+        time.sleep(1.5)
+        screen('versions')
+        w.click(w.w / 2 - 344, top + 93)
+        time.sleep(1)
+        screen('versions-oxygen')
+        w.click(w.w / 2 - 312, top + 179)
+        time.sleep(1)
+        screen('chosen')
     began = time.time()
-    w.click(328 + (w.w - 346) / 2, w.h - 226)  # Play, as Window.java places it
+    w.click(w.w / 2, w.h - 276)  # Play, as Window.java places it
     return p
 
 

@@ -21,7 +21,8 @@ final class Look {
     private Look() { }
 
     static final Color TEXT = Color.WHITE, MUTED = white(178), WARN = new Color(0xFFB3A8), MINT = new Color(0x5CE08A), INK = new Color(0x2A0F1C);
-    private static final Color NIGHT = new Color(0x0A0D1C), GOLD = new Color(0xFFC533), CORAL = new Color(0xFF6F5E), ROSE = new Color(0xF0529C), WOOD = new Color(0x1C0C12);
+    static final Color GOLD = new Color(0xFFC533), CORAL = new Color(0xFF6F5E), ROSE = new Color(0xF0529C);
+    private static final Color NIGHT = new Color(0x0A0D1C), WOOD = new Color(0x1C0C12);
     /** Lettering for texts, for names and buttons, for headings, and the pixel one for Play. */
     static final Font BODY = font("regular.ttf"), MEDIUM = font("medium.ttf"), BOLD = font("bold.ttf"), CHUNKY = font("chunky.ttf");
     private static final Font OTHER = new Font(Font.SANS_SERIF, Font.PLAIN, 12); // for alphabets that these don't have
@@ -30,7 +31,7 @@ final class Look {
 
     /** The icons the launcher uses, by their name in tools/icons.py. */
     enum Icon {
-        SLIDERS(1), PLUS(7), MINUS(8), NEXT(10), SEARCH(11), FOLDER(14), CROSS(16), CUBE(19), SUN(33), CHIP(36), BOLT(43);
+        PLUS(7), MINUS(8), NEXT(10), SEARCH(11), FOLDER(14), CHECK(15), CROSS(16), CHIP(36), BOLT(43);
 
         final int place;
 
@@ -186,12 +187,30 @@ final class Look {
         }
 
         /** Lettering; {@code base} is the line it stands on, {@code side} is 0 when x is its left end, 0.5 for the middle and 1 for the right end. Returns how wide it is. */
-        double text(String s, Font f, float size, double x, double base, Color c, double side) {
+        double text(String s, Font f, float size, double x, double base, Paint c, double side) {
             g.setFont(sized(f, size, k, s));
             double w = g.getFont().getStringBounds(s, g.getFontRenderContext()).getWidth();
-            g.setColor(c);
+            g.setPaint(c);
             g.drawString(s, (float) Math.round(x * k - w * side), px(base));
             return w / k;
+        }
+
+        /** A cube seen from one of its corners; the colors are for its top, its left and its right side. */
+        void cube(double cx, double cy, double size, Color[] c) {
+            double x = cx * k, y = cy * k, a = size * k * 0.43, b = size * k * 0.25;
+            double[][] sides = {{0, -2 * b, a, -b, 0, 0, -a, -b}, {-a, -b, 0, 0, 0, 2 * b, -a, b}, {a, -b, 0, 0, 0, 2 * b, a, b}};
+            for (int i = 0; i < 3; i++) {
+                java.awt.geom.Path2D q = new java.awt.geom.Path2D.Double();
+                for (int j = 0; j < 8; j += 2) {
+                    if (j == 0) q.moveTo(x + sides[i][0], y + sides[i][1]);
+                    else q.lineTo(x + sides[i][j], y + sides[i][j + 1]);
+                }
+                q.closePath();
+                g.setColor(c[i]);
+                g.fill(q);
+                g.setStroke(new BasicStroke((float) (size * k * 0.06), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); // soft corners, and no gaps between the sides
+                g.draw(q);
+            }
         }
 
         // -------------------------------------------------------------- pixel things
@@ -234,10 +253,10 @@ final class Look {
             for (int j = 0; j < 12; j++) for (int i = 0; i < 12; i++) if (TOOLS.getRGB(4 * 24 + i, j) >>> 24 > 127) g.fillRect(x + i * n, y + j * n, n, n);
         }
 
-        /** A pixel picture, every pixel of it about {@code size} large. */
-        void picture(BufferedImage p, double x, double y, double size) {
+        /** A pixel picture with its middle at cx, every pixel of it about {@code size} large. */
+        void picture(BufferedImage p, double cx, double y, double size) {
             int n = Math.max(1, (int) Math.round(size * k));
-            g.drawImage(p, px(x), px(y), p.getWidth() * n, p.getHeight() * n, null);
+            g.drawImage(p, px(cx) - p.getWidth() * n / 2, px(y), p.getWidth() * n, p.getHeight() * n, null);
         }
     }
 
@@ -278,9 +297,11 @@ final class Look {
             if (main) {
                 p.gold(0, 0, w, h, hot, on);
                 Color ink = on ? BRIGHT_INK : new Color(0x2C2836);
-                p.play(42, h / 2.0 - 3, 30, ink);
-                p.text(getText(), CHUNKY, 30, 74, h / 2.0 + 3, ink, 0);
-                p.text(below, MEDIUM, 14f, 75, h / 2.0 + 21, ink, 0);
+                String say = p.trim(below, MEDIUM, 14f, w - 84);
+                double x = Math.max(20, (w - 46 - Math.max(p.wide(CHUNKY, 30, getText()), p.wide(MEDIUM, 14f, say))) / 2);
+                p.play(x + 15, h / 2.0 - 3, 30, ink);
+                p.text(getText(), CHUNKY, 30, x + 46, h / 2.0 + 3, ink, 0);
+                p.text(say, MEDIUM, 14f, x + 47, h / 2.0 + 21, ink, 0);
                 if (isFocusOwner() && !hot) p.ring(6, 6, w - 12, h - 16, 2, 1, new Color(28, 12, 18, 130));
             } else {
                 double r = Math.min(12, h / 2.0);
@@ -296,6 +317,35 @@ final class Look {
                 if (tw > 0) p.text(getText(), MEDIUM, SIZE, x + sw, h / 2.0 + 5, ink, 0);
                 if (isFocusOwner() && !hot) p.ring(0, 0, w, h, r, 2, usual ? white(230) : white(200));
             }
+            p.done();
+        }
+    }
+
+    /** Opens the page with all versions. It has the cube of the one that is chosen, and lies on a pane of glass. */
+    static class Drop extends JButton {
+        Color[] cube = {white(120), white(80), white(50)};
+
+        Drop(String text, Runnable act) {
+            super(text);
+            plain(this);
+            addActionListener(e -> act.run());
+        }
+
+        @Override
+        public Dimension getPreferredSize() { return new Dimension(wide(this, MEDIUM, 14f, getText()) + 86, 42); }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Pen p = new Pen(g0);
+            int w = getWidth(), h = getHeight();
+            boolean on = isEnabled(), hot = on && getModel().isRollover();
+            if (hot) p.lit(0, 0, w, h, h / 2.0, 0.42f, 1f);
+            p.cube(25, h / 2.0, 20, cube);
+            p.text(getText(), MEDIUM, 14f, 44, h / 2.0 + 5, on ? TEXT : white(100), 0);
+            p.g.rotate(Math.PI / 2, p.px(w - 24), p.px(h / 2.0));
+            p.icon(Icon.NEXT, w - 24, h / 2.0, 14, white(!on ? 80 : hot ? 255 : 170));
+            p.g.rotate(-Math.PI / 2, p.px(w - 24), p.px(h / 2.0));
+            if (isFocusOwner() && !hot) p.ring(0, 0, w, h, h / 2.0, 2, white(200));
             p.done();
         }
     }
@@ -420,11 +470,11 @@ final class Look {
         private final long start = System.nanoTime();
         private final You you = You.find();
         private int standX = 500, floorY = 330, sunX = 430, tall = 200; // in Swing's pixels, set by whoever puts something onto the bank
-        private boolean calm;
+        private boolean calm, asleep;
         private int beat;
 
         // painted once for the size of the window, in real pixels
-        private BufferedImage back, clouds, mirrored, front, soft;
+        private BufferedImage back, clouds, mirrored, front, soft, far;
         private int s, x, y, madeW, madeH, madeStand, madeFloor;
 
         /** A pane of dark glass: where it is, and how round its corners are. */
@@ -439,12 +489,30 @@ final class Look {
             for (int i = 0; i < b.length; i++) b[i] = new float[]{(i + r.nextFloat()) / b.length, 14 + r.nextFloat() * 14, r.nextFloat() * 1000};
             new Timer(75, e -> {
                 java.awt.Window w = SwingUtilities.getWindowAncestor(this);
-                if (isShowing() && w != null && w.isActive() && (!calm || ++beat % 3 == 0)) repaint(); // it rests while another window is in front
+                if (!asleep && isShowing() && w != null && w.isActive() && (!calm || ++beat % 3 == 0)) repaint(); // it rests while another window is in front
             }).start();
         }
 
         /** Moves less while there is real work to do. */
         void calm(boolean on) { calm = on; }
+
+        /** Stands still, because a page covers all of it. */
+        void sleep(boolean on) { asleep = on; }
+
+        /** The whole view out of focus and darker, in real pixels: what is behind a page that covers the window. */
+        BufferedImage softly(Pen p) {
+            prepare(p); // nobody sees this panel now, so it would not do that by itself when the window gets larger
+            if (far == null || far.getWidth() != madeW || far.getHeight() != madeH) {
+                far = sheet(madeW, madeH, true);
+                Graphics2D g = far.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g.drawImage(soft, -COARSE, -COARSE, (soft.getWidth() + 2) * COARSE, (soft.getHeight() + 2) * COARSE, null); // its edges would fade to black
+                g.setColor(night(120));
+                g.fillRect(0, 0, madeW, madeH);
+                g.dispose();
+            }
+            return far;
+        }
 
         /** Where you stand and the sun comes up, from the corner of this panel. {@code tall} is the room above the bank, 0 for nobody there. */
         void place(int stand, int floor, int sun, int tall) {
@@ -510,6 +578,7 @@ final class Look {
         /** The whole view very small and soft, for the glass. */
         private void blurred() {
             panes.clear();
+            far = null;
             BufferedImage all = sheet(madeW, madeH, true);
             Graphics2D g = pen(all);
             g.drawImage(back, 0, 0, null);
@@ -632,7 +701,7 @@ final class Look {
             }
             if (tall > 0 && you == null) explorer(p, time);
             else if (tall > 0) {
-                int n = Math.max(1, (int) Math.round(Math.clamp(tall / 33, 1, 6) * p.k));
+                int n = Math.max(1, (int) Math.round(Math.clamp(Math.min(tall / 33, 4 + tall / 100), 1, 9) * p.k));
                 g.setColor(new Color(4, 6, 15, 110));
                 g.fillRect(madeStand - 6 * n, madeFloor - n / 3, 12 * n, n * 2 / 3);
                 you.draw(g, madeStand, madeFloor, n, 0.38 + 0.12 * Math.sin(time * 0.6));
@@ -643,7 +712,7 @@ final class Look {
 
         /** Breathes, blinks and looks around a little. */
         private void explorer(Pen p, float time) {
-            int n = Math.max(1, (int) Math.round(Math.clamp(tall / 44, 1, 4) * p.k)), w = EXPLORER.getWidth(), up = Math.sin(time * 2.1) > 0.35 ? 1 : 0, legs = 34;
+            int n = Math.max(1, (int) Math.round(Math.clamp(Math.min(tall / 44, 2 + tall / 100), 1, 6) * p.k)), w = EXPLORER.getWidth(), up = Math.sin(time * 2.1) > 0.35 ? 1 : 0, legs = 34;
             int px = madeStand - w * n / 2 - n, py = madeFloor - 44 * n;
             Graphics2D g = p.g;
             g.setColor(new Color(4, 6, 15, 110));

@@ -11,7 +11,7 @@ you want it.
 
 1. Open `OXYGEN-setup.exe`. Windows may say it doesn't know the app, because it isn't signed with a paid certificate:
    choose **More info**, then **Run anyway**.
-2. Open **OXYGEN** from the desktop, pick a Minecraft version and press **Play**.
+2. Open **OXYGEN** from the desktop and press **Play**. Under it, **Change version** has all other Minecraft versions.
 3. Minecraft opens. OXYGEN uses the normal Minecraft Launcher for that, but out of sight: it opens it, presses **Play** in it
    and closes it again once the game is there. If that launcher needs something from you, it shows up. The first time it may
    point out that this is a modified version, which is normal for anything with mods: tick the box, press **Play** there, and
@@ -44,9 +44,9 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 
 ## Other Minecraft versions
 
-The launcher lists every version, from the newest snapshot to the oldest ones. **OXYGEN** next to a version means OXYGEN's
-own menus are there. **FPS** means it starts with the FPS boost, and with shaders where Iris supports it. The rest start as plain
-Minecraft.
+**Change version** under Play shows every version, from the newest snapshot to the oldest ones. **OXYGEN** on a version means
+OXYGEN's own menus are there. A small lightning bolt means it starts with the FPS boost, and with shaders where Iris supports
+it. The rest start as plain Minecraft.
 
 ## Good to know
 

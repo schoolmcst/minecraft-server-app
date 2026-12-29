@@ -27,7 +27,7 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
 - `tools/art.py` draws every picture and writes the font files (run it after changing the look), `tools/chain.py` plays the
   whole chain, `tools/release.py` puts a release together.
 
-## The look (0.4.0, 29 Dec 2026)
+## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the
 character in the middle, a gold Play button and a servers panel; northern lights over a lake, dark see-through buttons and an
 orange-to-pink highlight; square tiles with white pixel tools on them. OXYGEN's version of that is drawn from scratch: no
@@ -54,11 +54,13 @@ area, and any other side tab and also change up the game version search bar and 
 - **Lettering**: the game copies letters pixel by pixel, so they must be made for exactly the size they are shown at. Normal
   menus have one font per GUI scale (`Skin.body` and so on), the main menu a ladder of sizes in real pixels (`Ui.large`).
 - **Launcher** (`Look.java`, `Window.java`): the same with Java2D. `Look.Pen` draws in real pixels at every Windows scale (100, 125,
-  150 % ...), `Look.Air` is the landscape and the glass on it (`Hero.arrange` says where). Left: search, one row of kinds, the
-  versions. Under Play: what the version comes with, or what is going on. Bottom: the bar with the settings. The player's own
-  character stands there (`You.java`) once OXYGEN's menu has been open in the game, which leaves a copy of the skin in
-  `.minecraft/oxygen/you.png`; until then our explorer does. The tests press Play by its place (`tools/hidden.py`,
-  `tools/direct.py`), so change those when it moves.
+  150 % ...), `Look.Air` is the landscape and the glass on it (`Hero.arrange` says where). Everything stands in the middle, one
+  below the other: the name, the player, Play, "Change version", what is going on, and the bar with the settings. The version list
+  used to be a column on the left; after two looks for it the owner said "Please change this bar. I don't like it. It doesn't look
+  good. Make it something different.", so **no list at the side**: `Versions.java` is a page over the whole window with tiles, a
+  search and four kinds. The player's own character stands there (`You.java`) once OXYGEN's menu has been open in the game,
+  which leaves a copy of the skin in `.minecraft/oxygen/you.png`; until then our explorer does. The tests press Play, "Change
+  version" and a tile by their places (`tools/hidden.py`, `tools/direct.py`), so change those when they move.
 
 ## Ship an update
 1. Change the code. For a new client: `version` in `client/gradle.properties`. For a new launcher: `VERSION` in
