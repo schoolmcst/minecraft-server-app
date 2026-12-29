@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Not a test. Looks things up on a machine that has the whole internet, because the place where OXYGEN is written hasn't.
+Runs with "[ask]" in the commit message; everything it writes into the folder is shared on the branch oxygen-pictures.
+      ask.py <folder for the answers>"""
+import concurrent.futures, io, json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request, zipfile
+
+OUT = os.path.abspath(sys.argv[1])
+os.makedirs(OUT, exist_ok=True)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import runtime
+
+AGENT = {'User-Agent': 'schoolmcst/oxygen-tests (github.com/schoolmcst/minecraft-server-app)'}
+
+
+def get(url, tries=4):
+    for n in range(tries):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=60).read()
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 400, 403, 410) or n == tries - 1:
+                raise
+        except OSError:
+            if n == tries - 1:
+                raise
+        time.sleep(3 * (n + 1))
+
+
+def js(url):
+    return json.loads(get(url))
+
+
+def save(name, what):
+    with open(os.path.join(OUT, name), 'w', encoding='utf-8') as f:
+        f.write(what if isinstance(what, str) else json.dumps(what, indent=1))
+
+
+pool = concurrent.futures.ThreadPoolExecutor(8)
+
+# ---------------------------------------------------------------- Minecraft itself
+manifest = js('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')
+releases = [v for v in manifest['versions'] if v['type'] == 'release']
+games = dict(zip([v['id'] for v in releases], pool.map(lambda v: js(v['url']), releases)))
+save('minecraft.txt', '\n'.join(f"{i:9} java {g.get('javaVersion')} new-style {'arguments' in g} client {g['downloads']['client']['size'] >> 20} MB defaults {json.dumps(g.get('arguments', {}).get('default-user-jvm'))}" for i, g in games.items()))
+
+# ---------------------------------------------------------------- Forge and NeoForge
+promos = js('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json')
+save('forge-promotions.json', promos)
+meta = get('https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml').decode()
+forge = re.findall(r'<version>([^<]+)</version>', meta)
+save('forge-versions.txt', '\n'.join(forge))
+for n in ('neoforge', 'forge'):
+    try:
+        save(f'neoforge-versions-{n}.json', js(f'https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/{n}'))
+    except Exception as e:
+        save(f'neoforge-versions-{n}.json', str(e))
+neo = js('https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge')['versions']
+
+# ---------------------------------------------------------------- which speed mods there are
+MODS = '''sodium iris lithium ferrite-core immediatelyfast entityculling modernfix modernfix-mvus krypton krypton-reno krypton-foxified moreculling badoptimizations
+better-block-entities ebe scalablelux starlight starlight-forge starlight-neoforge phosphor lazydfu dfu-but-lazy c2me-fabric c2me-neoforge noisium noisiumforked fast-noise faster-random threadtweak smoothboot-fabric
+smooth-boot dynamic-fps memoryleakfix embeddium rubidium magnesium oculus radium canary radium-reforged saturn clumps ksyxis language-reload remove-reloading-screen fastquit
+vintagefix celeritas celeritas-dynamic-lights foamfix betterfps ai-improvements fastload spark nvidium sodium-extra reeses-sodium-options indium sodium-options-api
+hydrogen cull-leaves cull-less-leaves enhancedblockentities fps-reducer patcher angelica hodgepodge optifine optifabric optigui archaicfix alternate-current servercore very-many-players
+fabric-api cloth-config architectury-api modmenu moonrise-opt lmd structure-layout-optimizer async structure-essentials get-it-together-drops immersive-optimization ferritecore
+bobby exordium particle-core particlecore moreculling ixeris renderscale packet-fixer connector connectorextras forgified-fabric-api unimixins mixinbootstrap mixinbooter'''.split()
+
+
+def project(slug):
+    try:
+        p = js(f'https://api.modrinth.com/v2/project/{slug}')
+        files = js(f'https://api.modrinth.com/v2/project/{slug}/version')
+    except Exception as e:
+        return slug, None, str(e)
+    best = {}
+    for v in files:  # newest first
+        for l in v['loaders']:
+            for g in v['game_versions']:
+                if g not in games:
+                    continue
+                k = f'{l} {g}'
+                rank = {'release': 0, 'beta': 1, 'alpha': 2}[v['version_type']]
+                if k not in best or rank < best[k][0]:
+                    best[k] = (rank, v['version_number'], v['version_type'], v['date_published'][:10], [(d['project_id'], d['dependency_type']) for d in v['dependencies']])
+    return slug, {k: p.get(k) for k in ('id', 'title', 'downloads', 'client_side', 'server_side', 'project_type', 'license', 'status', 'updated')}, best
+
+
+order = {v['id']: i for i, v in enumerate(releases)}
+lines, everything = [], {}
+for slug, p, best in pool.map(project, dict.fromkeys(MODS)):
+    if p is None:
+        lines.append(f'{slug}: {best}')
+        continue
+    everything[slug] = {'project': p, 'best': best}
+    lines.append(f"\n{slug} [{p['id']}] \"{p['title']}\" {p['downloads']} downloads, {p['license']['id']}, client {p['client_side']} server {p['server_side']}")
+    by = {}
+    for k in best:
+        l, g = k.split(' ', 1)
+        by.setdefault(l, []).append(g)
+    for l, gs in by.items():
+        gs.sort(key=order.get)
+        lines.append(f"   {l}: " + ' '.join(g + ('' if best[f'{l} {g}'][2] == 'release' else '~' + best[f'{l} {g}'][2]) for g in gs))
+        needs = sorted({d[0] for g in gs for d in best[f'{l} {g}'][4] if d[1] == 'required'})
+        clash = sorted({d[0] for g in gs for d in best[f'{l} {g}'][4] if d[1] == 'incompatible'})
+        if needs or clash:
+            lines.append(f'      needs {needs} clashes {clash}')
+save('speed-mods.txt', '\n'.join(lines))
+save('speed-mods.json', everything)
+ids = sorted({d[0] for e in everything.values() for b in e['best'].values() for d in b[4] if d[0]})
+save('names.json', {p['id']: p['slug'] for i in range(0, len(ids), 80) for p in js('https://api.modrinth.com/v2/projects?ids=' + urllib.parse.quote(json.dumps(ids[i:i + 80])))})
+
+# ---------------------------------------------------------------- modpacks
+facets = urllib.parse.quote('[["project_type:modpack"]]')
+packs = js(f'https://api.modrinth.com/v2/search?limit=60&index=downloads&facets={facets}')
+save('packs.json', packs)
+first = packs['hits'][0]
+save('pack-project.json', js('https://api.modrinth.com/v2/project/' + first['project_id']))
+save('pack-versions.json', js('https://api.modrinth.com/v2/project/' + first['project_id'] + '/version')[:3])
+sizes = []
+for h in packs['hits'][:25]:
+    try:
+        v = js('https://api.modrinth.com/v2/project/' + h['project_id'] + '/version')[0]
+        f = next((x for x in v['files'] if x['primary']), v['files'][0])
+        z = zipfile.ZipFile(io.BytesIO(get(f['url'])))
+        i = json.loads(z.read('modrinth.index.json'))
+        hosts = {}
+        for x in i['files']:
+            for u in x['downloads']:
+                hosts[u.split('/')[2]] = hosts.get(u.split('/')[2], 0) + 1
+        env = {}
+        for x in i['files']:
+            e = json.dumps(x.get('env'))
+            env[e] = env.get(e, 0) + 1
+        sizes.append(f"{h['slug']}: {i['dependencies']} {len(i['files'])} files, {sum(x['fileSize'] for x in i['files']) >> 20} MB, pack {f['size'] >> 20} MB, {hosts}, {env}, folders {sorted({n.split('/')[0] + '/' + n.split('/')[1] for n in z.namelist() if n.count('/') > 0 and not n.endswith('/')})[:14]}, icon {h['icon_url']}")
+    except Exception as e:
+        sizes.append(f"{h['slug']}: {e!r}")
+save('packs.txt', '\n'.join(sizes))
+
+# ---------------------------------------------------------------- the installers
+work = '/tmp/ask'
+os.makedirs(work, exist_ok=True)
+
+
+def java(component):
+    d = f'{work}/java/{component}'
+    if not os.path.exists(d + '/bin/java'):
+        runtime.fetch(d, component)
+    return d + '/bin/java'
+
+
+def newest_forge(mc):
+    v = promos['promos'].get(mc + '-recommended') or promos['promos'].get(mc + '-latest')
+    return next((f for f in forge if f == f'{mc}-{v}' or f.startswith(f'{mc}-{v}-')), None) if v else None
+
+
+def newest_neo(mc):
+    p = mc.split('.')
+    want = (p + ['0'])[1:3] if p[0] == '1' else (p + ['0', '0'])[:3]
+    fit = [v for v in neo if re.fullmatch(r'[\d.]+(-beta)?', v) and v.split('-')[0].split('.')[:len(want)] == want and len(v.split('-')[0].split('.')) == (3 if p[0] == '1' else 4)]
+    return ([v for v in fit if 'beta' not in v] or fit or [None])[-1]
+
+
+def installer(kind, mc):
+    v = newest_forge(mc) if kind == 'forge' else newest_neo(mc)
+    if not v:
+        return f'{kind} {mc}: none'
+    url = (f'https://maven.minecraftforge.net/net/minecraftforge/forge/{v}/forge-{v}-installer.jar' if kind == 'forge'
+           else f'https://maven.neoforged.net/releases/net/neoforged/neoforge/{v}/neoforge-{v}-installer.jar')
+    say = [f'\n===== {kind} {mc}: {v}', url]
+    try:
+        data = get(url)
+        for s in ('.sha1', '.sha256'):
+            try:
+                say.append(f'{s}: {get(url + s).decode()[:80]}')
+            except Exception as e:
+                say.append(f'{s}: {e}')
+        z = zipfile.ZipFile(io.BytesIO(data))
+        jar = f'{work}/{kind}-{mc}.jar'
+        open(jar, 'wb').write(data)
+        prof = json.loads(z.read('install_profile.json'))
+        save(f'installer-{kind}-{mc}-profile.json', prof)
+        say.append(f"{len(data) >> 10} KB, keys {list(prof)}, spec {prof.get('spec')}, json {prof.get('json')}, {len(prof.get('processors', []))} processors")
+        if 'versionInfo' in prof:
+            return '\n'.join(say)
+        save(f'installer-{kind}-{mc}-version.json', json.loads(z.read(prof.get('json', '/version.json').lstrip('/'))))
+        for comp in dict.fromkeys([games[mc].get('javaVersion', {}).get('component', 'jre-legacy'), 'java-runtime-epsilon']):
+            to = f'{work}/to-{kind}-{mc}-{comp}'
+            os.makedirs(to)
+            open(to + '/launcher_profiles.json', 'w').write('{"profiles":{}}')
+            for flag in ('--installClient',) if kind == 'forge' else ('--install-client', '--installClient'):
+                t = time.time()
+                r = subprocess.run([java(comp), '-Djava.awt.headless=true', '-jar', jar, flag, to], cwd=to, capture_output=True, text=True, timeout=900)
+                out = r.stdout + r.stderr
+                made = [os.path.relpath(os.path.join(d, f), to) for d, _, fs in os.walk(to) for f in fs]
+                say.append(f'--- Java {comp} {flag}: ended with {r.returncode} after {time.time() - t:.0f} s, {len(made)} files, {sum(os.path.getsize(os.path.join(to, m)) for m in made) >> 20} MB; versions: {[m for m in made if m.startswith("versions")]}')
+                say.append(out[:500] + '\n ... \n' + out[-900:])
+                if r.returncode == 0:
+                    save(f'installer-{kind}-{mc}-{comp}.log', out)
+                    save(f'installer-{kind}-{mc}-{comp}-files.txt', '\n'.join(sorted(made)))
+                    break
+            shutil.rmtree(to, ignore_errors=True)
+    except Exception as e:
+        say.append(repr(e))
+    return '\n'.join(say)
+
+
+for c in ('jre-legacy', 'java-runtime-gamma', 'java-runtime-delta', 'java-runtime-epsilon'):
+    java(c)
+want = [('forge', m) for m in ('26.4.1', '26.4', '26.1.2', '1.21.11', '1.21.1', '1.20.1', '1.19.2', '1.18.2', '1.16.5', '1.12.2', '1.10.2', '1.8.9', '1.7.10', '1.6.4')] + [('neoforge', m) for m in ('26.4.1', '26.3', '1.21.11', '1.21.1', '1.20.4', '1.20.2')]
+with concurrent.futures.ThreadPoolExecutor(3) as three:
+    save('installers.txt', '\n'.join(three.map(lambda w: installer(*w), want)))
+print(open(os.path.join(OUT, 'installers.txt')).read()[-6000:])

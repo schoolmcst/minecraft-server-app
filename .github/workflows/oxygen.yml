@@ -62,9 +62,28 @@ jobs:
           git init -q -b oxygen-pictures && git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Test pictures" --allow-empty
           git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-pictures
 
+  # "[ask]": only look something up on a machine with the whole internet (tools/ask.py) and share the answers
+  ask:
+    name: Ask
+    if: contains(github.event.head_commit.message, '[ask]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v6
+      - name: Look it up
+        run: python3 tools/ask.py /tmp/p/answers
+      - name: Share it
+        if: always()
+        env: { TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/p && cd /tmp/p
+          git init -q -b oxygen-pictures && git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Answers" --allow-empty
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-pictures
+
   build:
     name: Build
-    if: "!contains(github.event.head_commit.message, '[look]')"
+    if: "!contains(github.event.head_commit.message, '[look]') && !contains(github.event.head_commit.message, '[ask]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
