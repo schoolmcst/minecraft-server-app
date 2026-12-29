@@ -34,7 +34,7 @@ final class Hands {
 
     record Step(Page page, int press) { }
 
-    private static final String KIND = System.getProperty("oxygen.window", "MCLWindow");
+    private static final String KIND = System.getProperty("oxygen.window", "MCLWindow"), TITLE = "Minecraft Launcher";
 
     /** The way a page names OXYGEN's entry: the name, then the version file. */
     static String entry(Catalog.Version v, String id) { return "OXYGEN " + v.id + " " + id; }
@@ -73,6 +73,8 @@ final class Hands {
     private final long start = System.nanoTime();
     private final Instant since = Instant.now().minusMillis(1500);
     private final Set<Long> earlier = new HashSet<>();
+    private String kind = KIND;
+    private long owner; // the program whose windows of that kind are meant; 0: all of them
     private final Thread rescue = new Thread(this::back);
     private String last = "";
 
@@ -119,10 +121,22 @@ final class Hands {
         } catch (IOException ignored) { }
     }
 
+    /** The windows of the Minecraft Launcher. */
+    private List<Win> theirs() {
+        List<Win> all = Sys.windows(kind);
+        return owner == 0 ? all : all.stream().filter(w -> w.pid() == owner).toList();
+    }
+
+    /** Whether somebody has the Minecraft Launcher open on the screen. */
+    static boolean open() { return Sys.windows(KIND).stream().anyMatch(Win::visible) || Sys.titled(TITLE).stream().anyMatch(Hands::byName); }
+
+    /** Another build of it may call its kind of window something else. */
+    private static boolean byName(Win w) { return w.title().equals(TITLE) && !w.kind().equals(KIND) && !w.kind().matches("CabinetWClass|Chrome_.*|Mozilla.*|ApplicationFrameWindow"); }
+
     /** Every window of the Minecraft Launcher becomes see-through as soon as it is there. Returns the main one. */
     private Win hide() {
         Win main = null;
-        for (Win w : Sys.windows(KIND)) {
+        for (Win w : theirs()) {
             if (!hidden.containsKey(w.id())) {
                 hidden.put(w.id(), -1.0);
                 note("window \"" + w.title() + "\"" + (w.visible() ? "" : ", not shown yet"));
@@ -132,7 +146,7 @@ final class Hands {
             double t = hidden.get(w.id());
             if (t < 0) hidden.put(w.id(), t = seconds());
             if (seconds() - t < 5) Sys.bar(w.id(), false); // the task bar notices new windows a little later
-            if (main == null || w.title().equals("Minecraft Launcher")) main = w;
+            if (main == null || w.title().equals(TITLE)) main = w;
         }
         return main;
     }
@@ -155,15 +169,20 @@ final class Hands {
         if (shown) return;
         shown = true;
         back();
-        for (Win w : Sys.windows(KIND)) if (w.visible()) Sys.front(w.id());
+        for (Win w : theirs()) if (w.visible()) Sys.front(w.id());
     }
 
     private static End stop(String why) { return new End(null, 0, why); }
 
     private End go() throws InterruptedException {
         tell.accept("Starting Minecraft " + version, share());
-        while (hide() == null) {
+        for (int i = 1; hide() == null; i++) {
             if (seconds() > 60) return stop("The Minecraft Launcher didn't open. Open it yourself and press Play there.");
+            if (i % 12 == 0) for (Win w : Sys.titled(TITLE)) if (byName(w)) {
+                kind = w.kind();
+                owner = w.pid();
+                note("its window is a " + kind);
+            }
             Thread.sleep(25);
         }
         double pressed = -9, played = -1, odd = -1, lost = -1, moved = seconds(), ran = -1; // ran: when the game's program was there last
@@ -191,14 +210,14 @@ final class Hands {
 
             // the launcher
             Win w = null;
-            for (Win x : Sys.windows(KIND)) if (x.visible() && x.title().equals("Minecraft Launcher")) w = x;
+            for (Win x : theirs()) if (x.visible() && x.title().equals(TITLE)) w = x;
             if (w == null) { // closed by the player, by itself for the game, or for an update of its own
                 if (lost < 0) lost = seconds();
                 if (seconds() - lost > (played >= 0 && !asked ? 60 : shown ? 5 : 30)) return stop("Press Play when you want to try again.");
                 continue;
             }
             lost = -1;
-            if (Sys.windows(KIND).stream().anyMatch(x -> x.visible() && !x.title().isEmpty() && !x.title().equals("Minecraft Launcher"))) {
+            if (theirs().stream().anyMatch(x -> x.visible() && !x.title().isEmpty() && !x.title().equals(TITLE))) {
                 show("Sign in to the Minecraft Launcher first. After that OXYGEN goes on by itself.");
                 continue;
             }
@@ -302,20 +321,20 @@ final class Hands {
     /** The game is on the screen: the Minecraft Launcher isn't needed any more. If it doesn't close, it is at least visible again. */
     void leave() throws InterruptedException {
         if ("no".equals(Kit.get("close", "yes"))) {
-            for (Win w : Sys.windows(KIND)) if (w.visible()) Sys.small(w.id());
+            for (Win w : theirs()) if (w.visible()) Sys.small(w.id());
             back();
             note("left the Minecraft Launcher in the task bar");
             return;
         }
-        for (Win w : Sys.windows(KIND)) if (w.visible()) Sys.close(w.id());
-        for (int i = 0; i < 40 && Sys.windows(KIND).stream().anyMatch(Win::visible); i++) Thread.sleep(250);
+        for (Win w : theirs()) if (w.visible()) Sys.close(w.id());
+        for (int i = 0; i < 40 && theirs().stream().anyMatch(Win::visible); i++) Thread.sleep(250);
         back();
-        note("closed the Minecraft Launcher: " + Sys.windows(KIND).stream().noneMatch(Win::visible));
+        note("closed the Minecraft Launcher: " + theirs().stream().noneMatch(Win::visible));
     }
 
     /** The game closed right away. The Minecraft Launcher knows why, so it comes back. */
     void sorry() {
         back();
-        for (Win w : Sys.windows(KIND)) if (w.visible()) Sys.front(w.id());
+        for (Win w : theirs()) if (w.visible()) Sys.front(w.id());
     }
 }

@@ -614,7 +614,7 @@ final class Window extends JFrame {
             return;
         }
         List<ProcessHandle> open = Official.running();
-        if (!open.isEmpty()) {
+        if (!open.isEmpty() && (!Sys.able() || Hands.open())) { // without a window there is nothing to interrupt
             Object[] ways = {"Close it for me", "Cancel"};
             int a = JOptionPane.showOptionDialog(this, "The Minecraft Launcher is open. It only notices OXYGEN when it starts, so it has to close first.\nA game that is already running keeps running.",
                     "OXYGEN", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, ways, ways[0]);
