@@ -42,15 +42,15 @@ final class Game {
     /** On a Mac the Minecraft Launcher still does it, because nothing here was ever tried on one. */
     static boolean possible() { return !Kit.MAC; }
 
-    /**
-     * Gets everything ready and starts it. {@code id} is what {@link Prepare} returned: OXYGEN's own version file, or the
-     * plain version.
-     */
-    static Process start(Catalog.Version v, String id, SignIn.Account who, int memoryGb, BiConsumer<String, Double> tell) throws IOException, InterruptedException {
-        return new Game(tell).run(v, id, who, memoryGb);
+    /** Gets everything ready and starts it. {@code s} is what {@link Prepare} returned. */
+    static Process start(Setup s, SignIn.Account who, boolean boost, int memoryGb, BiConsumer<String, Double> tell) throws IOException, InterruptedException {
+        return new Game(tell).run(s, who, Speed.java(s, boost, memoryGb));
     }
 
-    private Process run(Catalog.Version v, String id, SignIn.Account who, int memoryGb) throws IOException, InterruptedException {
+    /** {@code told} is what Java should be told, or null for what the Minecraft Launcher says to it anyway. */
+    private Process run(Setup s, SignIn.Account who, String told) throws IOException, InterruptedException {
+        Catalog.Version v = s.game;
+        String id = s.file();
         tell.accept("Looking up what Minecraft " + v.id + " needs", 0.01);
         Object game = v.game();
         if (game == null) throw new IOException("Mojang's file about " + v.id + " can't be read right now. Try again in a minute.");
@@ -59,11 +59,13 @@ final class Game {
         if (!id.equals(v.id)) own = Kit.Json.parse(Files.readString(extra));
 
         // Java first: it is the largest part, and nothing works without it
-        Path program = java(game);
+        Path program = java(game, false);
 
         libraries(own);
         libraries(game);
-        Path client = Kit.MINECRAFT.resolve("versions").resolve(v.id).resolve(v.id + ".jar");
+        // Forge knows the game's file by the name of its own version file and keeps away from it
+        String jar = own == null || s.loader.fabric() ? v.id : id;
+        Path client = Kit.MINECRAFT.resolve("versions").resolve(jar).resolve(jar + ".jar");
         want(Kit.Json.get(game, "downloads", "client"), client);
         classpath.put("client", client);
         Path log = null;
@@ -91,7 +93,7 @@ final class Game {
         fill.put("user_properties", "{}");
         fill.put("version_name", id);
         fill.put("version_type", Kit.Json.str(game, "type"));
-        fill.put("game_directory", Kit.MINECRAFT.toString());
+        fill.put("game_directory", s.place().toString());
         fill.put("assets_root", assets.toString());
         fill.put("game_assets", flat.toString());
         fill.put("assets_index_name", index);
@@ -105,10 +107,7 @@ final class Game {
         List<String> cmd = new ArrayList<>();
         cmd.add(program.toString());
         List<String> defaults = given(Kit.Json.list(game, "arguments", "default-user-jvm"));
-        if (memoryGb > 0) {
-            cmd.add("-Xmx" + memoryGb + "G");
-            for (String s : defaults.isEmpty() ? OLD_DEFAULTS : defaults) if (!Official.aboutMemory(s)) cmd.add(s);
-        } else cmd.addAll(defaults.isEmpty() ? OLD_DEFAULTS : defaults);
+        cmd.addAll(told != null ? List.of(told.split(" ")) : defaults.isEmpty() ? OLD_DEFAULTS : defaults);
         List<String> start = given(Kit.Json.list(game, "arguments", "jvm"));
         cmd.addAll(start.isEmpty() ? OLD_START : start);
         cmd.addAll(given(Kit.Json.list(own, "arguments", "jvm")));
@@ -116,24 +115,53 @@ final class Game {
         String main = Kit.Json.str(own, "mainClass");
         cmd.add(main != null ? main : Kit.Json.str(game, "mainClass"));
         List<String> args = new ArrayList<>();
-        String old = Kit.Json.str(game, "minecraftArguments");
+        String old = Kit.Json.str(own, "minecraftArguments"); // Forge repeats all of them
+        if (old == null) old = Kit.Json.str(game, "minecraftArguments");
         if (old != null) args.addAll(List.of(old.trim().split("\\s+")));
         args.addAll(given(Kit.Json.list(game, "arguments", "game")));
         args.addAll(given(Kit.Json.list(own, "arguments", "game")));
-        for (String s : List.of("--clientId", "--xuid")) { // only for Microsoft's statistics about its own launcher
-            int i = args.indexOf(s);
+        for (String a : List.of("--clientId", "--xuid")) { // only for Microsoft's statistics about its own launcher
+            int i = args.indexOf(a);
             if (i >= 0) args.subList(i, Math.min(i + 2, args.size())).clear();
         }
         cmd.addAll(args);
-        cmd.replaceAll(s -> fill(s, fill));
+        cmd.replaceAll(a -> fill(a, fill));
         String more = System.getProperty("oxygen.args"); // for the automatic tests
         if (more != null) cmd.addAll(1, List.of(more.split(" ")));
 
         tell.accept("Starting Minecraft " + v.id, 1.0);
-        Files.createDirectories(Kit.MINECRAFT);
-        ProcessBuilder b = new ProcessBuilder(cmd).directory(Kit.MINECRAFT.toFile()).redirectErrorStream(true);
-        for (String s : List.of("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH")) b.environment().remove(s); // meant for other programs
+        Files.createDirectories(s.place());
+        ProcessBuilder b = new ProcessBuilder(cmd).directory(s.place().toFile()).redirectErrorStream(true);
+        for (String e : List.of("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH")) b.environment().remove(e); // meant for other programs
         return b.start();
+    }
+
+    /** The game itself, in the place where the Minecraft Launcher keeps it, too. */
+    static Path client(Catalog.Version v) throws IOException, InterruptedException {
+        Path to = Kit.MINECRAFT.resolve("versions").resolve(v.id).resolve(v.id + ".jar");
+        Object d = Kit.Json.get(v.game(), "downloads", "client");
+        if (d == null) {
+            if (Files.exists(to)) return to;
+            throw new IOException("Mojang's file about " + v.id + " can't be read right now. Try again in a minute.");
+        }
+        get(new Want(Kit.Json.str(d, "url"), to, Kit.Json.str(d, "sha1"), size(d)));
+        return to;
+    }
+
+    /** The Java for a version, for programs without a window. When the Minecraft Launcher has it already, that one will do. */
+    static Path java(Object game, BiConsumer<String, Double> tell) throws IOException, InterruptedException {
+        String part = Kit.Json.str(game, "javaVersion", "component"), folder = Kit.WINDOWS ? "windows-x64" : Kit.MAC ? "mac-os" : "linux";
+        if (part == null) part = "jre-legacy";
+        List<Path> places = new ArrayList<>(List.of(Kit.MINECRAFT.resolve("runtime")));
+        if (Kit.WINDOWS) {
+            if (System.getenv("LOCALAPPDATA") != null) places.add(Path.of(System.getenv("LOCALAPPDATA"), "Packages", "Microsoft.4297127D64EC6_8wekyb3d8bbwe", "LocalCache", "Local", "runtime"));
+            for (String p : List.of("ProgramFiles(x86)", "ProgramFiles")) if (System.getenv(p) != null) places.add(Path.of(System.getenv(p), "Minecraft Launcher", "runtime"));
+        }
+        for (Path p : places) {
+            Path bin = p.resolve(part).resolve(folder).resolve(part).resolve("bin").resolve(Kit.WINDOWS ? "java.exe" : "java");
+            if (Files.exists(bin)) return bin;
+        }
+        return new Game((s, d) -> tell.accept(s, d / 0.25)).java(game, true);
     }
 
     /** What the game says in its first minutes, without anything that could be used to play as this person. */
@@ -357,8 +385,8 @@ final class Game {
 
     // ------------------------------------------------------------------ Java
 
-    /** The Java this version was made for, the same one the Minecraft Launcher uses. */
-    private Path java(Object game) throws IOException, InterruptedException {
+    /** The Java this version was made for, the same one the Minecraft Launcher uses. {@code bare} is for programs without a window. */
+    private Path java(Object game, boolean bare) throws IOException, InterruptedException {
         String part = Kit.Json.str(game, "javaVersion", "component");
         if (part == null) part = "jre-legacy";
         boolean arm = ARCH.equals("aarch64");
@@ -374,7 +402,7 @@ final class Game {
         if (r == null) throw new IOException("Mojang has no Java for this version on this computer.");
         String sum = Kit.Json.str(r, "manifest", "sha1");
         Path root = Kit.HOME.resolve("runtime"), home = root.resolve(plain(part) + "-" + sum.substring(0, 10)), done = home.resolve(".complete");
-        Path java = home.resolve("bin").resolve(Kit.WINDOWS ? "javaw.exe" : "java");
+        Path java = home.resolve("bin").resolve(!Kit.WINDOWS ? "java" : bare ? "java.exe" : "javaw.exe");
         if (Files.exists(done) && Files.exists(java)) return java;
 
         Path list = Kit.HOME.resolve("cache").resolve("runtime-" + part + ".json");

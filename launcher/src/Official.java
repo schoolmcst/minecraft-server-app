@@ -17,10 +17,10 @@ final class Official {
         return false;
     }
 
+    /** {@code java} is what Java should be told, or null for what the Minecraft Launcher says to it anyway. */
     @SuppressWarnings("unchecked")
-    static void addProfile(String versionId, Catalog.Version v, int memoryGb, byte[] icon) throws IOException, InterruptedException {
+    static void addProfile(Setup s, String java, byte[] icon) throws IOException {
         boolean any = false;
-        String mc = v.id, java = memoryGb > 0 ? "-Xmx" + memoryGb + "G" + usual(v) : null;
         for (String n : FILES) {
             Path f = Kit.MINECRAFT.resolve(n);
             if (!Files.exists(f)) continue;
@@ -28,14 +28,17 @@ final class Official {
             if (!(o instanceof Map<?, ?>)) throw new IOException(n + " can't be read");
             Map<String, Object> root = (Map<String, Object>) o;
             Map<String, Object> all = root.get("profiles") instanceof Map<?, ?> m ? (Map<String, Object>) m : new LinkedHashMap<>();
-            String now = Instant.now().truncatedTo(ChronoUnit.MILLIS).toString(), key = "oxygen-" + mc;
+            String now = Instant.now().truncatedTo(ChronoUnit.MILLIS).toString(), key = "oxygen-" + s.key(), before = "oxygen-" + s.game.id;
+            if (!s.game.menu && all.get(before) instanceof Map<?, ?> old && before.equals(old.get("lastVersionId"))) all.remove(before); // what 0.4 called Fabric without OXYGEN's menus
             Map<String, Object> p = all.get(key) instanceof Map<?, ?> m ? (Map<String, Object>) m : new LinkedHashMap<>();
             p.putIfAbsent("created", now);
             p.put("icon", "data:image/png;base64," + Base64.getEncoder().encodeToString(icon));
             p.put("lastUsed", now); // the newest one is the one already chosen when the Minecraft Launcher opens
-            p.put("lastVersionId", versionId);
-            p.put("name", "OXYGEN " + mc);
+            p.put("lastVersionId", s.file());
+            p.put("name", s.entry());
             p.put("type", "custom");
+            if (s.apart()) p.put("gameDir", s.place().toString());
+            else p.remove("gameDir");
             if (java != null) p.put("javaArgs", java);
             else p.remove("javaArgs");
             all.put(key, p);
@@ -49,18 +52,6 @@ final class Official {
         }
         if (!any) throw new IOException("Open the Minecraft Launcher once and sign in, then come back here.");
     }
-
-    /**
-     * What the Minecraft Launcher tells Java on its own, for example to clean up memory without small freezes. It leaves all of
-     * that out once an entry says anything to Java itself, so with a chosen amount of memory the rest has to be repeated.
-     */
-    static String usual(Catalog.Version v) throws InterruptedException {
-        StringBuilder b = new StringBuilder();
-        for (String s : Game.given(Kit.Json.list(v.game(), "arguments", "default-user-jvm"))) if (!aboutMemory(s) && !s.isBlank() && !s.contains(" ")) b.append(' ').append(s);
-        return b.toString();
-    }
-
-    static boolean aboutMemory(String s) { return s.matches("-Xm.*|.*RAMPercentage=.*|.*HeapSizeLimit=.*"); }
 
     /** The launcher reads its list only when it starts, and writes it back when it closes. */
     static List<ProcessHandle> running() {

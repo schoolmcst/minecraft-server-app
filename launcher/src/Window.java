@@ -1,7 +1,9 @@
-// The launcher's one window: you on the bank of the lake, Play below you, a button to pick another version, and the settings at the bottom.
+// The launcher's one window: you on the bank of the lake, Play below you, what to play with below that, and the settings, your mods, worlds
+// and screenshots on a bar at the bottom.
 
 import java.awt.*;
 import java.awt.event.*;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -10,16 +12,23 @@ import javax.swing.*;
 
 final class Window extends JFrame {
     private Catalog catalog;
-    private Catalog.Version chosen;
+    private Setup chosen;
     private final Look.Air all = new Look.Air();
-    private final Versions versions = new Versions(all, this::choose, this::back);
+    private final Versions versions = new Versions(all, this::version, this::back);
+    private final PackPage packs = new PackPage(all, this::pack, this::take, this::back);
+    private final ModPage modPage = new ModPage(all, this::back);
+    private final WorldPage worldPage = new WorldPage(all, this::back);
+    private final PhotoPage photoPage = new PhotoPage(all, this::back);
     private final Look.Btn play = new Look.Btn("Play", null, true, this::play);
+    private final Map<Loader, Look.Pick> with = new EnumMap<>(Loader.class);
+    private final Look.Pick modpacks = new Look.Pick(Look.Icon.LAYERS, "Modpacks", this::modpacks);
     private final Look.Drop change = new Look.Drop("Change version", this::pick);
     private final Look.Btn account = new Look.Btn("Sign in", null, false, this::account);
-    private final Look.Btn copy = new Look.Btn("Copy code", null, false, () -> copy(true)), page = new Look.Btn("Open page", null, false, () -> browse()), stop = new Look.Btn("Cancel", null, false, () -> stopped = true);
+    private final Look.Btn copy = new Look.Btn("Copy code", null, false, () -> copy(true)), page = new Look.Btn("Open page", null, false, this::browse), stop = new Look.Btn("Cancel", null, false, () -> stopped = true);
     private final Look.Btn less = new Look.Btn("", Look.Icon.MINUS, false, () -> memory(-1)), more = new Look.Btn("", Look.Icon.PLUS, false, () -> memory(1));
     private final Look.Cell boost = new Look.Cell(Look.Icon.BOLT, "FPS boost", true, !"no".equals(Kit.get("boost", "yes")), this::boost);
-    private final Look.Cell folder = new Look.Cell(Look.Icon.FOLDER, "My mods", false, false, this::openFolder);
+    private final Look.Cell mods = new Look.Cell(Look.Icon.PUZZLE, "Mods", false, false, () -> open(modPage)), worlds = new Look.Cell(Look.Icon.GLOBE, "Worlds", false, false, () -> open(worldPage)),
+            photos = new Look.Cell(Look.Icon.PHOTO, "Screenshots", false, false, () -> open(photoPage));
     private final Hero hero = new Hero();
     private String line = "Loading the version list…"; // what there is to say; null for nothing
     private double share = -1;
@@ -27,6 +36,7 @@ final class Window extends JFrame {
     private SignIn.Code code; // while the player signs in on Microsoft's page
     private volatile boolean stopped;
     private boolean unlisted; // Mojang doesn't know OXYGEN yet; asked once each time OXYGEN opens
+    private int counting;
 
     Window() {
         super("OXYGEN");
@@ -34,37 +44,154 @@ final class Window extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         Rectangle free = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds(); // small laptops with large letters
         setMinimumSize(new Dimension(Math.min(960, free.width), Math.min(610, free.height)));
-        setSize(Math.min(1020, free.width), Math.min(660, free.height));
+        setSize(Math.min(1080, free.width), Math.min(710, free.height));
         setLocationRelativeTo(null);
         all.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
+        with.put(Loader.OXYGEN, new Look.Pick(Look.Icon.BUBBLES, "OXYGEN", () -> with(Loader.OXYGEN)));
+        with.put(Loader.VANILLA, new Look.Pick(Look.Icon.CUBE, "Vanilla", () -> with(Loader.VANILLA)));
+        with.put(Loader.FABRIC, new Look.Pick(Look.Icon.SPOOL, "Fabric", () -> with(Loader.FABRIC)));
+        with.put(Loader.FORGE, new Look.Pick(Look.Icon.ANVIL, "Forge", () -> with(Loader.FORGE)));
+        with.put(Loader.NEOFORGE, new Look.Pick(Look.Icon.HAMMER, "NeoForge", () -> with(Loader.NEOFORGE)));
+        hero.fill();
         all.add(hero, BorderLayout.CENTER);
         setContentPane(all);
-        setGlassPane(versions);
-        play.setEnabled(false);
-        change.setEnabled(false);
         less.getAccessibleContext().setAccessibleName("Less memory");
         more.getAccessibleContext().setAccessibleName("More memory");
-        folder.setToolTipText("Open the folder for mods of your own");
         getRootPane().setDefaultButton(play);
+        getRootPane().setTransferHandler(new Drops());
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowOpened(WindowEvent e) { hero.requestFocusInWindow(); } // the Enter key is for Play, and nothing else lights up
         });
+        able(false);
         settings();
     }
 
-    // ------------------------------------------------------------------ the version
+    /** What can be pressed while nothing is being started. */
+    private void able(boolean yes) {
+        play.setEnabled(yes);
+        change.setEnabled(yes);
+        modpacks.setEnabled(yes);
+        for (Look.Pick p : with.values()) p.setEnabled(yes);
+        for (JComponent c : List.of(mods, worlds, photos, boost, less, more)) c.setEnabled(yes);
+    }
 
-    /** Opens the page with all versions. */
+    // ------------------------------------------------------------------ what to play
+
+    /** One of the loaders. The version is the one it was played with last; a second click opens the page with all of them. */
+    private void with(Loader l) {
+        if (busy || catalog == null) return;
+        if (chosen != null && chosen.pack == null && chosen.loader == l) {
+            select();
+            pick();
+            return;
+        }
+        Catalog.Version v = last(l);
+        if (v == null) {
+            select();
+            say(l == Loader.OXYGEN ? "OXYGEN's own files can't be reached right now. Try again in a few minutes." : l.label + "'s list can't be loaded right now. Try again in a few minutes.", -1, true);
+        } else choose(new Setup(v, l), hello(l));
+    }
+
+    /** What you say about it the moment it is chosen. */
+    private static String hello(Loader l) {
+        return switch (l) {
+            case OXYGEN -> "All of OXYGEN: my own menus, cosmetics, servers and modded worlds.";
+            case VANILLA -> "Plain Minecraft, the way Mojang makes it. No mods in here.";
+            case FABRIC -> "For Fabric mods. Light and very fast.";
+            case FORGE -> "For Forge mods. It has worlds of its own, so mods can't break the normal ones.";
+            case NEOFORGE -> "For newer mods that ask for NeoForge. It has worlds of its own, too.";
+            case QUILT -> null;
+        };
+    }
+
+    /** The version that was picked for this loader, or its newest one. */
+    private Catalog.Version last(Loader l) {
+        String id = Kit.get("version." + l.id(), null);
+        Catalog.Version v = id == null ? null : catalog.find(id);
+        return v != null && v.with(l) ? v : catalog.best(l);
+    }
+
+    private void modpacks() {
+        if (busy || catalog == null) return;
+        Pack p = chosen != null && chosen.pack != null ? null : Pack.find(Kit.get("pack", ""));
+        if (p != null && catalog.find(p.mc) != null) pack(p);
+        else {
+            select();
+            packs.open(this, chosen == null ? null : chosen.pack);
+            getRootPane().setDefaultButton(null);
+        }
+    }
+
+    /** Opens the page with all versions, or the one with all modpacks. */
     private void pick() {
         if (busy || catalog == null) return;
         getRootPane().setDefaultButton(null); // the Enter key belongs to that page now
-        versions.open(catalog, chosen);
+        if (chosen != null && chosen.pack != null) packs.open(this, chosen.pack);
+        else versions.open(this, catalog, chosen == null ? Loader.OXYGEN : chosen.loader, chosen == null ? null : chosen.game);
     }
 
+    private void open(Page p) {
+        if (busy || chosen == null) return;
+        if (p == modPage && chosen.mods() == null) {
+            say("Vanilla can't load mods. Take OXYGEN, Fabric, Forge or NeoForge for that.", -1, false);
+            return;
+        }
+        getRootPane().setDefaultButton(null);
+        if (p == modPage) modPage.open(this, chosen);
+        else if (p == worldPage) worldPage.open(this, chosen);
+        else photoPage.open(this);
+    }
+
+    /** A page was closed. */
     private void back() {
         getRootPane().setDefaultButton(play);
         hero.requestFocusInWindow();
+        count();
+    }
+
+    /** From the page with all versions. */
+    private void version(Loader l, Catalog.Version v) {
+        Kit.set("version." + l.id(), v == catalog.best(l) ? null : v.id); // whoever plays the newest one gets the next one, too
+        choose(new Setup(v, l), null);
+    }
+
+    private void pack(Pack p) {
+        Catalog.Version v = catalog.find(p.mc);
+        if (v == null) {
+            say(p.name + " is for Minecraft " + p.mc + ", and Mojang's list doesn't have that.", -1, true);
+            return;
+        }
+        Kit.set("pack", p.id);
+        int need = Speed.wants(p.mods), has = Speed.total();
+        choose(new Setup(v, p.loader, p), (p.mods > 0 ? p.mods + " mods for " : "For ") + "Minecraft " + p.mc + (p.loader == Loader.VANILLA ? "" : " with " + p.loader.label) + "."
+                + (p.mods <= 50 ? "" : need * 2 <= has ? " It likes " + need + " GB of memory. Your PC has " + has + ", so that fits." : " It likes " + need + " GB of memory, and your PC has " + has + " in all. It may be slow."));
+    }
+
+    private void choose(Setup s, String hello) {
+        chosen = s;
+        Kit.set("loader", s.pack != null ? "pack" : s.loader.id());
+        play.below = s.below();
+        play.repaint();
+        change.setText(s.pack != null ? "Change modpack" : "Change version");
+        change.cube = Versions.cube(s.loader, s.game);
+        change.photo = s.pack == null ? null : s.pack.icon == null ? "" : s.pack.icon;
+        change.repaint();
+        select();
+        if (!busy) {
+            bad = false;
+            share = -1;
+            line = hello;
+            able(true);
+        }
+        settings();
+        count();
+    }
+
+    /** Lights up what is chosen. */
+    private void select() {
+        with.forEach((l, p) -> p.setSelected(chosen != null && chosen.pack == null && chosen.loader == l));
+        modpacks.setSelected(chosen != null && chosen.pack != null);
     }
 
     /** What's new, once after an update. */
@@ -77,24 +204,39 @@ final class Window extends JFrame {
         Kit.set("news", c.news);
     }
 
-    private void choose(Catalog.Version v) {
-        if (chosen != null && v != chosen) Kit.set("version", v.id); // picked by hand; without that it stays with the newest one
-        chosen = v;
-        play.below = "Minecraft " + v.id;
-        play.repaint();
-        change.cube = Versions.cube(v);
-        change.repaint();
-        if (!busy) {
-            bad = false;
-            share = -1;
-            line = !catalog.reached && v.fabric ? "OXYGEN's own files can't be reached right now, so its menus are missing. Try again in a few minutes."
-                    : v.menu ? null
-                    : v.fabric ? "OXYGEN's menus aren't on this version yet. " + (v.boost ? "The FPS boost works." : "It starts with Fabric, for mods of your own.")
-                    : "This version starts as plain Minecraft.";
-            play.setEnabled(true);
-            change.setEnabled(true);
+    // ------------------------------------------------------------------ files that somebody drops onto the window
+
+    private final class Drops extends TransferHandler {
+        @Override
+        public boolean canImport(TransferSupport t) { return !busy && chosen != null && t.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.javaFileListFlavor); }
+
+        @Override
+        public boolean importData(TransferSupport t) {
+            try {
+                for (Object f : (List<?>) t.getTransferable().getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor)) take(((java.io.File) f).toPath());
+                return true;
+            } catch (java.awt.datatransfer.UnsupportedFlavorException | IOException e) {
+                return false;
+            }
         }
-        settings();
+    }
+
+    /** A mod, a modpack, a resource pack, a shader pack or a world: each goes to where it belongs. */
+    private void take(Path f) {
+        for (Page p : new Page[]{versions, packs, modPage, worldPage, photoPage}) p.close();
+        Setup s = chosen;
+        new Thread(() -> {
+            try {
+                Drop.Found got = Drop.take(f, s);
+                SwingUtilities.invokeLater(() -> {
+                    if (got.pack() != null) pack(got.pack());
+                    else say(got.said(), -1, false);
+                    count();
+                });
+            } catch (IOException e) {
+                say(trouble(e), -1, true);
+            }
+        }, "drop").start();
     }
 
     // ------------------------------------------------------------------ the settings
@@ -102,10 +244,7 @@ final class Window extends JFrame {
     private static int gb() { return Integer.parseInt(Kit.get("memory", "0")); }
 
     private void memory(int d) {
-        int most = 16, now = gb();
-        try {
-            most = (int) Math.max(3, ((com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean()).getTotalMemorySize() / (1L << 30) * 3 / 4);
-        } catch (Throwable ignored) { }
+        int most = Math.max(3, Speed.total() * 3 / 4), now = gb();
         int next = d > 0 ? (now == 0 ? 3 : Math.min(most, now + 1)) : now <= 3 ? 0 : now - 1;
         Kit.set("memory", String.valueOf(next));
         settings();
@@ -117,19 +256,34 @@ final class Window extends JFrame {
     }
 
     private void settings() {
-        boolean can = chosen == null || chosen.boost, mods = chosen == null || chosen.fabric;
-        boost.setEnabled(can);
-        boost.value = !can ? "Not here yet" : !boost.isSelected() ? "Off" : chosen != null && !chosen.shaders ? "On" : "With shaders";
-        folder.setEnabled(mods);
-        folder.value = mods ? "Open folder" : "Not here yet";
+        boost.value = !boost.isSelected() ? "Off" : chosen != null && chosen.loader == Loader.VANILLA ? "Faster Java" : "On";
         hero.arrange();
+    }
+
+    /** Looks how many mods, worlds and screenshots there are, without holding up the window. */
+    private void count() {
+        Setup s = chosen;
+        if (s == null) return;
+        int mine = ++counting;
+        new Thread(() -> {
+            int m = s.mods() == null ? 0 : Math.max(0, Pack.jars(s.mods()) - Prepare.ours(s).size()), w = Worlds.count(s), p = PhotoPage.count();
+            if (s.pack != null && m == 0) m = s.pack.mods;
+            int all = m;
+            SwingUtilities.invokeLater(() -> {
+                if (mine != counting) return;
+                mods.value = s.mods() == null ? "None in Vanilla" : all == 0 ? "Add some" : all + " in here";
+                worlds.value = w == 0 ? "None yet" : w == 1 ? "1 world" : w + " worlds";
+                photos.value = p == 0 ? "None yet" : String.valueOf(p);
+                hero.repaint();
+            });
+        }, "count").start();
     }
 
     // ------------------------------------------------------------------ what is in the window
 
-    /** You on the bank, Play and the version below, then what is going on, and the settings on a bar at the bottom. */
+    /** You on the bank, Play, the loaders and the version below, and a bar at the bottom. What there is to say, you say. */
     private final class Hero extends JPanel {
-        private static final int BAR = 64, MOST = 780, PLAY_W = 300, PLAY_H = 64, NEXT = 12, CARD_W = 484, CARD_H = 262, NEWS_W = 258, IN = 20;
+        private static final int BAR = 64, PLAY_W = 300, PLAY_H = 64, ROW = 42, NEXT = 12, CARD_W = 484, CARD_H = 262, NEWS_W = 258, IN = 20;
         private static final float SAY = 14f;
 
         private List<String> said = List.of(), fresh = List.of();
@@ -141,11 +295,6 @@ final class Window extends JFrame {
             super(null);
             setOpaque(false);
             setFocusable(true);
-            for (JComponent c : List.of(play, change, boost, less, more, folder)) add(c);
-            for (JComponent c : List.of(copy, page, stop, account)) {
-                c.setVisible(false);
-                add(c);
-            }
             MouseAdapter m = new MouseAdapter() {
                 private boolean on(MouseEvent e) { return share < 0 && chosen != null && talk.contains(e.getPoint()); }
 
@@ -164,12 +313,20 @@ final class Window extends JFrame {
             addMouseMotionListener(m);
         }
 
+        void fill() {
+            add(play);
+            with.values().forEach(this::add);
+            for (JComponent c : List.of(modpacks, change, boost, less, more, mods, worlds, photos)) add(c);
+            for (JComponent c : List.of(copy, page, stop, account)) {
+                c.setVisible(false);
+                add(c);
+            }
+        }
+
         private int bar() { return getHeight() - BAR; }
 
-        /** The room for messages between the version and the bar; low windows have less, and then a long message takes the place of the version. */
-        private int room() { return getHeight() >= 560 ? 84 : 44; }
-
-        private int floor() { return bar() - NEXT - room() - NEXT - change.getPreferredSize().height - NEXT - PLAY_H - 14; }
+        /** The bank: below it are Play, the loaders, the version and the bar. */
+        private int floor() { return bar() - 14 - ROW - 8 - ROW - NEXT - PLAY_H - 14; }
 
         /** The size of the name: smaller on low screens, so that there is room for somebody under it, and larger in a large window. */
         private int logo() {
@@ -177,49 +334,71 @@ final class Window extends JFrame {
             return f >= 600 ? 6 : f >= 480 ? 5 : f >= 284 ? 4 : f >= 195 ? 3 : 2;
         }
 
+        /** How tall somebody on the bank can be. */
+        private int tall() { return code == null ? floor() - 20 * logo() - 6 : 0; }
+
         @Override
         public void doLayout() { arrange(); }
 
         /** Puts everything into its place, and the glass under it. */
         void arrange() {
-            int all = getWidth(), mid = all / 2, w = Math.min(all, MOST), left = mid - w / 2, y = bar();
+            int all = getWidth(), mid = all / 2, w = Math.min(all, 990), left = mid - w / 2, y = bar();
             if (all < 100) return;
             glass.clear();
             Dimension d = account.getPreferredSize();
             account.setBounds(all - d.width, 2, d.width, d.height);
 
-            // the bar: three settings next to each other
-            int one = w * 34 / 100, two = w * 37 / 100, three = w - one - two;
-            boost.setBounds(left + 6, y + 6, one - 12, BAR - 12);
-            memory = new Rectangle(left + one + 6, y + 6, two - 12, BAR - 12);
+            // the bar
+            int[] part = {204, 222, 176, 176, 196};
+            int whole = 0, x = left, done = 0;
+            for (int p : part) whole += p;
+            Rectangle[] r = new Rectangle[part.length];
+            for (int i = 0; i < part.length; i++) {
+                int from = left + w * done / whole;
+                done += part[i];
+                r[i] = new Rectangle(from + 6, y + 6, left + w * done / whole - from - 12, BAR - 12);
+            }
+            boost.setBounds(r[0]);
+            memory = r[1];
             more.setBounds(memory.x + memory.width - 8 - 32, y + (BAR - 32) / 2, 32, 32);
             less.setBounds(memory.x + memory.width - 8 - 32 - 6 - 32, y + (BAR - 32) / 2, 32, 32);
-            folder.setBounds(left + one + two + 6, y + 6, three - 12, BAR - 12);
+            mods.setBounds(r[2]);
+            worlds.setBounds(r[3]);
+            photos.setBounds(r[4]);
             pane(new Rectangle(left, y, w, BAR), 20);
 
-            // Play, the version, and what there is to say
+            // Play, what to play with, and the version; while something is being started, how far it is
+            boolean works = share >= 0;
             y = floor() + 14;
             play.setBounds(mid - PLAY_W / 2, y, PLAY_W, PLAY_H);
             y += PLAY_H + NEXT;
-            boolean works = share >= 0;
-            said = line == null || code != null ? List.of() : works ? List.of(line) : wrap(line, SAY, Math.min(all, 620) - 72);
-            int n = Math.min(3, said.size()), high = works ? 58 : n * 20 + 20;
+            List<Look.Pick> row = new ArrayList<>(with.values());
+            row.add(modpacks);
+            int need = -8;
+            for (Look.Pick p : row) need += p.getPreferredSize().width + 8;
+            double tight = Math.min(1, all / (double) need);
+            x = mid - (int) (need * tight) / 2;
+            for (Look.Pick p : row) {
+                p.setVisible(code == null && !works);
+                p.setBounds(x, y, (int) (p.getPreferredSize().width * tight), ROW);
+                if (p.isVisible()) pane(p.getBounds(), 14);
+                x += (int) ((p.getPreferredSize().width + 8) * tight);
+            }
             d = change.getPreferredSize();
-            boolean both = code == null && !works && high <= room() + 4;
-            change.setVisible(both || code == null && said.isEmpty());
-            if (change.isVisible()) {
-                change.setBounds(mid - d.width / 2, y, d.width, d.height);
-                pane(change.getBounds(), d.height / 2);
-                y += d.height + NEXT;
-            }
+            change.setVisible(code == null && !works);
+            change.setBounds(mid - d.width / 2, y + ROW + 8, d.width, d.height);
+            if (change.isVisible()) pane(change.getBounds(), d.height / 2);
+
+            // what there is to say: next to you, or below Play how far it is
+            said = line == null || code != null ? List.of() : works ? List.of(line) : wrap(line, SAY, Math.min(300, all - mid - 78 - 60));
             if (said.isEmpty()) talk = new Rectangle();
+            else if (works) talk = new Rectangle(mid - 210, y + (2 * ROW + 8 - 58) / 2, 420, 58);
             else {
-                int wide = 0;
+                int wide = 0, high = Math.min(9, said.size()) * 20 + 22;
                 for (String s : said) wide = Math.max(wide, Look.wide(this, Look.BODY, SAY, s));
-                wide = works ? 420 : wide + 72;
-                talk = new Rectangle(mid - wide / 2, y, wide, high);
-                pane(talk, Math.min(18, high / 2));
+                talk = new Rectangle(mid + 78, Math.max(20 * logo() + 4, floor() - Math.min(tall(), 200) + 4), wide + 54, high);
             }
+            if (!talk.isEmpty()) pane(talk, 18);
 
             // news, or the code for Microsoft's page
             fresh = new ArrayList<>();
@@ -234,11 +413,11 @@ final class Window extends JFrame {
                 down += 6;
             }
             notes = new Rectangle(all - NEWS_W, account.isVisible() ? 50 : 2, NEWS_W, down - 7);
-            if (code != null || news.isEmpty() || works || notes.y + notes.height > bar() - 20 || notes.x < mid + 48 * logo()) notes = new Rectangle();
+            if (code != null || news.isEmpty() || works || notes.y + notes.height > bar() - 20 || notes.x < mid + 48 * logo() || !talk.isEmpty() && notes.intersects(talk)) notes = new Rectangle();
             else pane(notes, 18);
             card = code == null ? new Rectangle() : new Rectangle(mid - CARD_W / 2, 20 * logo() + 22, CARD_W, CARD_H);
             if (code != null) pane(card, 20);
-            int x = card.x + IN;
+            x = card.x + IN;
             for (Look.Btn b : List.of(copy, page, stop)) {
                 d = b.getPreferredSize();
                 b.setBounds(x, card.y + CARD_H - d.height - IN, d.width, d.height);
@@ -246,7 +425,7 @@ final class Window extends JFrame {
             }
 
             Point at = SwingUtilities.convertPoint(this, mid, floor(), Window.this.all);
-            Window.this.all.place(at.x, at.y, at.x - 165, code == null ? floor() - 20 * logo() - 6 : 0);
+            Window.this.all.place(at.x, at.y, at.x - 165, tall());
             Window.this.all.glass(glass);
             repaint();
         }
@@ -277,35 +456,36 @@ final class Window extends JFrame {
                 p.text("New", Look.BOLD, 17f, notes.x + 18, notes.y + 30, Look.TEXT, 0);
                 for (int i = 0; i < fresh.size(); i++) p.text(fresh.get(i), Look.BODY, 13f, notes.x + 18, notes.y + freshAt.get(i), Look.white(215), 0);
             }
-            if (!talk.isEmpty()) {
-                double mid = talk.x + talk.width / 2.0;
-                if (share >= 0) {
-                    p.text(p.trim(line, Look.BODY, SAY, talk.width - 40), Look.BODY, SAY, mid, talk.y + 26, Look.TEXT, 0.5);
-                    p.round(talk.x + 20, talk.y + 38, talk.width - 40, 6, 3, Look.white(44));
-                    double full = (talk.width - 40) * Math.min(1, share);
-                    if (full >= 6) p.round(talk.x + 20, talk.y + 38, full, 6, 3, p.sunrise(talk.x + 20, talk.width - 40, 1f));
-                } else {
-                    for (int i = 0; i < Math.min(3, said.size()); i++) p.text(said.get(i), Look.BODY, SAY, mid, talk.y + 25 + i * 20, bad ? Look.WARN : Look.white(236), 0.5);
-                    if (chosen != null) p.icon(Look.Icon.CROSS, talk.x + talk.width - 18, talk.y + 20, 12, Look.white(130));
-                }
+            if (!talk.isEmpty() && share >= 0) {
+                p.text(p.trim(line, Look.BODY, SAY, talk.width - 40), Look.BODY, SAY, talk.x + talk.width / 2.0, talk.y + 26, Look.TEXT, 0.5);
+                p.round(talk.x + 20, talk.y + 38, talk.width - 40, 6, 3, Look.white(44));
+                double full = (talk.width - 40) * Math.min(1, share);
+                if (full >= 6) p.round(talk.x + 20, talk.y + 38, full, 6, 3, p.sunrise(talk.x + 20, talk.width - 40, 1f));
+            } else if (!talk.isEmpty()) {
+                p.tail(talk.x, talk.y + 24, 9);
+                for (int i = 0; i < Math.min(9, said.size()); i++) p.text(said.get(i), Look.BODY, SAY, talk.x + 20, talk.y + 26 + i * 20, bad ? Look.WARN : Look.white(236), 0);
+                if (chosen != null) p.icon(Look.Icon.CROSS, talk.x + talk.width - 17, talk.y + 19, 12, Look.white(130));
             }
-            for (int x : new int[]{boost.getX() + boost.getWidth() + 6, memory.x + memory.width + 6}) p.round(x, bar() + 16, 1, BAR - 32, 0, Look.white(30));
+            for (JComponent c : List.of(boost, mods, worlds)) p.round(c.getX() + c.getWidth() + 6, bar() + 16, 1, BAR - 32, 0, Look.white(30));
+            p.round(memory.x + memory.width + 6, bar() + 16, 1, BAR - 32, 0, Look.white(30));
             p.g.translate(p.px(memory.x), p.px(memory.y));
-            Look.face(p, Look.Icon.CHIP, "Memory", gb() == 0 ? "Automatic" : gb() + " GB", memory.width, memory.height, true, false, 84);
+            Look.face(p, Look.Icon.CHIP, "Memory", gb() == 0 ? "Automatic" : gb() + " GB", memory.width, memory.height, less.isEnabled(), false, 80);
             p.done();
         }
 
         private List<String> wrap(String s, float size, int w) {
             List<String> out = new ArrayList<>();
             StringBuilder b = new StringBuilder();
-            for (String word : s.split(" ")) {
-                if (b.length() > 0 && Look.wide(this, Look.BODY, size, b + " " + word) > w) {
-                    out.add(b.toString());
+            for (String word : s.replace("\\", "\\\u200b").split(" |(?<=\u200b)")) { // a long path may go on in the next line
+                boolean joined = b.length() > 0 && b.charAt(b.length() - 1) == '\u200b';
+                if (b.length() > 0 && Look.wide(this, Look.BODY, size, (b + (joined ? "" : " ") + word).replace("\u200b", "")) > w) {
+                    out.add(b.toString().replace("\u200b", ""));
                     b.setLength(0);
+                    joined = false;
                 }
-                b.append(b.length() == 0 ? "" : " ").append(word);
+                b.append(b.length() == 0 || joined ? "" : " ").append(word);
             }
-            out.add(b.toString());
+            out.add(b.toString().replace("\u200b", ""));
             return out;
         }
     }
@@ -316,20 +496,39 @@ final class Window extends JFrame {
         new Thread(() -> {
             try {
                 Catalog c = Catalog.load();
+                Pack p = "pack".equals(Kit.get("loader", null)) ? Pack.find(Kit.get("pack", "")) : null;
                 SwingUtilities.invokeLater(() -> {
                     catalog = c;
+                    Versions.colors(c);
                     news(c);
                     whoText();
-                    Catalog.Version v = c.find(Kit.get("version", ""));
-                    if (v == null) v = c.best();
-                    Versions.colors(c);
-                    if (v != null) choose(v);
+                    if (p != null && c.find(p.mc) != null) {
+                        choose(new Setup(c.find(p.mc), p.loader, p), null);
+                        return;
+                    }
+                    Loader l = Loader.of(Kit.get("loader", null), null);
+                    if (l == null || l == Loader.QUILT) l = before(c);
+                    Catalog.Version v = last(l);
+                    if (v == null) {
+                        l = Loader.VANILLA;
+                        v = last(l);
+                    }
+                    if (v != null) choose(new Setup(v, l), c.reached ? null : "OXYGEN's own files can't be reached right now, so its menus are missing. Try again in a few minutes.");
                 });
             } catch (Exception e) {
                 e.printStackTrace();
                 say("The version list can't be loaded. Check your internet, then open OXYGEN again.", -1, true);
             }
         }, "versions").start();
+    }
+
+    /** OXYGEN 0.4 and older only had one version for everything. */
+    private static Loader before(Catalog c) {
+        Catalog.Version v = c.find(Kit.get("version", ""));
+        Loader l = v == null || v.menu ? Loader.OXYGEN : v.fabric ? Loader.FABRIC : Loader.VANILLA;
+        if (v != null && l != Loader.OXYGEN) Kit.set("version." + l.id(), v.id);
+        Kit.set("version", null);
+        return l;
     }
 
     private void say(String s, double part, boolean wrong) {
@@ -350,15 +549,14 @@ final class Window extends JFrame {
     private void work(boolean on) {
         busy = on;
         all.calm(on);
-        play.setEnabled(!on && chosen != null);
-        change.setEnabled(!on && chosen != null);
+        able(!on && chosen != null);
         account.setEnabled(!on);
         whoText();
     }
 
     /** Starts the game itself, once the player is signed in. The Minecraft Launcher stays closed. */
     private void direct() {
-        Catalog.Version v = chosen;
+        Setup s = chosen;
         boolean fast = boost.isSelected();
         work(true);
         new Thread(() -> {
@@ -368,9 +566,10 @@ final class Window extends JFrame {
                 SignIn.Account who = who();
                 if (who == null) say("Press Play when you want to sign in.", -1, false);
                 else {
-                    String id = Prepare.run(catalog, v, fast, (s, d) -> say(s, d * 0.2, false));
-                    Process p = Game.start(v, id, who, gb(), (s, d) -> say(s, 0.2 + d * 0.8, false));
-                    watch(p, new Game.Ear(p, who), v);
+                    Setup ready = Prepare.run(catalog, s, fast, (t, d) -> say(t, d * 0.4, false));
+                    if (ready.pack != null) ready.pack.playedNow();
+                    Process p = Game.start(ready, who, fast, gb(), (t, d) -> say(t, 0.4 + d * 0.6, false));
+                    watch(p, new Game.Ear(p, who), ready);
                 }
             } catch (SignIn.Refused e) {
                 if (e.why == SignIn.Why.NOT_LISTED) {
@@ -396,12 +595,13 @@ final class Window extends JFrame {
     }
 
     private static String trouble(Exception e) {
-        if (e instanceof java.nio.file.FileSystemException) return "Something still has OXYGEN's files open. Close Minecraft, then press Play again.";
+        if (e instanceof java.nio.file.FileSystemException) return "Something still has these files open. Close Minecraft, then try again.";
+        if (offline(e)) return "There's no internet right now, and something for this is still missing.";
         return e.getMessage() == null ? e.toString() : e.getMessage();
     }
 
     /** Somebody who may play, after signing in if that is needed; null when the player gave up. */
-    private SignIn.Account who() throws java.io.IOException, InterruptedException {
+    private SignIn.Account who() throws IOException, InterruptedException {
         try {
             return SignIn.ready();
         } catch (SignIn.Refused e) {
@@ -465,7 +665,7 @@ final class Window extends JFrame {
             try {
                 SignIn.out();
                 say("Signed out. Press Play to sign in again.", -1, false);
-            } catch (java.io.IOException e) {
+            } catch (IOException e) {
                 say("That didn't work. Try again.", -1, true);
             }
             whoText();
@@ -488,8 +688,8 @@ final class Window extends JFrame {
     }
 
     /** Goes away once the game is there. If the game closes right away instead, this comes back and says so. */
-    private void watch(Process p, Game.Ear ear, Catalog.Version v) throws InterruptedException {
-        say("Minecraft " + v.id + " is opening", 1, false);
+    private void watch(Process p, Game.Ear ear, Setup s) throws InterruptedException {
+        say(s.said() + " is opening", 1, false);
         boolean there = false;
         for (int i = 0, since = 0; i < 900 && since < 120; i++) { // looks 5 times a second, for up to 3 minutes
             if (p.waitFor(200, java.util.concurrent.TimeUnit.MILLISECONDS)) break;
@@ -505,7 +705,7 @@ final class Window extends JFrame {
             Path f = Kit.HOME.resolve("last-problem.txt");
             Files.write(f, ear.heard());
             where = " What it said last is in " + f + ".";
-        } catch (java.io.IOException ignored) { }
+        } catch (IOException ignored) { }
         say("Minecraft closed with a problem (" + p.exitValue() + "). If you added mods of your own, take the newest one out and try again." + where, -1, true);
         SwingUtilities.invokeLater(() -> {
             setVisible(true);
@@ -544,24 +744,25 @@ final class Window extends JFrame {
         if (!open.isEmpty() && (!Sys.able() || Hands.open())) { // without a window there is nothing to interrupt
             if (!Look.ask(this, "The Minecraft Launcher is open. It only notices OXYGEN when it starts, so it has to close first.\nA game that is already running keeps running.", "Close it for me", "Cancel", true)) return;
         }
-        Catalog.Version v = chosen;
+        Setup s = chosen;
         boolean fast = boost.isSelected();
         work(true);
         new Thread(() -> {
             try {
-                if (!open.isEmpty() && !Official.close(open)) throw new java.io.IOException("The Minecraft Launcher didn't close. Close it yourself, then press Play again.");
+                if (!open.isEmpty() && !Official.close(open)) throw new IOException("The Minecraft Launcher didn't close. Close it yourself, then press Play again.");
                 boolean alone = Hands.possible();
-                String id = Prepare.run(catalog, v, fast, (s, d) -> say(s, alone ? d * 0.3 : d, false));
+                Setup ready = Prepare.run(catalog, s, fast, (t, d) -> say(t, alone ? d * 0.3 : d, false));
                 java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
                 java.awt.image.BufferedImage small = new java.awt.image.BufferedImage(128, 128, java.awt.image.BufferedImage.TYPE_INT_ARGB);
                 Graphics2D g = small.createGraphics(); // half as large: every square of the icon stays whole
                 g.drawImage(Look.ICON, 0, 0, 128, 128, null);
                 g.dispose();
                 javax.imageio.ImageIO.write(small, "png", png);
-                Official.addProfile(id, v, gb(), png.toByteArray());
-                Hands hands = alone ? Hands.ready(v, id, (s, d) -> say(s, d, false)) : null;
-                if (!Boolean.getBoolean("oxygen.noopen") && !Official.open()) throw new java.io.IOException("Everything is ready, but the Minecraft Launcher wasn't found. Open it yourself and choose OXYGEN " + v.id + ".");
-                if (hands == null) say("The Minecraft Launcher is opening. Press Play there. It should say OXYGEN " + v.id + " next to the button; if not, pick it from that list.", -1, false);
+                Official.addProfile(ready, Speed.java(ready, fast, gb()), png.toByteArray());
+                if (ready.pack != null) ready.pack.playedNow();
+                Hands hands = alone ? Hands.ready(ready, (t, d) -> say(t, d, false)) : null;
+                if (!Boolean.getBoolean("oxygen.noopen") && !Official.open()) throw new IOException("Everything is ready, but the Minecraft Launcher wasn't found. Open it yourself and choose " + ready.entry() + ".");
+                if (hands == null) say("The Minecraft Launcher is opening. Press Play there. It should say " + ready.entry() + " next to the button; if not, pick it from that list.", -1, false);
                 else {
                     Hands.End e = hands.play();
                     if (e.why() == null) follow(hands, e);
@@ -571,19 +772,10 @@ final class Window extends JFrame {
                 e.printStackTrace();
                 say(trouble(e), -1, true);
             }
-            SwingUtilities.invokeLater(() -> work(false));
+            SwingUtilities.invokeLater(() -> {
+                work(false);
+                count();
+            });
         }, "play").start();
-    }
-
-    private void openFolder() {
-        if (chosen == null) return;
-        try {
-            Path p = Prepare.mods(chosen.id);
-            Files.createDirectories(p);
-            Desktop.getDesktop().open(p.toFile());
-            say("Put your own mods for " + chosen.id + " in this folder. OXYGEN leaves them alone.", -1, false);
-        } catch (Exception e) {
-            say("The folder can't be opened.", -1, true);
-        }
     }
 }

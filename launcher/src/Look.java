@@ -31,7 +31,8 @@ final class Look {
 
     /** The icons the launcher uses, by their name in tools/icons.py. */
     enum Icon {
-        PLUS(7), MINUS(8), NEXT(10), SEARCH(11), FOLDER(14), CHECK(15), CROSS(16), CHIP(36), BOLT(43);
+        PLAY(3), GLOBE(4), PLUS(7), MINUS(8), NEXT(10), SEARCH(11), REFRESH(12), TRASH(13), FOLDER(14), CHECK(15), CROSS(16), CUBE(19), CHIP(36), BOLT(43),
+        BUBBLES(44), SPOOL(45), ANVIL(46), HAMMER(47), LAYERS(48), PUZZLE(49), PHOTO(50), SAVE(51), COPY(52);
 
         final int place;
 
@@ -164,6 +165,84 @@ final class Look {
         void lit(double x, double y, double w, double h, double r, float fill, float outline) {
             if (fill > 0) round(x, y, w, h, r, sunrise(x, w, fill));
             if (outline > 0) ring(x, y, w, h, r, 1, sunrise(x, w, outline));
+        }
+
+        /** A tile on a page, with its corner at 0, 0: soft glass, brighter under the mouse, in the colors of the sunrise when it is the chosen one. */
+        void tile(double w, double h, boolean over, boolean now, boolean keys) {
+            round(0, 0, w, h, 15, white(over ? 34 : 17));
+            if (now) lit(0, 0, w, h, 15, 0.36f, 1f);
+            else ring(0, 0, w, h, 15, 1, white(over ? 90 : 24));
+            if (keys) ring(0, 0, w, h, 15, 2, white(210));
+        }
+
+        /** A small round button drawn on a tile; true when the mouse is on it. */
+        boolean dot(Icon i, double cx, double cy, Point at, boolean warm) {
+            boolean over = at != null && at.x >= 0 && Math.hypot(at.x - cx, at.y - cy) <= 16;
+            round(cx - 15, cy - 15, 30, 30, 15, white(over ? 40 : 20));
+            if (warm) lit(cx - 15, cy - 15, 30, 30, 15, over ? 0.9f : 0.6f, 1f);
+            else ring(cx - 15, cy - 15, 30, 30, 15, 1, white(over ? 120 : 44));
+            icon(i, cx, cy, 15, white(over || warm ? 255 : 190));
+            return over;
+        }
+
+        /** A picture with round corners that comes from the internet or a file; until it is there, a soft square with an icon. */
+        void photo(String from, double x, double y, double size, Icon instead, Runnable then) {
+            int n = px(size);
+            BufferedImage i = Pictures.get(from, n, then);
+            if (i != null) g.drawImage(i, px(x), px(y), null);
+            else {
+                round(x, y, size, size, size * 0.22, white(16));
+                icon(instead, x + size / 2, y + size / 2, size * 0.42, white(90));
+            }
+        }
+
+        /** The little corner on a pane that points at whoever says it. */
+        void tail(double x, double y, double size) {
+            java.awt.geom.Path2D q = new java.awt.geom.Path2D.Double();
+            q.moveTo(px(x) + thin, (y - size) * k);
+            q.lineTo((x - size) * k, y * k);
+            q.lineTo(px(x) + thin, (y + size) * k);
+            q.closePath();
+            g.setColor(new Color(0x25, 0x22, 0x3C, 235));
+            g.fill(q);
+            g.setStroke(new BasicStroke(thin));
+            g.setColor(white(58));
+            g.draw(new java.awt.geom.Line2D.Double(px(x), (y - size) * k, (x - size) * k, y * k));
+            g.draw(new java.awt.geom.Line2D.Double((x - size) * k, y * k, px(x), (y + size) * k));
+        }
+
+        /** A small ring that fills up while something is on its way. */
+        void pie(double cx, double cy, double r, double far) {
+            g.setStroke(new BasicStroke((float) (3 * k), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setPaint(white(50));
+            g.draw(new java.awt.geom.Ellipse2D.Double((cx - r) * k, (cy - r) * k, 2 * r * k, 2 * r * k));
+            g.setPaint(sunrise(cx - r, 2 * r, 1f));
+            g.draw(new java.awt.geom.Arc2D.Double((cx - r) * k, (cy - r) * k, 2 * r * k, 2 * r * k, 90, -360 * Math.max(0.04, Math.min(1, far)), java.awt.geom.Arc2D.OPEN));
+        }
+
+        /** Text over several lines at most; returns how many it took. {@code side} is like in {@link #text}. */
+        int lines(String s, Font f, float size, double x, double base, double w, double step, int most, Paint c, double side) {
+            int n = 0;
+            StringBuilder line = new StringBuilder();
+            List<String> words = List.of(s.split(" "));
+            for (int i = 0; i < words.size(); i++) {
+                String next = line.isEmpty() ? words.get(i) : line + " " + words.get(i);
+                if (wide(f, size, next) <= w || line.isEmpty()) {
+                    line = new StringBuilder(next);
+                    if (i < words.size() - 1) continue;
+                    text(trim(line.toString(), f, size, w), f, size, x, base + step * n++, c, side);
+                    return n;
+                }
+                boolean last = n == most - 1;
+                text(last ? trim(line + " " + String.join(" ", words.subList(i, words.size())), f, size, w) : line.toString(), f, size, x, base + step * n++, c, side);
+                if (last) return n;
+                line = new StringBuilder(words.get(i));
+                if (i == words.size() - 1) {
+                    text(trim(line.toString(), f, size, w), f, size, x, base + step * n++, c, side);
+                    return n;
+                }
+            }
+            return n;
         }
 
         /** An icon with its middle at cx, cy. */
@@ -321,9 +400,10 @@ final class Look {
         }
     }
 
-    /** Opens the page with all versions. It has the cube of the one that is chosen, and lies on a pane of glass. */
+    /** Opens the page with all versions or all modpacks. It has the cube or the picture of the chosen one, and lies on a pane of glass. */
     static class Drop extends JButton {
         Color[] cube = {white(120), white(80), white(50)};
+        String photo; // in place of the cube
 
         Drop(String text, Runnable act) {
             super(text);
@@ -340,12 +420,41 @@ final class Look {
             int w = getWidth(), h = getHeight();
             boolean on = isEnabled(), hot = on && getModel().isRollover();
             if (hot) p.lit(0, 0, w, h, h / 2.0, 0.42f, 1f);
-            p.cube(25, h / 2.0, 20, cube);
+            if (photo == null) p.cube(25, h / 2.0, 20, cube);
+            else p.photo(photo.isEmpty() ? null : photo, 14, h / 2.0 - 11, 22, Icon.LAYERS, this::repaint);
             p.text(getText(), MEDIUM, 14f, 44, h / 2.0 + 5, on ? TEXT : white(100), 0);
             p.g.rotate(Math.PI / 2, p.px(w - 24), p.px(h / 2.0));
             p.icon(Icon.NEXT, w - 24, h / 2.0, 14, white(!on ? 80 : hot ? 255 : 170));
             p.g.rotate(-Math.PI / 2, p.px(w - 24), p.px(h / 2.0));
             if (isFocusOwner() && !hot) p.ring(0, 0, w, h, h / 2.0, 2, white(200));
+            p.done();
+        }
+    }
+
+    /** One of the things to play with, under Play: an icon and a name on a small pane of glass. The chosen one has the colors of the sunrise. */
+    static final class Pick extends JToggleButton {
+        private final Icon icon;
+
+        Pick(Icon icon, String name, Runnable act) {
+            super(name);
+            this.icon = icon;
+            plain(this);
+            addActionListener(e -> act.run());
+        }
+
+        @Override
+        public Dimension getPreferredSize() { return new Dimension(wide(this, MEDIUM, 14f, getText()) + 54, 42); }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Pen p = new Pen(g0);
+            int w = getWidth(), h = getHeight();
+            boolean on = isEnabled(), now = isSelected(), hot = on && getModel().isRollover();
+            if (now) p.lit(0, 0, w, h, 14, on ? 0.62f : 0.25f, on ? 1f : 0.4f);
+            else if (hot) p.round(0, 0, w, h, 14, white(28));
+            p.icon(icon, 23, h / 2.0, 18, white(!on ? 90 : now || hot ? 255 : 200));
+            p.text(getText(), MEDIUM, 14f, 39, h / 2.0 + 5, on ? now || hot ? TEXT : white(215) : white(100), 0);
+            if (isFocusOwner() && !hot) p.ring(0, 0, w, h, 14, 2, white(200));
             p.done();
         }
     }
@@ -406,7 +515,7 @@ final class Look {
     }
 
     /** The on/off switch; {@code t} is how far it is on. */
-    private static void toggle(Pen p, double x, double y, float t, boolean on) {
+    static void toggle(Pen p, double x, double y, float t, boolean on) {
         p.round(x, y, 40, 22, 11, white(on ? 40 : 20));
         if (t > 0) p.round(x, y, 40, 22, 11, p.sunrise(x, 40, on ? t : 0.35f * t));
         p.round(x + 3 + 18 * t, y + 3, 16, 16, 8, white(on ? 255 : 120));

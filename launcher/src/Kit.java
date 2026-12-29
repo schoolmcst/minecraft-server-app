@@ -17,7 +17,7 @@ import java.util.function.LongConsumer;
 final class Kit {
     private Kit() { }
 
-    static final String VERSION = "0.4.1";
+    static final String VERSION = "0.5.0";
     static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
     static final boolean MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
 
@@ -75,18 +75,41 @@ final class Kit {
         return r.body();
     }
 
+    static byte[] bytes(String url) throws IOException, InterruptedException {
+        HttpResponse<byte[]> r = HTTP.send(ask(url).build(), HttpResponse.BodyHandlers.ofByteArray());
+        if (r.statusCode() != 200) throw new IOException(URI.create(url).getHost() + " answered " + r.statusCode());
+        return r.body();
+    }
+
+    /** Asks with a longer question than fits into an address. */
+    static Object post(String url, Object question) throws IOException, InterruptedException {
+        HttpResponse<String> r = HTTP.send(ask(url).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(Json.write(question, ""))).build(), HttpResponse.BodyHandlers.ofString());
+        if (r.statusCode() != 200) throw new IOException(URI.create(url).getHost() + " answered " + r.statusCode());
+        return Json.parse(r.body());
+    }
+
     /** The newest answer, or the last one we got when there is no internet. */
     static Object cached(String name, String url) throws IOException, InterruptedException {
-        Path f = HOME.resolve("cache").resolve(name + ".json");
         try {
             String s = text(url);
             Object j = Json.parse(s);
+            Path f = HOME.resolve("cache").resolve(name + ".json");
             Files.createDirectories(f.getParent());
             Files.writeString(f, s);
             return j;
         } catch (IOException e) {
-            if (Files.exists(f)) return Json.parse(Files.readString(f));
+            Object old = last(name);
+            if (old != null) return old;
             throw e;
+        }
+    }
+
+    /** The last answer we got, or null. */
+    static Object last(String name) {
+        try {
+            return Json.parse(Files.readString(HOME.resolve("cache").resolve(name + ".json")));
+        } catch (IOException e) {
+            return null;
         }
     }
 
@@ -123,6 +146,45 @@ final class Kit {
             Files.move(tmp, to, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(tmp);
+        }
+    }
+
+    /** One file to have, and how to know that it is the right one. */
+    record Get(String url, Path to, String kind, String sum, long size) { }
+
+    /** Gets many files at the same time. {@code share} hears how much of it is there, from 0 to 1. */
+    static void fetch(List<Get> all, int atOnce, java.util.function.DoubleConsumer share) throws IOException, InterruptedException {
+        double total = Math.max(1, all.stream().mapToLong(g -> Math.max(20_000, g.size)).sum());
+        java.util.concurrent.atomic.AtomicLong have = new java.util.concurrent.atomic.AtomicLong();
+        java.util.concurrent.Semaphore room = new java.util.concurrent.Semaphore(atOnce);
+        try (java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
+            for (Get g : all) jobs.add(pool.submit(() -> {
+                room.acquire();
+                try {
+                    for (int n = 1; ; n++) {
+                        try {
+                            download(g.url, g.to, g.kind, g.sum, null);
+                            break;
+                        } catch (IOException e) {
+                            if (n == 4) throw e;
+                            Thread.sleep(700L * n);
+                        }
+                    }
+                } finally {
+                    room.release();
+                }
+                share.accept(have.addAndGet(Math.max(20_000, g.size)) / total);
+                return null;
+            }));
+            for (java.util.concurrent.Future<?> j : jobs) {
+                try {
+                    j.get();
+                } catch (java.util.concurrent.ExecutionException e) {
+                    pool.shutdownNow();
+                    throw e.getCause() instanceof IOException io ? io : new IOException(e.getCause());
+                }
+            }
         }
     }
 

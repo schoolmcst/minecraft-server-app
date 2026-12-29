@@ -36,8 +36,8 @@ final class Hands {
 
     private static final String KIND = System.getProperty("oxygen.window", "MCLWindow"), TITLE = "Minecraft Launcher";
 
-    /** The way a page names OXYGEN's entry: the name, then the version file. */
-    static String entry(Catalog.Version v, String id) { return "OXYGEN " + v.id + " " + id; }
+    /** The way a page names OXYGEN's entry: its name, then the version file. For Mojang's own versions nobody has seen yet what stands there. */
+    static String entry(Setup s) { return s.entry() + " " + (s.loader == Loader.VANILLA ? "" : s.file()); }
 
     /** Finds out where in the Minecraft Launcher this is, and what to press to get to Play. */
     static Step look(List<Thing> page, String entry) {
@@ -67,7 +67,7 @@ final class Hands {
     }
 
     private final BiConsumer<String, Double> tell;
-    private final String entry, version;
+    private final String entry, name, said; // what its page calls the entry, its name in the list, and its name in a sentence
     private final Map<Long, Double> hidden = new LinkedHashMap<>(); // and since when they are on the screen
     private final StringBuilder diary = new StringBuilder();
     private final long start = System.nanoTime();
@@ -78,10 +78,11 @@ final class Hands {
     private final Thread rescue = new Thread(this::back);
     private String last = "";
 
-    private Hands(Catalog.Version v, String id, BiConsumer<String, Double> tell) {
+    private Hands(Setup s, BiConsumer<String, Double> tell) {
         this.tell = tell;
-        entry = entry(v, id);
-        version = v.id;
+        entry = entry(s);
+        name = s.entry();
+        said = s.said();
         for (Win w : Sys.titled("Minecraft")) earlier.add(w.id());
     }
 
@@ -89,7 +90,7 @@ final class Hands {
     record End(ProcessHandle game, long window, String why) { }
 
     /** Call this right before the Minecraft Launcher opens; then {@link #play} right after. */
-    static Hands ready(Catalog.Version v, String id, BiConsumer<String, Double> tell) { return new Hands(v, id, tell); }
+    static Hands ready(Setup s, BiConsumer<String, Double> tell) { return new Hands(s, tell); }
 
     static boolean possible() { return Sys.able() && !"no".equals(Kit.get("hands", "yes")); }
 
@@ -175,7 +176,7 @@ final class Hands {
     private static End stop(String why) { return new End(null, 0, why); }
 
     private End go() throws InterruptedException {
-        tell.accept("Starting Minecraft " + version, share());
+        tell.accept("Starting " + said, share());
         for (int i = 1; hide() == null; i++) {
             if (seconds() > 60) return stop("The Minecraft Launcher didn't open. Open it yourself and press Play there.");
             if (i % 12 == 0) for (Win w : Sys.titled(TITLE)) if (byName(w)) {
@@ -192,7 +193,7 @@ final class Hands {
         Set<String> known = Set.of(); // questions that were there before Play
         while (seconds() < 1800) {
             if (shown) tell.accept(message, -1.0);
-            else tell.accept(played >= 0 && seconds() - played > 25 ? "Still getting ready. The first start of a version takes longer" : "Starting Minecraft " + version, share());
+            else tell.accept(played >= 0 && seconds() - played > 25 ? "Still getting ready. The first start takes longer" : "Starting " + said, share());
             pause(350);
 
             // the game
@@ -237,28 +238,28 @@ final class Hands {
                 return go[0] ? s.press : -1;
             });
             Step s = found[0];
-            String name = s.press >= 0 ? page.get(s.press).name() : "";
-            note(s.page + (s.press >= 0 ? " \"" + name + "\"" : "") + ", " + page.size() + " parts");
+            String there = s.press >= 0 ? page.get(s.press).name() : "";
+            note(s.page + (s.press >= 0 ? " \"" + there + "\"" : "") + ", " + page.size() + " parts");
             Set<String> questions = new HashSet<>();
             for (Thing t : page) if (t.role() == 18 || t.role() == 44) questions.add(t.role() + t.name()); // a dialog, or a box to tick
-            ready = name;
+            ready = there;
 
             if (played < 0) {
                 if (go[0]) {
                     pressed = seconds();
-                    done = name;
+                    done = there;
                     if (s.page == Page.PLAY) {
                         played = moved = pressed;
-                        button = name;
+                        button = there;
                         known = questions;
-                    } else if (++presses > 6) show("Press Play in the Minecraft Launcher. It should say OXYGEN " + version + " next to the button.");
+                    } else if (++presses > 6) show("Press Play in the Minecraft Launcher. It should say " + name + " next to the button.");
                 }
                 if (s.page != Page.STRANGE && s.page != Page.OTHER_ENTRY && s.page != Page.EMPTY) odd = -1;
                 else if (odd < 0) odd = seconds();
                 else if (!shown && seconds() - odd > (s.page == Page.EMPTY ? 45 : 8)) {
                     sketch(page);
                     show(s.page == Page.STRANGE ? "The Minecraft Launcher needs something from you, maybe a sign-in. After that OXYGEN goes on by itself."
-                            : s.page == Page.OTHER_ENTRY ? "Pick OXYGEN " + version + " from the list next to the Play button. OXYGEN does the rest."
+                            : s.page == Page.OTHER_ENTRY ? "Pick " + name + " from the list next to the Play button. OXYGEN does the rest."
                             : "Press Play in the Minecraft Launcher.");
                 }
                 continue;
@@ -273,7 +274,7 @@ final class Hands {
             String all = page.stream().map(Thing::name).toList().toString();
             if (!all.equals(before)) moved = seconds(); // it is doing something, for example downloading
             before = all;
-            boolean idle = s.page == Page.PLAY && name.equals(button);
+            boolean idle = s.page == Page.PLAY && there.equals(button);
             if (go[0]) {
                 note("pressed once more");
                 twice = true;

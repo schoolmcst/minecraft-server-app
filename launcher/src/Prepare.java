@@ -1,6 +1,7 @@
-// Sets one Minecraft version up: the Fabric loader, OXYGEN itself, and Sodium and Iris for speed and shaders.
-// Everything goes into .minecraft/oxygen/<version>/mods, away from the player's own mods folder. Worlds, settings,
-// servers and resource packs stay the normal ones.
+// Sets up what Play starts: the modpack if it is one, the program that loads mods, OXYGEN itself, and the speed mods.
+// With OXYGEN and Fabric the mods go into .minecraft/oxygen/<version>/mods, away from the player's own mods folder, and worlds, settings,
+// servers and resource packs stay the normal ones. Forge, NeoForge and modpacks have a folder of their own for all of that, because
+// their mods change worlds.
 
 import java.io.IOException;
 import java.nio.file.*;
@@ -11,117 +12,141 @@ import java.util.stream.Stream;
 final class Prepare {
     private Prepare() { }
 
-    private record Need(String name, String url, String kind, String sum, long size) { }
+    static Path folder(String name) { return Kit.MINECRAFT.resolve("oxygen").resolve(name); }
 
-    static Path folder(String mc) { return Kit.MINECRAFT.resolve("oxygen").resolve(mc); }
-
-    static Path mods(String mc) { return folder(mc).resolve("mods"); }
-
-    /** Returns the version name to start in the Minecraft Launcher. {@code tell} gets a line of text and a share from 0 to 1. */
-    static String run(Catalog cat, Catalog.Version v, boolean boost, BiConsumer<String, Double> tell) throws IOException, InterruptedException {
-        if (!v.fabric) {
-            tell.accept("Plain Minecraft " + v.id, 1.0);
-            return v.id;
+    /** Gets everything and returns what to start, which can be a little different from {@code s}: a pack says itself which Minecraft it is for. {@code tell} gets a line of text and a share from 0 to 1. */
+    static Setup run(Catalog cat, Setup s, boolean boost, BiConsumer<String, Double> tell) throws IOException, InterruptedException {
+        double from = 0;
+        if (s.pack != null) {
+            s.pack.install((t, d) -> tell.accept(t, d * 0.6));
+            Catalog.Version v = cat.find(s.pack.mc);
+            if (v == null) throw new IOException(s.pack.name + " is for Minecraft " + s.pack.mc + ", and Mojang's list doesn't have that.");
+            s = new Setup(v, s.pack.loader, s.pack);
+            from = 0.6;
         }
-        tell.accept("Looking up what " + v.id + " needs", 0.02);
-        List<?> loaders = Kit.Json.list(Kit.cached("loader-" + v.id, Catalog.FABRIC + "/loader/" + Kit.enc(v.id)));
-        String loader = null;
-        for (Object o : loaders) {
-            if (loader == null) loader = Kit.Json.str(o, "loader", "version");
-            if (Boolean.TRUE.equals(Kit.Json.get(o, "loader", "stable"))) {
-                loader = Kit.Json.str(o, "loader", "version");
-                break;
-            }
+        double start = from, rest = 1 - from;
+        BiConsumer<String, Double> now = (t, d) -> tell.accept(t, start + rest * d);
+        if (s.loader == Loader.VANILLA) {
+            now.accept("Plain Minecraft " + s.game.id, 1.0);
+            return s;
         }
-        if (loader == null) throw new IOException("Fabric has no loader for " + v.id);
+        Map<String, Object> version = s.loader.fabric() ? fabric(s, now) : Loaders.get(s.game, s.loader, s.build(), (t, d) -> now.accept(t, 0.7 * d));
+        double most = s.loader.fabric() ? 0.05 : 0.7;
 
-        List<Need> needs = new ArrayList<>();
-        Catalog.Client client = cat.clients.get(v.id);
-        if (client != null) needs.add(new Need(client.file(), Catalog.BASE + Kit.enc(client.file()).replace("+", "%20"), "SHA-256", client.sha256(), 900_000));
-        needs.add(newest("fabric-api", v.id, null));
-        if (boost && v.boost) {
-            Object iris = v.shaders ? version("iris", v.id) : null;
-            String wants = null; // the exact Sodium this Iris was made for, when it says so
-            for (Object d : Kit.Json.list(iris, "dependencies")) if ("AANobbMI".equals(Kit.Json.str(d, "project_id"))) wants = Kit.Json.str(d, "version_id");
-            needs.add(newest("sodium", v.id, wants));
-            if (iris != null) needs.add(file(iris));
+        List<Modrinth.Need> needs = new ArrayList<>();
+        Catalog.Client client = s.loader == Loader.OXYGEN ? cat.clients.get(s.game.id) : null;
+        if (client != null) needs.add(new Modrinth.Need("oxygen", client.file(), Catalog.BASE + Kit.enc(client.file()).replace("+", "%20"), "SHA-256", client.sha256(), 900_000));
+        if (s.pack == null || s.pack.from == null) {
+            now.accept("Looking up what " + s.said() + " needs", most);
+            needs.addAll(Speed.mods(s, boost));
         }
-        needs.removeIf(Objects::isNull);
-
-        long all = Math.max(1, needs.stream().mapToLong(Need::size).sum());
+        Path mods = s.mods();
+        long all = Math.max(1, needs.stream().mapToLong(Modrinth.Need::size).sum());
         long[] got = {0};
         Set<String> keep = new LinkedHashSet<>();
-        for (Need n : needs) {
-            keep.add(n.name);
-            tell.accept("Getting " + nice(n.name), 0.05 + 0.85 * got[0] / all);
-            Kit.download(n.url, mods(v.id).resolve(n.name), n.kind, n.sum, b -> {
-                got[0] += b;
-                tell.accept("Getting " + nice(n.name), 0.05 + 0.85 * Math.min(1, got[0] / (double) all));
-            });
+        for (Modrinth.Need n : needs) {
+            keep.add(n.name());
+            if (Files.exists(mods.resolve(n.name() + ".disabled"))) continue; // the player doesn't want this one
+            now.accept("Getting " + nice(n.name()), most + (0.92 - most) * got[0] / all);
+            Kit.download(n.url(), mods.resolve(n.name()), n.kind(), n.sum(), b -> now.accept("Getting " + nice(n.name()), most + (0.92 - most) * Math.min(1, (got[0] += b) / (double) all)));
         }
-        tidy(v.id, keep);
-        tell.accept("Adding it to Minecraft", 0.93);
-        String id = "oxygen-" + v.id;
-        profile(id, v.id, loader);
-        tell.accept("Ready", 1.0);
-        return id;
+        if (s.pack == null || s.pack.from == null) tidy(s, keep);
+        if (s.apart() && s.pack == null) borrow(s.place(), s.game.id);
+        now.accept("Adding it to Minecraft", 0.95);
+        write(s, version);
+        now.accept("Ready", 1.0);
+        return s;
     }
 
-    private static String nice(String file) { return file.replaceAll("\\.jar$", "").replaceAll("[-_](fabric|mc)?[\\d.+\\-]+.*$", "").replace('-', ' '); }
+    private static String nice(String file) { return file.replaceAll("\\.jar$", "").replaceAll("[-_ ](fabric|neoforge|forge|mc)?[-_ ]?v?\\d.*$", "").replaceAll("[-_]", " "); }
+
+    // ------------------------------------------------------------------ our own files between the player's
+
+    /** Which files OXYGEN put into the mods folder itself. */
+    static Set<String> ours(Setup s) {
+        try {
+            return new HashSet<>(Files.readAllLines(list(s)));
+        } catch (IOException e) {
+            return Set.of();
+        }
+    }
+
+    private static Path list(Setup s) { return s.pack != null ? s.pack.folder.resolve("oxygen-ours.txt") : folder(s.apart() ? s.key() : s.game.id).resolve("ours.txt"); }
 
     /** Old versions of files we put there go; anything the player added themselves stays. */
-    private static void tidy(String mc, Set<String> keep) throws IOException {
-        Path list = folder(mc).resolve("ours.txt");
-        Set<String> before = Files.exists(list) ? new HashSet<>(Files.readAllLines(list)) : Set.of();
-        try (Stream<Path> s = Files.list(mods(mc))) {
-            for (Path p : s.toList()) {
-                String n = p.getFileName().toString();
-                if (before.contains(n) && !keep.contains(n)) Files.deleteIfExists(p);
-            }
+    private static void tidy(Setup s, Set<String> keep) throws IOException {
+        for (String n : ours(s)) if (!keep.contains(n)) {
+            Files.deleteIfExists(s.mods().resolve(n));
+            Files.deleteIfExists(s.mods().resolve(n + ".disabled"));
         }
-        Files.write(list, keep);
+        Files.createDirectories(s.mods());
+        Files.write(list(s), keep);
     }
 
-    private static Object version(String project, String mc) throws IOException, InterruptedException {
-        List<?> l = Kit.Json.list(Kit.cached("files-" + project + "-" + mc, Catalog.MODRINTH + "/project/" + project + "/version?loaders=" + Kit.enc("[\"fabric\"]") + "&game_versions=" + Kit.enc("[\"" + mc + "\"]")));
-        for (Object o : l) if ("release".equals(Kit.Json.str(o, "version_type"))) return o;
-        return l.isEmpty() ? null : l.get(0);
-    }
-
-    private static Need newest(String project, String mc, String exact) throws IOException, InterruptedException {
-        if (exact != null) {
-            try {
-                return file(Kit.cached("exact-" + exact, Catalog.MODRINTH + "/version/" + exact));
-            } catch (IOException ignored) { } // then the newest one will do
+    /** A new folder gets the player's own keys, volume and servers once, as far as that Minecraft understands them. */
+    static void borrow(Path to, String mc) throws IOException {
+        Path mark = to.resolve("oxygen-settings.txt");
+        if (Files.exists(mark)) return;
+        Files.createDirectories(to);
+        Path options = Kit.MINECRAFT.resolve("options.txt"), servers = Kit.MINECRAFT.resolve("servers.dat");
+        // 1.13 gave all keys new names
+        if (Files.exists(options) && !Files.exists(to.resolve("options.txt")) && Kit.compare(mc, "1.13") >= 0 == Files.readString(options).contains("key.keyboard.")) {
+            List<String> lines = new ArrayList<>(Files.readAllLines(options));
+            lines.removeIf(l -> l.startsWith("resourcePacks:") || l.startsWith("incompatibleResourcePacks:") || l.startsWith("lastServer:")); // those files aren't there
+            Files.write(to.resolve("options.txt"), lines);
         }
-        return file(version(project, mc));
+        if (Files.exists(servers) && !Files.exists(to.resolve("servers.dat"))) Files.copy(servers, to.resolve("servers.dat"));
+        Files.writeString(mark, "OXYGEN copied your settings and servers here once. From now on this folder has its own.\n");
     }
 
-    private static Need file(Object version) {
-        Object best = null;
-        for (Object f : Kit.Json.list(version, "files")) if (best == null || Boolean.TRUE.equals(Kit.Json.get(f, "primary"))) best = f;
-        if (best == null) return null;
-        String name = Paths.get(Kit.Json.str(best, "filename").replace('\\', '/')).getFileName().toString();
-        return new Need(name, Kit.Json.str(best, "url"), "SHA-512", Kit.Json.str(best, "hashes", "sha512"), Kit.Json.get(best, "size") instanceof Number n ? n.longValue() : 1);
-    }
+    // ------------------------------------------------------------------ the version file
 
-    /** The version file the Minecraft Launcher reads: Fabric's own, plus the place of OXYGEN's mods. */
     @SuppressWarnings("unchecked")
-    private static void profile(String id, String mc, String loader) throws IOException, InterruptedException {
-        Object o = Kit.cached("profile-" + mc + "-" + loader, Catalog.FABRIC + "/loader/" + Kit.enc(mc) + "/" + Kit.enc(loader) + "/profile/json");
-        if (!(o instanceof Map<?, ?>)) throw new IOException("Fabric's answer made no sense");
-        Map<String, Object> p = (Map<String, Object>) o;
+    private static Map<String, Object> fabric(Setup s, BiConsumer<String, Double> tell) throws IOException, InterruptedException {
+        tell.accept("Looking up what " + s.said() + " needs", 0.02);
+        String meta = s.loader == Loader.QUILT ? QUILT : Catalog.FABRIC, build = s.build();
+        if (build == null) {
+            for (Object o : Kit.Json.list(Kit.cached("loader-" + s.game.id, meta + "/loader/" + Kit.enc(s.game.id)))) {
+                if (build == null) build = Kit.Json.str(o, "loader", "version");
+                if (!Boolean.TRUE.equals(Kit.Json.get(o, "loader", "stable"))) continue;
+                build = Kit.Json.str(o, "loader", "version");
+                break;
+            }
+            if (build == null) throw new IOException("Fabric has no loader for " + s.game.id);
+        }
+        Object o = Kit.cached("profile-" + s.loader.mods() + "-" + s.game.id + "-" + build, meta + "/loader/" + Kit.enc(s.game.id) + "/" + Kit.enc(build) + "/profile/json");
+        if (o instanceof Map<?, ?> m) return (Map<String, Object>) m;
+        throw new IOException("Fabric's answer made no sense");
+    }
+
+    private static final String QUILT = System.getProperty("oxygen.quilt", "https://meta.quiltmc.org/v3/versions");
+
+    /** The version file the Minecraft Launcher reads: the one of the mod loader under our name, plus the place of the mods. */
+    @SuppressWarnings("unchecked")
+    private static void write(Setup s, Map<String, Object> version) throws IOException, InterruptedException {
+        String id = s.file();
+        Map<String, Object> p = new LinkedHashMap<>(version);
         p.put("id", id);
-        Map<String, Object> args = p.get("arguments") instanceof Map<?, ?> m ? (Map<String, Object>) m : new LinkedHashMap<>();
-        List<Object> jvm = new ArrayList<>(args.get("jvm") instanceof List<?> l ? l : List.of());
-        jvm.add("-Dfabric.modsFolder=" + mods(mc));
-        args.put("jvm", jvm);
-        args.putIfAbsent("game", new ArrayList<>());
-        p.put("arguments", args);
+        p.putIfAbsent("inheritsFrom", s.game.id);
+        p.keySet().removeIf(k -> k.startsWith("_comment"));
+        if (s.loader.fabric() && !s.apart()) {
+            Map<String, Object> args = p.get("arguments") instanceof Map<?, ?> m ? new LinkedHashMap<>((Map<String, Object>) m) : new LinkedHashMap<>();
+            List<Object> jvm = new ArrayList<>(args.get("jvm") instanceof List<?> l ? l : List.of());
+            jvm.add("-Dfabric.modsFolder=" + s.mods());
+            args.put("jvm", jvm);
+            args.putIfAbsent("game", new ArrayList<>());
+            p.put("arguments", args);
+        }
         Path dir = Kit.MINECRAFT.resolve("versions").resolve(id);
         Files.createDirectories(dir);
         Files.writeString(dir.resolve(id + ".json"), Kit.Json.write(p, ""));
-        Path jar = dir.resolve(id + ".jar"); // the Minecraft Launcher wants a file of this name to exist; it uses the real game's
-        if (!Files.exists(jar)) Files.createFile(jar);
+        // The Minecraft Launcher wants a file of this name to exist, and puts the real game there. Old Forge can't start without that one.
+        Path jar = dir.resolve(id + ".jar");
+        if (s.loader.fabric()) {
+            if (!Files.exists(jar)) Files.createFile(jar);
+        } else {
+            Path client = Game.client(s.game);
+            if (!Files.exists(jar) || Files.size(jar) != Files.size(client)) Files.copy(client, jar, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 }

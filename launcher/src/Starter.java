@@ -1,6 +1,10 @@
 // OXYGEN launcher. Everything it does is in this folder, in plain sight:
 //   Catalog   which Minecraft versions exist and what OXYGEN can do for them (Mojang, Fabric and Modrinth lists)
-//   Prepare   puts the mods for one version in .minecraft/oxygen/<version>/mods, every file checked against its checksum
+//   Setup     what Play starts: a version with OXYGEN, plain, with Fabric, Forge or NeoForge, or a modpack
+//   Prepare   puts its mods into their folder, every file checked against its checksum
+//   Loaders   sets Forge and NeoForge up with their own installers
+//   Speed     the FPS boost: which mods, and what Java is told
+//   Pack      modpacks from Modrinth, and those of the CurseForge app and Prism Launcher
 //   SignIn    signs in on Microsoft's own page and asks Minecraft's servers whether the account owns the game
 //   Game      starts the game like the Minecraft Launcher does, with files from Mojang
 //   Official  the other way: adds "OXYGEN" to the Minecraft Launcher's list and opens it; used when SignIn can't be
@@ -44,52 +48,69 @@ public class Starter {
                 }
             }
         }
-        int i = a.indexOf("--prepare");
-        if (i >= 0) { // without a window, for the automatic tests:  --prepare 26.4.1
-            Catalog c = Catalog.load();
-            Catalog.Version v = c.find(a.get(i + 1));
-            if (v == null) throw new IOException("No Minecraft version " + a.get(i + 1));
-            String id = Prepare.run(c, v, !a.contains("--no-boost"), (s, d) -> System.out.printf("%3d%%  %s%n", Math.round(d * 100), s));
-            if (Official.everOpened()) Official.addProfile(id, v, Integer.getInteger("oxygen.memory", 0), new byte[0]);
-            System.out.println("start " + id);
+        int i = Math.max(a.indexOf("--prepare"), a.indexOf("--play"));
+        if (i >= 0) { // without a window, for the automatic tests:  --prepare 26.4.1 [--with forge | --pack <name at Modrinth>] [--no-boost]
+            hand(a, a.get(i + 1), a.contains("--play"));
             return;
-        }
-        i = a.indexOf("--play");
-        if (i >= 0) { // the same for the direct start:  --play 26.4.1
-            Catalog c = Catalog.load();
-            Catalog.Version v = c.find(a.get(i + 1));
-            if (v == null) throw new IOException("No Minecraft version " + a.get(i + 1));
-            SignIn.Account who;
-            try {
-                who = SignIn.ready();
-            } catch (SignIn.Refused e) {
-                if (e.why != SignIn.Why.AGAIN) throw e;
-                SignIn.Code code = SignIn.ask();
-                System.out.println("open " + code.page() + " and type " + code.code());
-                who = SignIn.wait(code, () -> false);
-            }
-            System.out.println("signed in as " + who.name());
-            String[] before = {""};
-            java.util.function.BiConsumer<String, Double> tell = (s, d) -> {
-                synchronized (before) {
-                    if (!s.equals(before[0])) System.out.printf("%3d%%  %s%n", Math.round(d * 100), s);
-                    before[0] = s;
-                }
-            };
-            Process p = Game.start(v, Prepare.run(c, v, !a.contains("--no-boost"), tell), who, Integer.getInteger("oxygen.memory", 0), tell);
-            Game.Ear ear = new Game.Ear(p, who);
-            System.out.println("started " + p.pid());
-            int code = p.waitFor();
-            ear.join(3000);
-            ear.heard().forEach(System.out::println);
-            System.out.println("ended with " + code);
-            System.exit(code);
         }
         SwingUtilities.invokeLater(() -> {
             Window w = new Window();
+            Tell.watch(w);
             w.setVisible(true);
             w.load();
         });
+    }
+
+    /** Gets a version or a modpack ready the way the window does it, and with {@code play} starts it directly. */
+    private static void hand(List<String> a, String mc, boolean play) throws IOException, InterruptedException {
+        Catalog c = Catalog.load();
+        boolean boost = !a.contains("--no-boost");
+        int memory = Integer.getInteger("oxygen.memory", 0), with = a.indexOf("--with"), in = a.indexOf("--pack");
+        Setup s;
+        if (in >= 0) {
+            Modrinth.Hit h = Modrinth.search("modpack", a.get(in + 1).replace('-', ' '), null, null, null, 0).hits().stream().filter(x -> x.slug().equals(a.get(in + 1))).findFirst().orElseThrow();
+            Pack p = Pack.of(h, Modrinth.best(Modrinth.all(h.id()).stream().filter(v -> mc.equals("any") || Kit.Json.list(v, "game_versions").contains(mc)).toList()));
+            s = new Setup(c.find(p.mc), p.loader, p);
+        } else {
+            Catalog.Version v = c.find(mc);
+            if (v == null) throw new IOException("No Minecraft version " + mc);
+            Loader l = with >= 0 ? Loader.of(a.get(with + 1), null) : v.menu ? Loader.OXYGEN : v.fabric ? Loader.FABRIC : Loader.VANILLA;
+            if (!v.with(l)) throw new IOException(l.label + " isn't out for " + mc);
+            s = new Setup(v, l);
+        }
+        String[] before = {""};
+        java.util.function.BiConsumer<String, Double> tell = (t, d) -> {
+            synchronized (before) {
+                if (!t.equals(before[0])) System.out.printf("%3d%%  %s%n", Math.round(d * 100), t);
+                before[0] = t;
+            }
+        };
+        if (!play) {
+            Setup ready = Prepare.run(c, s, boost, tell);
+            String java = Speed.java(ready, boost, memory);
+            if (Official.everOpened()) Official.addProfile(ready, java, new byte[0]);
+            System.out.println("java " + java);
+            System.out.println("start " + ready.file() + " in " + ready.place());
+            return;
+        }
+        SignIn.Account who;
+        try {
+            who = SignIn.ready();
+        } catch (SignIn.Refused e) {
+            if (e.why != SignIn.Why.AGAIN) throw e;
+            SignIn.Code code = SignIn.ask();
+            System.out.println("open " + code.page() + " and type " + code.code());
+            who = SignIn.wait(code, () -> false);
+        }
+        System.out.println("signed in as " + who.name());
+        Process p = Game.start(Prepare.run(c, s, boost, tell), who, boost, memory, tell);
+        Game.Ear ear = new Game.Ear(p, who);
+        System.out.println("started " + p.pid());
+        int code = p.waitFor();
+        ear.join(3000);
+        ear.heard().forEach(System.out::println);
+        System.out.println("ended with " + code);
+        System.exit(code);
     }
 
     private static String version(Path jar) {
