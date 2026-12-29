@@ -5,6 +5,9 @@
       chain.py <folder with the release and test jars> <folder for pictures> [assets folder]"""
 import glob, hashlib, http.server, json, os, re, shutil, struct, subprocess, sys, threading, time, urllib.request, zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import runtime
+
 DIST, PICS = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ASSETS = os.path.abspath(sys.argv[3]) if len(sys.argv) > 3 else None
 WIN = os.name == 'nt'
@@ -52,9 +55,21 @@ def get(url, path, sha1=None):
 def allowed(rules):
     ok = not rules
     for r in rules or []:
-        if 'features' not in r and r.get('os', {}).get('name') in (None, 'windows' if WIN else 'linux') and r.get('os', {}).get('arch') in (None, 'x86_64'):
+        o = r.get('os', {})
+        if 'features' not in r and o.get('name') in (None, 'windows' if WIN else 'linux') and o.get('arch') in (None, 'x86_64') and 'max' not in o.get('versionRange', {}):
             ok = r['action'] == 'allow'
     return ok
+
+
+def given(args):
+    """Start settings from a version file, the ones that count on this computer."""
+    out = []
+    for a in args:
+        if isinstance(a, str):
+            out.append(a)
+        elif allowed(a.get('rules')):
+            out += [a['value']] if isinstance(a['value'], str) else a['value']
+    return out
 
 
 def few_assets(index):
@@ -68,6 +83,21 @@ def few_assets(index):
         h = v['hash']
         get(f'https://resources.download.minecraft.net/{h[:2]}/{h}', os.path.join(folder, 'objects', h[:2], h), h)
     return folder, 'few'
+
+
+def java_of(component):
+    """The program that starts the game: the Java which the Minecraft Launcher itself uses for this version."""
+    folder = os.path.join(WORK, 'runtime', component)
+    path = os.path.join(folder, 'bin', 'java.exe' if WIN else 'java')
+    if not os.path.exists(path):
+        print('Java of the Minecraft Launcher:', component, runtime.fetch(folder, component))
+        beside = os.path.dirname(shutil.which('java'))
+        for f in ('opengl32.dll', 'libgallium_wgl.dll'):  # the graphics driver of these tests has to be next to it
+            if WIN and os.path.exists(os.path.join(beside, f)):
+                shutil.copy(os.path.join(beside, f), os.path.dirname(path))
+        out = subprocess.run([path, '-version'], capture_output=True, text=True).stderr.strip()
+        print(out)
+    return path
 
 
 def command(vid, extra=()):
@@ -94,9 +124,14 @@ def command(vid, extra=()):
         assets, index = ASSETS, next(f[:-5] for f in sorted(os.listdir(os.path.join(ASSETS, 'indexes'))) if f.endswith('.json') and base in f)
     else:
         assets, index = few_assets(game['assetIndex'])
-    jvm = [a for a in own['arguments']['jvm'] if isinstance(a, str)]
-    print(len(cp), 'libraries, assets', index)
-    return ['java', *extra, *jvm, '-Drenderpearl.vulkan.allowcpudevice=true', '-Doxygen.clicks=true', '-Xmx3G', '-cp', os.pathsep.join(cp), own['mainClass'],
+    # Everything the Minecraft Launcher would say to Java, in its order: its defaults, the game's own settings, then ours.
+    jvm = given(game['arguments'].get('default-user-jvm', [])) + given(game['arguments']['jvm']) + given(own['arguments']['jvm'])
+    for d in ('java', 'jna', 'lwjgl', 'netty'):
+        os.makedirs(os.path.join(MC, 'bin', 'natives', d), exist_ok=True)
+    fill = {'natives_directory': os.path.join(MC, 'bin', 'natives'), 'launcher_name': 'minecraft-launcher', 'launcher_version': '3'}
+    jvm = [re.sub(r'\$\{(\w+)\}', lambda m: fill[m[1]], a) for a in jvm if a not in ('-cp', '${classpath}')]
+    print(len(cp), 'libraries, assets', index, *(a for a in jvm if a.startswith('-XX')))
+    return [java_of(game['javaVersion']['component']), *extra, *jvm, '-Drenderpearl.vulkan.allowcpudevice=true', '-Doxygen.clicks=true', '-Xmx3G', '-cp', os.pathsep.join(cp), own['mainClass'],
             '--username', 'Player0', '--version', vid, '--gameDir', MC, '--assetsDir', assets, '--assetIndex', index, '--uuid', '0' * 32, '--accessToken', '0',
             '--userType', 'legacy', '--versionType', 'release', '--width', '854' if WIN else '1280', '--height', '480' if WIN else '720']
 
@@ -114,7 +149,7 @@ def native_crash(name, folder):
     return where
 
 
-def run(name, cmd, secs, again=True):
+def run(name, cmd, secs):
     log = os.path.join(PICS, name + '.log')
     with open(log, 'wb') as f:
         p = subprocess.Popen(cmd, cwd=MC, stdout=f, stderr=subprocess.STDOUT)
@@ -127,12 +162,7 @@ def run(name, cmd, secs, again=True):
     text = open(log, encoding='utf-8', errors='replace').read()
     print('\n'.join(l[:220] for l in text.splitlines() if 'OXYGEN' in l or 'oxygen' in l.lower() and 'ERROR' in l)[-3000:])
     if code != 0:
-        where = native_crash(name, MC)
-        # GitHub's Windows machines crash now and then while the game starts, without a crash file: once in 50 starts
-        # without OXYGEN, never in 50 starts with it (28 Dec 2026).
-        if again and (code == 0xC0000005 and not where or re.search('libgallium|opengl32|vulkan_lvp|libvulkan_lvp', where)):
-            print("That is this test machine, not OXYGEN (see the note in chain.py). Trying once more.")
-            return run(name, cmd, secs, False)
+        native_crash(name, MC)
         print(text[-5000:])
         fail(f'{name}: {code}')
 
@@ -376,8 +406,13 @@ def edit(f):
 
 edit(lambda l: [x.replace('oxygen.test=make', 'oxygen.test=inside') for x in l if 'oxygen.dryrun' not in x])
 print(open(start, encoding=NATIVE).read()[:1500])
+if WIN and ('-XX:+UseZGC' not in open(start, encoding=NATIVE).read() or '--add-exports' not in open(start, encoding=NATIVE).read()):
+    fail("the restarted game lost Minecraft's own start settings")
 again = open(dry, encoding='utf-8').read().splitlines()
+shutil.rmtree(os.path.join(MC, 'bin'))  # the Minecraft Launcher clears its folder for system files away when its game ends
 run('inside', again, 420)
+if os.path.exists(os.path.join(MC, 'bin')):
+    fail('the restarted game still uses the folder of the Minecraft Launcher')
 for p in glob.glob(os.path.join(glob.escape(MC), 'oxygen-worlds', '*', 'screenshots', '*.png')):
     shutil.copy(p, PICS)
 

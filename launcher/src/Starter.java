@@ -48,7 +48,7 @@ public class Starter {
             Catalog.Version v = c.find(a.get(i + 1));
             if (v == null) throw new IOException("No Minecraft version " + a.get(i + 1));
             String id = Prepare.run(c, v, !a.contains("--no-boost"), (s, d) -> System.out.printf("%3d%%  %s%n", Math.round(d * 100), s));
-            if (Official.everOpened()) Official.addProfile(id, v.id, 0, new byte[0]);
+            if (Official.everOpened()) Official.addProfile(id, v, Integer.getInteger("oxygen.memory", 0), new byte[0]);
             System.out.println("start " + id);
             return;
         }

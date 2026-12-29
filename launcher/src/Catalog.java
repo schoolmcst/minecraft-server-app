@@ -12,12 +12,21 @@ final class Catalog {
     enum Kind { RELEASE, SNAPSHOT, OLD }
 
     static final class Version {
-        String id, date;
+        String id, date, url;
         Kind kind;
         boolean menu;    // OXYGEN's own menus, cosmetics and modded worlds
         boolean fabric;  // can load mods at all
         boolean boost;   // Sodium is out for it
         boolean shaders; // Iris is out for it
+
+        /** Mojang's own file about this version: what it needs and how to start it. Null when it can't be had. */
+        Object game() throws InterruptedException {
+            try {
+                return url == null ? null : Kit.cached("game-" + id, url);
+            } catch (IOException e) {
+                return null;
+            }
+        }
     }
 
     record Client(String file, String sha256, String version) { }
@@ -49,6 +58,7 @@ final class Catalog {
             v.id = Kit.Json.str(o, "id");
             String type = Kit.Json.str(o, "type"), t = Kit.Json.str(o, "releaseTime");
             v.date = t == null ? "" : t.substring(0, Math.min(10, t.length()));
+            v.url = Kit.Json.str(o, "url");
             v.kind = "release".equals(type) ? Kind.RELEASE : "snapshot".equals(type) ? Kind.SNAPSHOT : Kind.OLD;
             v.fabric = fabric.contains(v.id);
             v.menu = v.fabric && c.clients.containsKey(v.id);

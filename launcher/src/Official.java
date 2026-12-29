@@ -18,8 +18,9 @@ final class Official {
     }
 
     @SuppressWarnings("unchecked")
-    static void addProfile(String versionId, String mc, int memoryGb, byte[] icon) throws IOException {
+    static void addProfile(String versionId, Catalog.Version v, int memoryGb, byte[] icon) throws IOException, InterruptedException {
         boolean any = false;
+        String mc = v.id, java = memoryGb > 0 ? "-Xmx" + memoryGb + "G" + usual(v) : null;
         for (String n : FILES) {
             Path f = Kit.MINECRAFT.resolve(n);
             if (!Files.exists(f)) continue;
@@ -35,7 +36,7 @@ final class Official {
             p.put("lastVersionId", versionId);
             p.put("name", "OXYGEN " + mc);
             p.put("type", "custom");
-            if (memoryGb > 0) p.put("javaArgs", "-Xmx" + memoryGb + "G");
+            if (java != null) p.put("javaArgs", java);
             else p.remove("javaArgs");
             all.put(key, p);
             root.put("profiles", all);
@@ -47,6 +48,27 @@ final class Official {
             any = true;
         }
         if (!any) throw new IOException("Open the Minecraft Launcher once and sign in, then come back here.");
+    }
+
+    /**
+     * What the Minecraft Launcher tells Java on its own, for example to clean up memory without small freezes. It leaves all of
+     * that out once an entry says anything to Java itself, so with a chosen amount of memory the rest has to be repeated.
+     */
+    static String usual(Catalog.Version v) throws InterruptedException {
+        StringBuilder b = new StringBuilder();
+        for (Object a : Kit.Json.list(v.game(), "arguments", "default-user-jvm")) {
+            boolean ok = Kit.Json.list(a, "rules").isEmpty();
+            for (Object r : Kit.Json.list(a, "rules")) {
+                String os = Kit.Json.str(r, "os", "name");
+                if (os != null && !os.equals(Kit.WINDOWS ? "windows" : Kit.MAC ? "osx" : "linux")) continue;
+                if (Kit.Json.get(r, "os", "arch") != null || Kit.Json.get(r, "os", "versionRange", "max") != null) continue; // for Windows before 2018
+                ok = "allow".equals(Kit.Json.str(r, "action"));
+            }
+            Object say = a instanceof String ? a : Kit.Json.get(a, "value");
+            if (ok) for (Object s : say instanceof List<?> l ? l : say == null ? List.of() : List.of(say))
+                if (!s.toString().matches("-Xm.*|.*RAMPercentage=.*|.*HeapSizeLimit=.*|.*\\s.*|")) b.append(' ').append(s);
+        }
+        return b.toString();
     }
 
     /** The launcher reads its list only when it starts, and writes it back when it closes. */

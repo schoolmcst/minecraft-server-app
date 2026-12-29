@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Starts the same game again with another folder and set of mods, the way the Minecraft Launcher started this one. */
@@ -19,6 +20,17 @@ final class Relaunch {
 
 	private static final String KNOT = "net.fabricmc.loader.impl.launch.knot.KnotClient";
 	private static final Set<String> OURS = Set.of("--gameDir", "--resourcePackDir", "--quickPlayPath", "--quickPlaySingleplayer", "--quickPlayMultiplayer", "--quickPlayRealms");
+
+	/** The folder that the Minecraft Launcher gives a game for its system files goes away with that game, so the next one gets a folder that stays. */
+	private static final Map<String, String> SYSTEM_FILES = Map.of("-Djava.library.path=", "java", "-Djna.tmpdir=", "jna",
+			"-Dorg.lwjgl.system.SharedLibraryExtractPath=", "lwjgl", "-Dio.netty.native.workdir=", "netty");
+
+	private static String staying(String arg, Path home) throws IOException {
+		for (Map.Entry<String, String> e : SYSTEM_FILES.entrySet()) {
+			if (arg.startsWith(e.getKey())) return e.getKey() + Files.createDirectories(home.resolve("oxygen-worlds").resolve(".system").resolve(e.getValue()));
+		}
+		return arg;
+	}
 
 	/** The full command. {@code pack} is null for the normal game. */
 	static List<String> command(WorldPacks.Pack pack) throws IOException {
@@ -30,7 +42,7 @@ final class Relaunch {
 		List<String> jvm = new ArrayList<>();
 		for (String a : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
 			if (a.startsWith("-Doxygen.home=") || a.startsWith("-Doxygen.pack=") || a.startsWith("-Dfabric.addMods=")) continue;
-			jvm.add(a);
+			jvm.add(staying(a, home));
 		}
 		if (pack != null) {
 			jvm.add("-Doxygen.home=" + home);

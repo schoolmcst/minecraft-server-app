@@ -391,7 +391,7 @@ final class Window extends JFrame {
                 g.drawImage(Look.ICON, 0, 0, 128, 128, null);
                 g.dispose();
                 javax.imageio.ImageIO.write(small, "png", png);
-                Official.addProfile(id, v.id, gb(), png.toByteArray());
+                Official.addProfile(id, v, gb(), png.toByteArray());
                 if (!Boolean.getBoolean("oxygen.noopen") && !Official.open()) throw new java.io.IOException("Everything is ready, but the Minecraft Launcher wasn't found. Open it yourself and choose OXYGEN " + v.id + ".");
                 say("The Minecraft Launcher is opening. Press Play there. It should say " + (id.startsWith("oxygen") ? "OXYGEN " : "") + v.id + " next to the button; if not, pick it from that list.", -1, false);
             } catch (java.nio.file.FileSystemException e) {
