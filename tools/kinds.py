@@ -191,9 +191,13 @@ def broken(kind, v):
     r = launcher('--prepare', v, '--with', kind)
     place = re.search(r'^start (\S+) in (.*)$', r.stdout, re.M)[2]
     mods = os.path.join(place, 'mods') if place != MC else os.path.join(MC, 'oxygen', v, 'mods')
-    for f in os.listdir(mods):  # Iris and Oculus can't do without it
-        if f.startswith('embeddium' if kind == 'forge' else 'sodium'):
-            os.remove(os.path.join(mods, f))
+    if kind == 'fabric':  # Iris can't do without Sodium
+        for f in os.listdir(mods):
+            if f.startswith('sodium'):
+                os.remove(os.path.join(mods, f))
+    else:  # Waystones can't do without Balm
+        files = json.loads(runtime.get(f'https://api.modrinth.com/v2/project/waystones/version?loaders=%5B%22{kind}%22%5D&game_versions=%5B%22{v}%22%5D'))[0]['files']
+        get(files[0]['url'], os.path.join(mods, files[0]['filename']))
     all = json.load(open(os.path.join(MC, 'launcher_profiles.json'), encoding='utf-8'))['profiles']
     cmd, place = command(max(all.values(), key=lambda p: p.get('lastUsed', '')))
     since = int(time.time() * 1000) - 1000
@@ -209,10 +213,6 @@ def broken(kind, v):
     print('\n'.join(l[:250] for l in open(log, encoding='utf-8', errors='replace').read().splitlines() if re.search(r'requires|Requested by|ncompatible|solution|crash', l))[:2500])
     r = launcher('--prepare', v, '--with', kind, '--why', str(since))
     print(r.stdout[-2600:], r.stderr[-1500:])
-    for f in sorted(os.listdir(mods)):  # what these two say about themselves
-        if f.startswith(('oculus', 'iris')):
-            with zipfile.ZipFile(os.path.join(mods, f)) as z:
-                print(f, *(z.read(n).decode()[-1800:] for n in z.namelist() if n.endswith('mods.toml')))
     return None if re.search(r'why .*needs another mod, and that isn.t here', r.stdout) else 'the launcher does not know why it did not start'
 
 

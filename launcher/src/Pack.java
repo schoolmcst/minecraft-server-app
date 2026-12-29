@@ -61,9 +61,11 @@ final class Pack {
         for (Object f : Kit.Json.list(index, "files")) if (String.valueOf(Kit.Json.str(f, "path")).startsWith("mods/")) p.mods++;
         Pack old = read(p.folder);
         if (old != null) {
-            old.version = Kit.hash(file, "SHA-1");
+            old.number = p.number;
+            old.mods = p.mods;
             p = old;
-        } else p.version = Kit.hash(file, "SHA-1");
+        }
+        p.version = Kit.hash(file, "SHA-1");
         Files.createDirectories(p.folder);
         Files.copy(file, p.folder.resolve(KEPT), StandardCopyOption.REPLACE_EXISTING);
         p.save();

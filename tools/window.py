@@ -89,6 +89,7 @@ class Window:
                 if n in (name, name + ' *'):
                     self.find()
                     self.click(x, y)
+                    time.sleep(0.7)  # until it has written down what is there now
                     return now
             if time.time() > end:
                 raise RuntimeError(f'nothing called {name} here: {[n[0] for n in now]}')

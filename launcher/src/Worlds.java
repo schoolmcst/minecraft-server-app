@@ -157,17 +157,22 @@ final class Worlds {
             if (!to.startsWith(saves(s).normalize())) throw new IOException("This file has odd names in it.");
             double all = Math.max(1, z.size());
             int done = 0;
-            for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
-                ZipEntry x = e.nextElement();
-                String n = x.getName().replace('\\', '/');
-                share.accept(++done / all);
-                if (x.isDirectory() || !n.startsWith(top)) continue;
-                Path f = to.resolve(n.substring(top.length())).normalize();
-                if (!f.startsWith(to)) throw new IOException("This file has odd names in it.");
-                Files.createDirectories(f.getParent());
-                try (InputStream in = z.getInputStream(x)) {
-                    Files.copy(in, f, StandardCopyOption.REPLACE_EXISTING);
+            try {
+                for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
+                    ZipEntry x = e.nextElement();
+                    String n = x.getName().replace('\\', '/');
+                    share.accept(++done / all);
+                    if (x.isDirectory() || !n.startsWith(top)) continue;
+                    Path f = to.resolve(n.substring(top.length())).normalize();
+                    if (!f.startsWith(to)) throw new IOException("This file has odd names in it.");
+                    Files.createDirectories(f.getParent());
+                    try (InputStream in = z.getInputStream(x)) {
+                        Files.copy(in, f, StandardCopyOption.REPLACE_EXISTING);
+                    }
                 }
+            } catch (IOException e) {
+                Loaders.remove(to); // half a world is of no use
+                throw e;
             }
             return to;
         }

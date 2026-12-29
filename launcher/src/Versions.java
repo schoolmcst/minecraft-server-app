@@ -53,6 +53,7 @@ final class Versions extends Page {
     private Catalog.Version chosen;
     private Loader loader = Loader.OXYGEN, had = Loader.OXYGEN; // what is being looked at, and what was chosen before
     private Catalog.Kind kind = Catalog.Kind.RELEASE;
+    private boolean wide; // snapshots have long names
 
     Versions(Look.Air air, BiConsumer<Loader, Catalog.Version> pick, Runnable closed) {
         super(air, "Choose a version", closed);
@@ -98,6 +99,7 @@ final class Versions extends Page {
         kinds.able(2, loader == Loader.VANILLA);
         forge.setVisible(loader == Loader.FORGE);
         kinds.set(q.isEmpty() ? kind.ordinal() : -1);
+        wide = in.stream().anyMatch(v -> v.id.length() > 8);
         doLayout();
         list.fill(in, loader == had ? chosen : null);
         repaint();
@@ -105,14 +107,13 @@ final class Versions extends Page {
 
     @Override
     void arrange(Rectangle r) {
-        int find = Math.min(250, r.width - 400), longest = 0;
+        int find = Math.min(250, r.width - 400);
         search.setBounds(r.x + r.width - PAD - 36 - 12 - find, r.y + 18, find, 40);
         loaders.setBounds(r.x + PAD, r.y + 76, loaders.need(), 34);
         kinds.setBounds(r.x + r.width - PAD - kinds.need(), r.y + 76, kinds.need(), 34);
         Dimension d = forge.getPreferredSize();
         forge.setBounds(r.x + r.width - PAD - d.width, r.y + 74, d.width, d.height);
-        for (int i = 0; i < list.model.size(); i++) longest = Math.max(longest, list.model.get(i).id.length());
-        list.place(r.x + PAD, r.y + HEAD, r.width - 2 * PAD, r.height - HEAD - 1, longest <= 8 ? 148 : 188);
+        list.place(r.x + PAD, r.y + HEAD, r.width - 2 * PAD, r.height - HEAD - 1, wide ? 188 : 148);
     }
 
     @Override

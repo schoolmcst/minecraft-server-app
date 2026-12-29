@@ -22,7 +22,7 @@ final class Speed {
     // Drawing the world, shaders, the game's own calculations, memory, starting up, things behind walls, menus and maps, small things.
     private static final List<Job> FABRIC = List.of(job("sodium"), job("iris"), quiet("lithium"), quiet("ferrite-core"), quiet("modernfix", "modernfix-mvus", "lazydfu"), job("entityculling"), job("immediatelyfast"),
             job("badoptimizations"), job("krypton"), job("starlight", "phosphor"));
-    private static final List<Job> NEOFORGE = List.of(job("sodium", "embeddium"), job("iris"), quiet("lithium"), quiet("ferrite-core"), quiet("modernfix", "modernfix-mvus"), job("entityculling"), job("immediatelyfast"), job("badoptimizations"));
+    private static final List<Job> NEOFORGE = List.of(job("sodium", "embeddium"), job("iris"), quiet("lithium", "radium", "canary"), quiet("ferrite-core"), quiet("modernfix", "modernfix-mvus"), job("entityculling"), job("immediatelyfast"), job("badoptimizations"));
     private static final List<Job> FORGE = List.of(job("embeddium", "rubidium", "angelica"), job("oculus"), quiet("radium", "canary"), quiet("ferrite-core"), quiet("modernfix", "vintagefix", "hodgepodge", "foamfix"), job("entityculling"), job("immediatelyfast"),
             job("badoptimizations"), job("starlight-forge"));
     /** Light was slow until 1.20; from then on these two only stand in the way. */

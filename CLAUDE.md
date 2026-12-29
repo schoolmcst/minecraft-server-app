@@ -8,6 +8,9 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
   crosshair, their servers, and modded worlds made inside the game. FPS boost and shaders.
 - **No features on by default.** Popular features are welcome, but every one starts switched off.
 - Newest Minecraft first, every version startable.
+- (29 Dec 2026) "I want you to also add it so you can easily access different modded versions and swap between fabric, vanilla or
+  cursed forge and make sure that for all of them you use whatever you can to optimize the game as best you can and do more research
+  to see what other features should be added" -> launcher 0.5, see "Ways to play".
 - Everything drawn here is original. No logos, art or characters of Lunar, Minecraft or anyone else. No cheats. Keep the
   line "Not an official Minecraft product". Minimap and freelook are left out because Hypixel doesn't allow them.
 
@@ -16,16 +19,51 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
   `menu/` title, client menu, pause buttons, waypoints. `features/` the switchable ones, HUD editor, crosshair.
   `cosmetics/`, `servers/`, `worlds/` (modded worlds, Modrinth, restart, shader packs), `ui/` (Ui = small immediate-mode
   kit, Skin = colors and fonts, Sky = the landscape behind the menus). Settings: `.minecraft/config/oxygen.json`, shared with modded worlds.
-- `launcher/`: plain Java 21 Swing, no libraries. `Prepare` fills `.minecraft/oxygen/<mc>/mods` and writes
-  `versions/oxygen-<mc>` (Fabric's profile plus `-Dfabric.modsFolder`, so the player's own mods folder stays out of it).
-  `Official` adds the entry to the Minecraft Launcher's list and opens it. `Hands` then keeps that launcher out of sight and
-  presses Play in it (see "Starting without the Minecraft Launcher in the way"). `SignIn` and `Game` are the direct start,
-  finished but not switched on.
+- `launcher/`: plain Java 21 Swing, no libraries. `Setup` is what Play starts (a version with a `Loader`, or a `Pack`), `Prepare`
+  gets everything for it and writes its version file. `Official` adds the entry to the Minecraft Launcher's list and opens it. `Hands`
+  then keeps that launcher out of sight and presses Play in it (see "Starting without the Minecraft Launcher in the way"). `SignIn`
+  and `Game` are the direct start, finished but not switched on. The pages over the window are `Versions`, `PackPage`, `ModPage`,
+  `WorldPage` and `PhotoPage`, all built on `Page` (search, tabs, soft scrolling, tiles).
 - Modded worlds: `.minecraft/oxygen-worlds/<id>` (pack.json, mods, saves). `Relaunch` starts the game again with the same
   arguments plus `-Doxygen.home`, `-Doxygen.pack`, `-Dfabric.addMods`; the sign-in token is passed on the command line
   only, never written to the file `.start.txt`.
 - `tools/art.py` draws every picture and writes the font files (run it after changing the look), `tools/chain.py` plays the
   whole chain, `tools/release.py` puts a release together.
+
+## Ways to play (launcher 0.5, 29 Dec 2026)
+- **`Loader`**: OXYGEN (Fabric with our client), Vanilla, Fabric, Forge, NeoForge; Quilt only for packs that need it. The buttons
+  under Play switch between them, each remembers its own version (`version.<loader>` in `launcher.properties`; none = the newest).
+- **Folders**: OXYGEN and Fabric share `.minecraft/oxygen/<mc>/mods` (`-Dfabric.modsFolder`) and play in the normal `.minecraft`.
+  Forge and NeoForge play in `.minecraft/oxygen/<mc>-forge` or `-neoforge`, packs in `.minecraft/oxygen-packs/<id>`, because their mods
+  change worlds. `Prepare.borrow` copies keys, volume and servers there once. `ours.txt` lists what OXYGEN put into a mods folder
+  (file, tab, Modrinth project); everything else in there is the player's and is never touched.
+- **`Loaders`**: Forge and NeoForge come with installers that work without a window, on any Java. They run in
+  `%APPDATA%/OXYGEN/loaders/<name>/work` and what they made moves to `.minecraft/libraries`. The installers of 1.7.10 to 1.10.2 can't do that, so
+  `early()` does their work: it only puts files into place. A Forge entry needs `versions/<id>/<id>.jar` to be the real game.
+  Forge's own files say: "Please do not automate the download and installation of Forge. Our efforts are supported by ads from the
+  download page. If you MUST automate this, please consider supporting the project through https://www.patreon.com/LexManos/". Every
+  launcher does it anyway, so there is a "Support Forge" button on the version page and a line in the README. Keep both.
+- **`Speed`** is the FPS boost: lists of jobs, for each job the first mod that is out for this version and loader, plus what they need.
+  Only mods that change the speed and not the game. `quiet` ones draw nothing and may be added to modpacks. Known traps: Embeddium
+  contains Rubidium and UniMixins contains GTNHMixins (`Modrinth.INSIDE`, the game doesn't start with both), Iris wants one certain
+  Sodium, light mods only below 1.20, ModernFix on old Forge complains about LazyDFU unless its setting is there, FerriteCore 3 needs the folder
+  `config` to exist. Forge from 1.21 on has hardly any speed mods. Java settings: Mojang's own since 26.1, before that G1 as the Minecraft
+  Launcher does it plus three, or ZGC on Java 21 with 12 GB and 8 threads or more.
+- **`Pack`**: modpacks from Modrinth (`.mrpack`, checksums, settings that the player changed survive updates), and those of the CurseForge
+  app and Prism Launcher, which stay where and as they are. **CurseForge can't be browsed**: its API and downloads need a key that its
+  terms forbid to share, so never put one into this public repo. A field for the player's own key would be allowed.
+- **`Crash`**: when the game closed with a report, or never got going, it says why in plain words and offers one click against it. A speed mod
+  that did it is switched off without asking and gets another try when a newer version is out. `Window.before` also looks when OXYGEN opens again.
+- `Worlds` (backups are Minecraft's own zip files in `backups`), `Pictures` (icons; WebP through TwelveMonkeys from Maven Central, checked by SHA-1), `Drop`
+  (files dropped onto the window).
+- What people like in other launchers and what is not there yet (looked up on 28 Dec 2026): jumping straight into a world or server
+  (`--quickPlaySingleplayer`, since 1.20), a skin changer, settings that follow you to every version, an own CurseForge key, shared packs.
+- **Tests**: `tools/kinds.py` sets a kind up with the launcher and starts the game from the files it wrote, the way the Minecraft Launcher does:
+  `forge:1.20.1`, `pack:<name>`, `broken:fabric:1.20.1` (a mod is missing, the crash helper has to know), `look` (pictures of every page with real
+  data). The job "Kinds" in the workflow plays a few of them every time; `[kinds]` in the commit message plays only the list `many` there
+  and publishes nothing. Played so far on Linux and Windows: Forge 1.7.10 to 26.4.1 (18 versions), NeoForge 1.20.4 to 26.4.1 (8), Fabric 1.14.4
+  to 26.4.1 (12), Vanilla 1.7.10, 1.8.9, 1.21.11 and 26.4.1, and seven modpacks.
+- `[ask]` runs `tools/ask.py` on a machine with the whole internet and puts its answers into the branch `oxygen-pictures`.
 
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the
@@ -39,7 +77,7 @@ area, and any other side tab and also change up the game version search bar and 
   and buttons, bold for headings). The sunrise gradient (gold, coral, rose) marks what is chosen or under the mouse; one gold
   button per page is the main action. Few words, large, and shown to them before it is published.
 - **`tools/art.py`** makes every picture and font in 7 seconds and copies the launcher's share. It uses `scene/pixel.py` (the
-  landscape in four lights: `back`, `clouds`, `land`, `near`, blurred `soft_*`, plus `aurora` and `bubbles`), `icons.py` (44 icons as SVG
+  landscape in four lights: `back`, `clouds`, `land`, `near`, blurred `soft_*`, plus `aurora` and `bubbles`), `icons.py` (53 icons as SVG
   lines, one sheet per size in real pixels; `check()` compares the order with `ui/Sign.java` and `Look.Icon`), `signs.py` (the pixel
   tools), `letters.py` (our two pixel fonts, a square is a tenth of the size) and `buttons()` (a built-in resource pack for the
   game's own menus). It needs `rsvg-convert`.
@@ -54,13 +92,14 @@ area, and any other side tab and also change up the game version search bar and 
 - **Lettering**: the game copies letters pixel by pixel, so they must be made for exactly the size they are shown at. Normal
   menus have one font per GUI scale (`Skin.body` and so on), the main menu a ladder of sizes in real pixels (`Ui.large`).
 - **Launcher** (`Look.java`, `Window.java`): the same with Java2D. `Look.Pen` draws in real pixels at every Windows scale (100, 125,
-  150 % ...), `Look.Air` is the landscape and the glass on it (`Hero.arrange` says where). Everything stands in the middle, one
-  below the other: the name, the player, Play, "Change version", what is going on, and the bar with the settings. The version list
+  150 % ...; `atX` and `atY` say which pixel a place is, the same one for every component), `Look.Air` is the landscape and the glass
+  on it (`Hero.arrange` says where). Everything stands in the middle, one below the other: the name, the player, Play, what to play with,
+  "Change version", and the bar with the settings, mods, worlds and screenshots. What there is to say, the player's character says in a bubble. The version list
   used to be a column on the left; after two looks for it the owner said "Please change this bar. I don't like it. It doesn't look
   good. Make it something different.", so **no list at the side**: `Versions.java` is a page over the whole window with tiles, a
-  search and four kinds. The player's own character stands there (`You.java`) once OXYGEN's menu has been open in the game,
-  which leaves a copy of the skin in `.minecraft/oxygen/you.png`; until then our explorer does. The tests press Play, "Change
-  version" and a tile by their places (`tools/hidden.py`, `tools/direct.py`), so change those when they move.
+  search and the loaders above them. The player's own character stands there (`You.java`) once OXYGEN's menu has been open in the game,
+  which leaves a copy of the skin in `.minecraft/oxygen/you.png`; until then our explorer does. The tests find buttons by their names:
+  `-Doxygen.tell=<file>` writes down what can be pressed and where (`Tell.java`, `Window.press` in `tools/window.py`).
 
 ## Ship an update
 1. Change the code. For a new client: `version` in `client/gradle.properties`. For a new launcher: `VERSION` in
@@ -77,7 +116,7 @@ area, and any other side tab and also change up the game version search bar and 
   version file the way that launcher does, `hidden.py` presses Play in a stand-in.
 - `chain.py` starts the game with the Java that the Minecraft Launcher ships (`runtime.py`) and with every setting from
   Mojang's version file, also the ones that launcher adds by itself (`default-user-jvm`: ZGC and others). It leaves those
-  out when an entry has `javaArgs`, so `Official.usual` repeats them next to a memory size chosen in OXYGEN.
+  out when an entry has `javaArgs`, so `Speed.java` repeats them next to a memory size chosen in OXYGEN.
 - `[look]` in the commit message: only builds, takes a picture of every screen on Linux (3 minutes) and pushes them to
   `oxygen-pictures`. Nothing is published. For working on the looks.
 - `[names]` with `[look]`: also writes down the classes listed in `tools/names.txt` (folder `names` in that branch), to look up

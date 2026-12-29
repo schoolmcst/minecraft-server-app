@@ -84,18 +84,22 @@ final class Loaders {
     // ------------------------------------------------------------------ since 1.12.2: the installer does it
 
     private static Object modern(Catalog.Version v, Loader l, Path jar, Path home, Path list, BiConsumer<String, Double> tell, String what) throws IOException, InterruptedException {
-        Path java = Game.java(v.game(), (s, d) -> tell.accept(s, 0.03 + 0.25 * d)), work = home.resolve("work");
-        remove(work);
-        Files.createDirectories(work);
-        Files.writeString(work.resolve("launcher_profiles.json"), "{\"profiles\":{}}"); // it only works where a launcher has been
-        Path client = Kit.MINECRAFT.resolve("versions").resolve(v.id).resolve(v.id + ".jar"), copy = work.resolve("versions").resolve(v.id).resolve(v.id + ".jar");
-        if (Files.exists(client)) { // spares it a download; it looks at the checksum itself
-            Files.createDirectories(copy.getParent());
-            Files.copy(client, copy);
-        }
+        Path work = home.resolve("work"), client = Kit.MINECRAFT.resolve("versions").resolve(v.id).resolve(v.id + ".jar"), copy = work.resolve("versions").resolve(v.id).resolve(v.id + ".jar");
         String said = null;
-        for (String how : l == Loader.FORGE ? List.of("--installClient") : List.of("--install-client", "--installClient")) {
-            said = run(java, jar, how, work, home.resolve("installer.txt"), tell, what);
+        // The Java of the game first. Forge 1.13.2 checks what it made down to the last bit, and the old one that Windows has for that packs files a little differently.
+        for (Object with : List.of(v.game(), Map.of("javaVersion", Map.of("component", "java-runtime-beta")), Map.of("javaVersion", Map.of("component", "java-runtime-epsilon")))) {
+            Path java = Game.java(with, (s, d) -> tell.accept(s, 0.03 + 0.25 * d));
+            remove(work);
+            Files.createDirectories(work);
+            Files.writeString(work.resolve("launcher_profiles.json"), "{\"profiles\":{}}"); // it only works where a launcher has been
+            if (Files.exists(client)) { // spares it a download; it looks at the checksum itself
+                Files.createDirectories(copy.getParent());
+                Files.copy(client, copy);
+            }
+            for (String how : l == Loader.FORGE ? List.of("--installClient") : List.of("--install-client", "--installClient")) {
+                said = run(java, jar, how, work, home.resolve("installer.txt"), tell, what);
+                if (said == null) break;
+            }
             if (said == null) break;
         }
         if (said != null) throw new IOException(what + " couldn't be set up. What its installer said is in " + home.resolve("installer.txt") + ".");
