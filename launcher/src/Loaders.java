@@ -170,7 +170,9 @@ final class Loaders {
         String main = Kit.Json.str(profile, "install", "path"), file = Kit.Json.str(profile, "install", "filePath");
         Path root = Kit.MINECRAFT.resolve("libraries");
         List<String> made = new ArrayList<>();
-        List<?> libraries = Kit.Json.list(own, "libraries");
+        List<Object> libraries = new ArrayList<>(Kit.Json.list(own, "libraries"));
+        libraries.removeIf(o -> Kit.Json.get(o, "natives") != null && Kit.Json.get(o, "downloads") == null); // the game's own system files; Mojang's list has them, too, and knows where they are
+        own.put("libraries", libraries);
         int n = 0;
         for (Object o : libraries) {
             tell.accept("Setting up " + what + " (only the first time)", 0.1 + 0.85 * n++ / libraries.size());
@@ -185,7 +187,7 @@ final class Loaders {
                     Files.copy(in, to, StandardCopyOption.REPLACE_EXISTING);
                 }
                 l.put("url", FORGE);
-            } else if (from != null || Kit.Json.get(l, "natives") == null && Kit.Json.get(l, "downloads") == null) {
+            } else if (from != null || Kit.Json.get(l, "downloads") == null) {
                 String good = null;
                 if (Files.exists(to) && Files.size(to) > 0) good = from == null ? null : FORGE;
                 else {

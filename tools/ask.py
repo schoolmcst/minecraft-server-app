@@ -38,23 +38,10 @@ pool = concurrent.futures.ThreadPoolExecutor(8)
 
 
 def broken():
-    """Which Angelica works without Distant Horizons, and how ModernFix is told not to complain about missing mods."""
-    out = []
-    for v in js('https://api.modrinth.com/v2/project/angelica/version')[:60]:
-        f = next((x for x in v['files'] if x['primary']), v['files'][0])
-        try:
-            z = zipfile.ZipFile(io.BytesIO(get(f['url'])))
-            n = [x for x in z.namelist() if x.endswith('NonCullingFrustum.class')]
-            bad = b'distanthorizons' in z.read(n[0]) if n else None
-            api = sum('com/seibel/distanthorizons' in x for x in z.namelist())
-            why = z.read('META-INF/MANIFEST.MF').decode(errors='replace').replace('\r', '') if v['version_number'].startswith('2.2.6') else ''
-        except Exception as e:
-            bad, api, why = repr(e), 0, ''
-        out.append(f"{v['version_number']} {v['version_type']} {v['date_published'][:10]} {v['game_versions']} {f['filename']} asks for DH: {bad}, brings {api} of its classes, needs {[(d['project_id'], d['version_id'], d['dependency_type']) for d in v['dependencies']]} {why}")
-    save('angelica.txt', '\n'.join(out))
+    """How ModernFix is told not to complain about missing mods, and which speed mods we don't know yet."""
     out = []
     for mc in ('1.16.5', '1.18.2', '1.19.2', '1.20.1'):
-        v = js(f'https://api.modrinth.com/v2/project/modernfix/version?loaders=["forge"]&game_versions=["{mc}"]')[0]
+        v = js(f'https://api.modrinth.com/v2/project/modernfix/version?loaders=%5B%22forge%22%5D&game_versions=%5B%22{mc}%22%5D')[0]
         z = zipfile.ZipFile(io.BytesIO(get(v['files'][0]['url'])))
         out.append(f"== {mc} {v['files'][0]['filename']}")
         for n in z.namelist():
@@ -65,7 +52,7 @@ def broken():
     out = []
     for slug, l, mc in (('lazydfu', 'forge', '1.18.2'), ('patcher', 'forge', '1.8.9'), ('dynamic-fps', 'forge', '26.4.1'), ('clumps', 'forge', '26.4.1'), ('ai-improvements', 'forge', '26.4.1')):
         try:
-            for v in js(f'https://api.modrinth.com/v2/project/{slug}/version?loaders=["{l}"]&game_versions=["{mc}"]')[:3]:
+            for v in js(f'https://api.modrinth.com/v2/project/{slug}/version?loaders=%5B%22{l}%22%5D&game_versions=%5B%22{mc}%22%5D')[:3]:
                 out.append(f"{slug} {l} {mc}: {v['version_number']} {v['version_type']} {v['date_published'][:10]} {[(d['project_id'], d['dependency_type']) for d in v['dependencies']]} {v['files'][0]['filename']} {v['files'][0]['size']}")
         except Exception as e:
             out.append(f'{slug}: {e!r}')

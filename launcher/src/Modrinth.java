@@ -35,6 +35,15 @@ final class Modrinth {
         return new Found(out, Kit.Json.get(r, "total_hits") instanceof Number n ? n.intValue() : out.size());
     }
 
+    /** Some mods have another one inside, and the game doesn't start when that is there twice: Embeddium has Rubidium, UniMixins has GTNHMixins. */
+    private static final Map<String, String> INSIDE = Map.of("4ZqxOvjD", "sk9rgfiA", "8nh1ehhB", "ghjoiQAl");
+
+    /** Whether one of these has the mod inside. */
+    static boolean inside(String project, Collection<String> have) { return INSIDE.containsKey(project) && have.contains(INSIDE.get(project)); }
+
+    /** Whether a mod is among these, or inside one of them. */
+    static boolean there(String project, Collection<String> have) { return have.contains(project) || inside(project, have); }
+
     /** All versions of a mod for this loader and this Minecraft, the newest first. */
     static List<?> versions(String project, Loader l, String mc) throws IOException, InterruptedException {
         String kinds = l == Loader.QUILT ? "[\"quilt\",\"fabric\"]" : "[\"" + l.mods() + "\"]";

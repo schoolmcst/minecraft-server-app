@@ -26,9 +26,6 @@ final class Speed {
             job("badoptimizations"), job("starlight-forge"));
     /** Light was slow until 1.20; from then on these two only stand in the way. */
     private static final Set<String> LIGHT = Set.of("starlight", "phosphor", "starlight-forge");
-    /** Embeddium says about itself that it is Rubidium, too. */
-    private static final String EMBEDDIUM = "sk9rgfiA", RUBIDIUM = "4ZqxOvjD";
-
     /** The files that belong into the mods folder of this: the speed mods, what those need, and for Fabric always its own library. */
     static List<Modrinth.Need> mods(Setup s, boolean boost) throws IOException, InterruptedException {
         boolean fabric = s.loader.fabric(), pack = s.pack != null;
@@ -94,7 +91,7 @@ final class Speed {
             Object v = todo.remove();
             for (Map.Entry<String, String> n : Modrinth.needs(v).entrySet()) {
                 String p = n.getKey();
-                if (got.containsKey(p) || have.contains(p) || p.equals(RUBIDIUM) && got.containsKey(EMBEDDIUM)) continue;
+                if (Modrinth.there(p, got.keySet()) || Modrinth.there(p, have)) continue;
                 Object x = null;
                 try {
                     x = n.getValue() != null ? Modrinth.version(n.getValue()) : Modrinth.best(Modrinth.versions(p, s.loader, s.game.id));
@@ -106,6 +103,7 @@ final class Speed {
                 }
             }
         }
+        got.keySet().removeIf(p -> Modrinth.inside(p, got.keySet()));
     }
 
     // ------------------------------------------------------------------ Java

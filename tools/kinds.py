@@ -113,7 +113,9 @@ def command(entry):
             continue
         seen.add(key)
         art = d.get('artifact')
-        if d and not art:
+        if not art and (d or kind):
+            if kind and not d:
+                raise RuntimeError(f'{lib["name"]}: system files without a place to get them')
             continue
         rel = art['path'] if art else f"{p[0].replace('.', '/')}/{p[1]}/{p[2]}/{p[1]}-{p[2]}{'-' + p[3] if len(p) > 3 else ''}.jar"
         path = os.path.join(MC, 'libraries', *rel.split('/'))

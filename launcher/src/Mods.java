@@ -158,7 +158,7 @@ final class Mods {
         seen.remove(project);
         while (!todo.isEmpty()) {
             String[] next = todo.remove();
-            if (!seen.add(next[0])) continue;
+            if (!seen.add(next[0]) || !next[0].equals(project) && Modrinth.there(next[0], seen)) continue;
             Object v = next[1] != null ? Modrinth.version(next[1]) : Modrinth.best(Modrinth.versions(next[0], s.loader, s.game.id));
             Modrinth.Need n = v == null ? null : Modrinth.file(v);
             if (n == null) {
