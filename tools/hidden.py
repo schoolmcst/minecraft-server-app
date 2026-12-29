@@ -119,7 +119,7 @@ def oxygen(name, extra):
     """Opens OXYGEN and presses its Play button with the real mouse."""
     global began, w
     json.dump({'profiles': {}, 'settings': {}, 'version': 6}, open(os.path.join(MC, 'launcher_profiles.json'), 'w'))
-    say = ['-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8095/', '-Doxygen.tell=' + TOLD, *extra]
+    say = ['-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8095/', '-Doxygen.tell=' + TOLD, '-Doxygen.stay=12', *extra]
     if os.path.exists(TOLD):
         os.remove(TOLD)
     if EXE:

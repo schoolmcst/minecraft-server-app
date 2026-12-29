@@ -378,7 +378,18 @@ final class Look {
         b.setOpaque(false);
         b.setMargin(new Insets(0, 0, 0, 0));
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        ring(b);
     }
+
+    /** From now on {@link #keys} knows whether the keyboard is on this button. After a click it isn't, and no ring around it says so. */
+    static void ring(AbstractButton b) {
+        b.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) { b.putClientProperty("keys", e.getCause() != FocusEvent.Cause.MOUSE_EVENT); }
+        });
+    }
+
+    static boolean keys(AbstractButton b) { return b.isFocusOwner() && Boolean.TRUE.equals(b.getClientProperty("keys")); }
 
     static class Btn extends JButton {
         private static final float SIZE = 14f;
@@ -411,7 +422,7 @@ final class Look {
                 p.play(x + 15, h / 2.0 - 3, 30, ink);
                 p.text(getText(), CHUNKY, 30, x + 46, h / 2.0 + 3, ink, 0);
                 p.text(say, MEDIUM, 14f, x + 47, h / 2.0 + 21, ink, 0);
-                if (isFocusOwner() && !hot) p.ring(6, 6, w - 12, h - 16, 2, 1, new Color(28, 12, 18, 130));
+                if (keys(this) && !hot) p.ring(6, 6, w - 12, h - 16, 2, 1, new Color(28, 12, 18, 130));
             } else {
                 double r = Math.min(12, h / 2.0);
                 if (usual) p.round(0, 0, w, h, r, hot ? mix(GOLD, Color.WHITE, 0.25f) : GOLD);
@@ -424,7 +435,7 @@ final class Look {
                 double tw = getText().isEmpty() ? 0 : wide(this, MEDIUM, SIZE, getText()), sw = icon == null ? 0 : tw == 0 ? 16 : 24, x = (w - tw - sw) / 2;
                 if (icon != null) p.icon(icon, x + 8, h / 2.0, 16, ink);
                 if (tw > 0) p.text(getText(), MEDIUM, SIZE, x + sw, h / 2.0 + 5, ink, 0);
-                if (isFocusOwner() && !hot) p.ring(0, 0, w, h, r, 2, usual ? white(230) : white(200));
+                if (keys(this) && !hot) p.ring(0, 0, w, h, r, 2, usual ? white(230) : white(200));
             }
             p.done();
         }
@@ -456,7 +467,7 @@ final class Look {
             p.g.rotate(Math.PI / 2, p.atX(w - 24), p.atY(h / 2.0));
             p.icon(Icon.NEXT, w - 24, h / 2.0, 14, white(!on ? 80 : hot ? 255 : 170));
             p.g.rotate(-Math.PI / 2, p.atX(w - 24), p.atY(h / 2.0));
-            if (isFocusOwner() && !hot) p.ring(0, 0, w, h, h / 2.0, 2, white(200));
+            if (keys(this) && !hot) p.ring(0, 0, w, h, h / 2.0, 2, white(200));
             p.done();
         }
     }
@@ -484,7 +495,7 @@ final class Look {
             else if (hot) p.round(0, 0, w, h, 14, white(28));
             p.icon(icon, 23, h / 2.0, 18, white(!on ? 90 : now || hot ? 255 : 200));
             p.text(getText(), MEDIUM, 14f, 39, h / 2.0 + 5, on ? now || hot ? TEXT : white(215) : white(100), 0);
-            if (isFocusOwner() && !hot) p.ring(0, 0, w, h, 14, 2, white(200));
+            if (keys(this) && !hot) p.ring(0, 0, w, h, 14, 2, white(200));
             p.done();
         }
     }
@@ -528,7 +539,7 @@ final class Look {
             face(p, icon, getText(), value, w, h, on, on && turns && isSelected(), turns ? 58 : 34);
             if (turns) toggle(p, w - 50, h / 2.0 - 11, knob, on);
             else p.icon(Icon.NEXT, w - 20, h / 2.0, 16, white(!on ? 60 : hot ? 255 : 150));
-            if (isFocusOwner()) p.ring(0, 0, w, h, 14, 1, white(200));
+            if (keys(this)) p.ring(0, 0, w, h, 14, 1, white(200));
             p.done();
         }
     }

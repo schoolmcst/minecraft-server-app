@@ -220,6 +220,57 @@ final class Kit {
             throw new IOException("unexpected data in a reply from the internet");
         }
 
+        /** Only some texts from a file that can be huge: "name", or "baseModLoader.name" one level deeper. Goes through it once without keeping it. */
+        static Map<String, String> pick(Path f, Set<String> want) throws IOException {
+            Map<String, String> out = new HashMap<>();
+            String[] keys = new String[3]; // the names of the first two levels
+            BitSet object = new BitSet();
+            int depth = 0;
+            boolean key = false;
+            char[] b = new char[1 << 16];
+            StringBuilder s = null; // the text it is in right now, if that matters
+            boolean in = false, escaped = false;
+            try (java.io.Reader r = new java.io.InputStreamReader(Files.newInputStream(f), StandardCharsets.UTF_8)) {
+                for (int n; (n = r.read(b)) > 0; ) for (int i = 0; i < n; i++) {
+                    char c = b[i];
+                    if (in) {
+                        if (escaped) {
+                            escaped = false;
+                            if (s != null) s.append('\\').append(c);
+                        } else if (c == '\\') escaped = true;
+                        else if (c != '"') {
+                            if (s != null) s.append(c);
+                        } else {
+                            in = false;
+                            if (s == null) continue;
+                            String text = String.valueOf(parse("\"" + s + "\""));
+                            if (key) keys[depth] = text;
+                            else out.put(depth == 1 ? keys[1] : keys[1] + "." + keys[2], text);
+                        }
+                        continue;
+                    }
+                    switch (c) {
+                        case '"' -> {
+                            in = true;
+                            s = depth > 0 && depth < 3 && object.get(1) && object.get(depth) && (key || want.contains(depth == 1 ? keys[1] : keys[1] + "." + keys[2])) ? new StringBuilder() : null;
+                        }
+                        case '{', '[' -> {
+                            object.set(++depth, c == '{');
+                            key = c == '{';
+                        }
+                        case '}', ']' -> {
+                            depth--;
+                            key = false;
+                        }
+                        case ',' -> key = object.get(Math.max(0, depth));
+                        case ':' -> key = false;
+                        default -> { }
+                    }
+                }
+            }
+            return out;
+        }
+
         /** Walks nested objects by key; returns null if any step is missing. */
         static Object get(Object node, String... path) {
             Object cur = node;

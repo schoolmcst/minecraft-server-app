@@ -45,6 +45,8 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 
 ## Ways to play
 
+![The launcher: Play, and under it OXYGEN, Vanilla, Fabric, Forge, NeoForge and Modpacks](docs/launcher.png)
+
 | | What it is | Versions |
 |---|---|---|
 | **OXYGEN** | OXYGEN's own menus, cosmetics and modded worlds, with Fabric mods | 26.4.1 |

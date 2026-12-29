@@ -36,7 +36,7 @@ final class Prepare {
 
         List<Modrinth.Need> needs = new ArrayList<>();
         Catalog.Client client = s.loader == Loader.OXYGEN ? cat.clients.get(s.game.id) : null;
-        if (client != null) needs.add(new Modrinth.Need("oxygen", client.file(), Catalog.BASE + Kit.enc(client.file()).replace("+", "%20"), "SHA-256", client.sha256(), 900_000));
+        if (client != null) needs.add(new Modrinth.Need("oxygen", client.file(), Catalog.BASE + Kit.enc(client.file()).replace("+", "%20") + "?v=" + client.sha256().substring(0, 12), "SHA-256", client.sha256(), 900_000));
         if (s.pack == null || s.pack.from == null) {
             now.accept("Looking up what " + s.said() + " needs", most);
             needs.addAll(Speed.mods(s, boost));

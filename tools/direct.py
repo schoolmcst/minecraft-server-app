@@ -81,7 +81,7 @@ def by_hand():
     """The way a player does it: Play, sign in, and the game is there while OXYGEN and the Minecraft Launcher are not."""
     print('\n===== With real clicks')
     log = open(os.path.join(PICS, 'direct-window.log'), 'wb')
-    p = subprocess.Popen(common + ['-Doxygen.fewassets=.*(/sounds/|/lang/).*', '-Doxygen.tell=' + TOLD] + jar, stdout=log, stderr=subprocess.STDOUT)
+    p = subprocess.Popen(common + ['-Doxygen.fewassets=.*(/sounds/|/lang/).*', '-Doxygen.tell=' + TOLD, '-Doxygen.stay=12'] + jar, stdout=log, stderr=subprocess.STDOUT)
     started.append(p)
     w = Window(p.pid, PICS, 'OXYGEN', None)
     end = time.time() + 60

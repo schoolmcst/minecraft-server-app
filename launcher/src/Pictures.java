@@ -35,10 +35,9 @@ final class Pictures {
         t.setDaemon(true);
         return t;
     });
-    private static final Map<String, BufferedImage> HAVE = new LinkedHashMap<>(64, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> e) { return size() > 400; }
-    };
+    private static final Map<String, BufferedImage> HAVE = new LinkedHashMap<>(64, 0.75f, true); // the ones used last are at the end
+    private static final int MOST = 14_000_000; // pixels of all of them together, 56 MB
+    private static int all;
     private static final Set<String> COMING = new HashSet<>();
     private static Boolean reader;
 
@@ -64,6 +63,11 @@ final class Pictures {
             BufferedImage done = out;
             SwingUtilities.invokeLater(() -> {
                 HAVE.put(key, done);
+                all += done.getWidth() * done.getHeight();
+                for (Iterator<BufferedImage> old = HAVE.values().iterator(); all > MOST && old.hasNext(); old.remove()) {
+                    BufferedImage o = old.next();
+                    all -= o.getWidth() * o.getHeight();
+                }
                 COMING.remove(key);
                 then.run();
             });

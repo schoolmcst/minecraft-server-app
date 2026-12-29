@@ -203,7 +203,7 @@ abstract class Page extends JPanel {
                         Look.Pen p = new Look.Pen(g0);
                         boolean lit = on == me;
                         p.text(getText(), Look.MEDIUM, SIZE, getWidth() / 2.0, getHeight() / 2.0 + 4.6, !isEnabled() ? Look.white(60) : lit ? Look.TEXT : Look.white(getModel().isRollover() ? 235 : 165), 0.5);
-                        if (isFocusOwner()) p.ring(2, 2, getWidth() - 4, getHeight() - 4, 15, 1, Look.white(200));
+                        if (Look.keys(this)) p.ring(2, 2, getWidth() - 4, getHeight() - 4, 15, 1, Look.white(200));
                         p.done();
                     }
                 };
@@ -212,6 +212,7 @@ abstract class Page extends JPanel {
                 b.setFocusPainted(false);
                 b.setOpaque(false);
                 b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                Look.ring(b);
                 b.addActionListener(e -> pick.accept(me));
                 add(b);
             }

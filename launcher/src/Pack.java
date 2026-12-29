@@ -335,15 +335,24 @@ final class Pack {
         return out;
     }
 
+    /** What was in such a file when it was read last, and its date. With many mods it is very large. */
+    private record Seen(long date, Map<String, String> told) { }
+
+    private static final Map<Path, Seen> SEEN = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static Pack curseforge(Path folder) {
         try {
-            Object o = Kit.Json.parse(Files.readString(folder.resolve("minecraftinstance.json")));
-            Pack p = foreign(folder, folder, "CurseForge", "cf-", Kit.Json.str(o, "name"));
-            p.mc = Kit.Json.str(o, "gameVersion");
-            p.loaded(Kit.Json.str(o, "baseModLoader", "name"));
-            String own = Kit.Json.str(o, "profileImagePath");
+            Path f = folder.resolve("minecraftinstance.json");
+            long date = Files.getLastModifiedTime(f).toMillis();
+            Seen s = SEEN.get(f);
+            if (s == null || s.date != date) SEEN.put(f, s = new Seen(date, Kit.Json.pick(f, Set.of("name", "gameVersion", "profileImagePath", "baseModLoader.name", "installedModpack.thumbnailUrl"))));
+            Map<String, String> o = s.told;
+            Pack p = foreign(folder, folder, "CurseForge", "cf-", o.get("name"));
+            p.mc = o.get("gameVersion");
+            p.loaded(o.get("baseModLoader.name"));
+            String own = o.get("profileImagePath");
             if (own != null && !own.isBlank() && Files.isRegularFile(Path.of(own))) p.icon = own;
-            else p.icon = Kit.Json.str(o, "installedModpack", "thumbnailUrl");
+            else p.icon = o.get("installedModpack.thumbnailUrl");
             return p.mc == null ? null : p;
         } catch (IOException | RuntimeException e) {
             return null;

@@ -149,7 +149,11 @@ final class Window extends JFrame {
     private void back() {
         getRootPane().setDefaultButton(play);
         hero.requestFocusInWindow();
-        count();
+        if (chosen != null && chosen.pack != null && !Files.isDirectory(chosen.pack.folder)) { // it was deleted there
+            Loader l = last(Loader.OXYGEN) != null ? Loader.OXYGEN : Loader.VANILLA;
+            Kit.set("pack", null);
+            choose(new Setup(last(l), l), null);
+        } else count();
     }
 
     /** From the page with all versions. */
@@ -526,6 +530,7 @@ final class Window extends JFrame {
                     choose(new Setup(v, l), c.reached ? null : "OXYGEN's own files can't be reached right now, so its menus are missing. Try again in a few minutes.");
                     before(chosen);
                 });
+                Pack.all(); // large packs of the CurseForge app take a moment the first time; later the page is there at once
             } catch (Exception e) {
                 e.printStackTrace();
                 say("The version list can't be loaded. Check your internet, then open OXYGEN again.", -1, true);
@@ -772,7 +777,7 @@ final class Window extends JFrame {
     }
 
     /** How long it stays in the background to see whether the game survives its start, in seconds. Many mods need a while. */
-    private static int stay(Setup s) { return s.apart() ? 300 : 90; }
+    private static int stay(Setup s) { return Integer.getInteger("oxygen.stay", s.apart() ? 300 : 90); }
 
     /** Goes away once the game is there. If the game closes right away instead, this comes back and says so. */
     private void watch(Process p, Game.Ear ear, Setup s, long since) throws InterruptedException {
