@@ -69,9 +69,11 @@ public final class Person {
 			s.yRot = -21 * lookX;
 			s.xRot = 16 * lookY;
 			float block = tall / TALL, middle = y - tall / 2;
-			// room for wings at the sides and a halo on top
-			int x0 = (int) Math.floor(x - 1.3f * block), x1 = (int) Math.ceil(x + 1.3f * block);
-			int y0 = (int) Math.floor(middle - 1.35f * block), y1 = (int) Math.ceil(middle + 1.15f * block);
+			// Room for wings at the sides and a halo on top. The box always keeps its size and only moves in whole steps,
+			// because the game makes a new texture whenever it changes; what is missing is made up for inside of it.
+			int wide = (int) Math.ceil(1.3f * block) + 1, up = (int) Math.ceil(1.35f * block) + 1, down = (int) Math.ceil(1.15f * block) + 1;
+			int cx = Math.round(x), cy = Math.round(middle);
+			int x0 = cx - wide, x1 = cx + wide, y0 = cy - up, y1 = cy + down;
 			Vector3f at = new Vector3f((x - (x0 + x1) / 2f) / block, TALL / 2 + (middle - (y0 + y1) / 2f) / block, 0);
 			g.entity(s, block, at, new Quaternionf().rotateZ((float) Math.PI).rotateX(-0.07f), null, x0, y0, x1, y1);
 		});
