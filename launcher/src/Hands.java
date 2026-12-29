@@ -1,0 +1,320 @@
+// Starts the game through the Minecraft Launcher without its window in the way: opens it see-through, reads what is on its
+// page the way programs for blind people do, and presses Play there when OXYGEN's entry is the chosen one. That launcher
+// still does everything else: its sign-in, its files, its own questions. Whatever isn't exactly as expected brings its window
+// back, so that the player can go on by hand.
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.time.Instant;
+import java.util.*;
+import java.util.function.BiConsumer;
+
+final class Hands {
+    /** A window of another program. */
+    record Win(long id, String kind, String title, long pid, boolean visible) { }
+
+    /** One part of a page: what kind it is (Windows' own numbers), its name, its state and its place on the screen. */
+    record Thing(int depth, int role, String name, int state, int x, int y, int w, int h) {
+        boolean tab() { return role == 37; }
+
+        boolean button() { return role == 43 || role == 56 || role == 57 || role == 58 || role == 62; }
+
+        boolean off() { return (state & 1) != 0; }
+
+        boolean selected() { return (state & 2) != 0; }
+
+        /** One that opens a list. */
+        boolean list() { return button() && ((state & 0x600) != 0 || role != 43) || role == 46; }
+
+        int middle() { return y + h / 2; }
+    }
+
+    /** What to do with a page. */
+    enum Page { EMPTY, STRANGE, OTHER_GAME, OTHER_TAB, OTHER_ENTRY, WAIT, PLAY }
+
+    record Step(Page page, int press) { }
+
+    private static final String KIND = System.getProperty("oxygen.window", "MCLWindow");
+
+    /** The way a page names OXYGEN's entry: the name, then the version file. */
+    static String entry(Catalog.Version v, String id) { return "OXYGEN " + v.id + " " + id; }
+
+    /** Finds out where in the Minecraft Launcher this is, and what to press to get to Play. */
+    static Step look(List<Thing> page, String entry) {
+        if (page.size() < 8) return new Step(Page.EMPTY, -1);
+        int list = -1, java = -1;
+        for (int i = 0; i < page.size(); i++) {
+            Thing t = page.get(i);
+            if (t.list() && t.name().startsWith(entry)) list = i;
+            if (t.tab() && java < 0 && t.name().toUpperCase(Locale.ROOT).contains("JAVA EDITION")) java = i;
+        }
+        if (list >= 0) { // Play is the wide button to the right of the chosen entry, whatever it is called in the player's language
+            Thing l = page.get(list);
+            for (int i = list + 1; i < page.size(); i++) {
+                Thing t = page.get(i);
+                if (t.button() && !t.name().isEmpty() && t.x() > l.x() + l.w() / 2 && t.w() > 2 * t.h() && Math.abs(t.middle() - l.middle()) < l.h() * 3 / 2) return new Step(t.off() ? Page.WAIT : Page.PLAY, i);
+            }
+            return new Step(Page.WAIT, -1);
+        }
+        if (java < 0) return new Step(Page.STRANGE, -1);
+        if (!page.get(java).selected()) return new Step(Page.OTHER_GAME, java);
+        Thing side = page.get(java);
+        for (int i = 0; i < page.size(); i++) { // the first one of the tabs along the top
+            Thing t = page.get(i);
+            if (t.tab() && t.x() >= side.x() + side.w()) return t.selected() ? new Step(Page.OTHER_ENTRY, -1) : new Step(Page.OTHER_TAB, i);
+        }
+        return new Step(Page.WAIT, -1);
+    }
+
+    private final BiConsumer<String, Double> tell;
+    private final String entry, version;
+    private final Map<Long, Double> hidden = new LinkedHashMap<>(); // and since when they are on the screen
+    private final StringBuilder diary = new StringBuilder();
+    private final long start = System.nanoTime();
+    private final Instant since = Instant.now().minusMillis(1500);
+    private final Set<Long> earlier = new HashSet<>();
+    private final Thread rescue = new Thread(this::back);
+    private String last = "";
+
+    private Hands(Catalog.Version v, String id, BiConsumer<String, Double> tell) {
+        this.tell = tell;
+        entry = entry(v, id);
+        version = v.id;
+        for (Win w : Sys.titled("Minecraft")) earlier.add(w.id());
+    }
+
+    /** The game that is running now, or why the player has to go on by hand. */
+    record End(ProcessHandle game, long window, String why) { }
+
+    /** Call this right before the Minecraft Launcher opens; then {@link #play} right after. */
+    static Hands ready(Catalog.Version v, String id, BiConsumer<String, Double> tell) { return new Hands(v, id, tell); }
+
+    static boolean possible() { return Sys.able() && !"no".equals(Kit.get("hands", "yes")); }
+
+    End play() throws InterruptedException {
+        Runtime.getRuntime().addShutdownHook(rescue);
+        End e = null;
+        try {
+            e = go();
+        } finally {
+            if (e == null || e.why != null) back();
+            note(e == null ? "stopped" : e.why == null ? "the game is there" : e.why);
+        }
+        return e;
+    }
+
+    private double seconds() { return (System.nanoTime() - start) / 1e9; }
+
+    private void note(String s) {
+        if (s.equals(last)) return;
+        last = s;
+        diary.append(String.format(Locale.ROOT, "%6.1f  %s%n", seconds(), s));
+        write();
+    }
+
+    private void write() {
+        try {
+            Files.createDirectories(Kit.HOME);
+            Files.writeString(Kit.HOME.resolve("last-start.txt"), diary);
+        } catch (IOException ignored) { }
+    }
+
+    /** Every window of the Minecraft Launcher becomes see-through as soon as it is there. Returns the main one. */
+    private Win hide() {
+        Win main = null;
+        for (Win w : Sys.windows(KIND)) {
+            if (!hidden.containsKey(w.id())) {
+                hidden.put(w.id(), -1.0);
+                note("window \"" + w.title() + "\"" + (w.visible() ? "" : ", not shown yet"));
+            }
+            if (!Sys.gone(w.id())) Sys.sight(w.id(), false);
+            if (!w.visible()) continue;
+            double t = hidden.get(w.id());
+            if (t < 0) hidden.put(w.id(), t = seconds());
+            if (seconds() - t < 5) Sys.bar(w.id(), false); // the task bar notices new windows a little later
+            if (main == null || w.title().equals("Minecraft Launcher")) main = w;
+        }
+        return main;
+    }
+
+    private synchronized void back() {
+        for (long w : hidden.keySet()) {
+            Sys.sight(w, true);
+            Sys.bar(w, true);
+        }
+        hidden.clear();
+    }
+
+    private boolean shown; // its window is there to see, because it needs the player
+    private String message = "";
+
+    /** Brings the window back, because only the player can do the next thing. OXYGEN keeps looking and goes on after that. */
+    private void show(String why) {
+        if (!why.equals(message)) note("shown: " + why);
+        message = why;
+        if (shown) return;
+        shown = true;
+        back();
+        for (Win w : Sys.windows(KIND)) if (w.visible()) Sys.front(w.id());
+    }
+
+    private static End stop(String why) { return new End(null, 0, why); }
+
+    private End go() throws InterruptedException {
+        while (hide() == null) {
+            if (seconds() > 60) return stop("The Minecraft Launcher didn't open. Open it yourself and press Play there.");
+            Thread.sleep(25);
+        }
+        double pressed = -9, played = -1, odd = -1, lost = -1, moved = seconds();
+        int presses = 0;
+        boolean twice = false, asked = false;
+        String button = "", before = "", done = "", ready = ""; // done: what was pressed last; ready: what was there to press a moment ago
+        Set<String> known = Set.of(); // questions that were there before Play
+        while (seconds() < 1800) {
+            if (shown) tell.accept(message, -1.0);
+            else tell.accept(played >= 0 && seconds() - played > 25 ? "Still getting ready. The first start of a version takes longer" : "Starting Minecraft " + version, share());
+            pause(350);
+
+            // the game
+            for (Win g : Sys.titled("Minecraft")) {
+                Optional<ProcessHandle> p = ProcessHandle.of(g.pid());
+                if (p.isPresent() && game(g, p.get())) return new End(p.get(), g.id(), null);
+            }
+            if (played >= 0 && running()) {
+                note("the game's program is running");
+                lost = -1;
+                moved = seconds();
+                continue;
+            }
+
+            // the launcher
+            Win w = null;
+            for (Win x : Sys.windows(KIND)) if (x.visible() && x.title().equals("Minecraft Launcher")) w = x;
+            if (w == null) { // closed by the player, by itself for the game, or for an update of its own
+                if (lost < 0) lost = seconds();
+                if (seconds() - lost > (played >= 0 && !asked ? 60 : shown ? 5 : 30)) return stop("Press Play when you want to try again.");
+                continue;
+            }
+            lost = -1;
+            if (Sys.windows(KIND).stream().anyMatch(x -> x.visible() && !x.title().isEmpty() && !x.title().equals("Minecraft Launcher"))) {
+                show("Sign in to the Minecraft Launcher first. After that OXYGEN goes on by itself.");
+                continue;
+            }
+
+            // its page
+            Step[] found = {new Step(Page.EMPTY, -1)};
+            boolean late = seconds() - pressed > 2.5, first = played < 0; // leaves the last press some time to do something
+            boolean again = played >= 0 && !twice && !shown && seconds() - played > 15;
+            boolean[] go = {false};
+            String same = button, last = done, seen = ready;
+            List<Thing> page = Sys.read(w.id(), all -> {
+                found[0] = look(all, entry);
+                Step s = found[0];
+                if (s.page == Page.WAIT || s.press < 0) return -1;
+                String n = all.get(s.press).name();
+                go[0] = first ? n.equals(seen) && (late || !n.equals(last)) : again && s.page == Page.PLAY && n.equals(same);
+                return go[0] ? s.press : -1;
+            });
+            Step s = found[0];
+            String name = s.press >= 0 ? page.get(s.press).name() : "";
+            note(s.page + (s.press >= 0 ? " \"" + name + "\"" : "") + ", " + page.size() + " parts");
+            Set<String> questions = new HashSet<>();
+            for (Thing t : page) if (t.role() == 18 || t.role() == 44) questions.add(t.role() + t.name()); // a dialog, or a box to tick
+            ready = name;
+
+            if (played < 0) {
+                if (go[0]) {
+                    pressed = seconds();
+                    done = name;
+                    if (s.page == Page.PLAY) {
+                        played = moved = pressed;
+                        button = name;
+                        known = questions;
+                    } else if (++presses > 6) show("Press Play in the Minecraft Launcher. It should say OXYGEN " + version + " next to the button.");
+                }
+                if (s.page != Page.STRANGE && s.page != Page.OTHER_ENTRY && s.page != Page.EMPTY) odd = -1;
+                else if (odd < 0) odd = seconds();
+                else if (!shown && seconds() - odd > (s.page == Page.EMPTY ? 45 : 8)) {
+                    sketch(page);
+                    show(s.page == Page.STRANGE ? "The Minecraft Launcher needs something from you, maybe a sign-in. After that OXYGEN goes on by itself."
+                            : s.page == Page.OTHER_ENTRY ? "Pick OXYGEN " + version + " from the list next to the Play button. OXYGEN does the rest."
+                            : "Press Play in the Minecraft Launcher.");
+                }
+                continue;
+            }
+            if (!known.containsAll(questions)) {
+                if (!asked) sketch(page);
+                asked = true;
+                moved = seconds();
+                show("The Minecraft Launcher has a question for you. Answer it there.");
+                continue;
+            }
+            String all = page.stream().map(Thing::name).toList().toString();
+            if (!all.equals(before)) moved = seconds(); // it is doing something, for example downloading
+            before = all;
+            boolean idle = s.page == Page.PLAY && name.equals(button);
+            if (go[0]) {
+                note("pressed once more");
+                twice = true;
+                moved = seconds();
+            }
+            if (idle && asked && seconds() - moved > 20) return stop("Press Play when you want to start.");
+            if (idle && twice && seconds() - moved > 15) show("Press Play in the Minecraft Launcher.");
+            if (!shown && seconds() - moved > 90) {
+                sketch(page);
+                show("This takes unusually long. Look in the Minecraft Launcher.");
+            }
+        }
+        return stop("Press Play when you want to try again.");
+    }
+
+    /** Waits, but notices a new window of the Minecraft Launcher at once. */
+    private void pause(int ms) throws InterruptedException {
+        for (int i = 0; i < ms; i += 50) {
+            Thread.sleep(50);
+            if (!shown) hide();
+        }
+    }
+
+    /** How far it is, as good as anybody can know: quick at first, then slower and slower. */
+    private double share() { return 0.95 * (1 - Math.exp(-seconds() / 14)); }
+
+    /** Whether a window is the game that was just started, and not a browser that shows a page about Minecraft, for example. */
+    private boolean game(Win w, ProcessHandle p) {
+        if (earlier.contains(w.id()) || hidden.containsKey(w.id()) || w.title().startsWith("Minecraft Launcher") || w.title().startsWith("Minecraft Server")) return false;
+        return !w.kind().matches("Chrome_.*|Mozilla.*|ApplicationFrameWindow|CabinetWClass|ConsoleWindowClass|CASCADIA.*") && p.info().startInstant().map(t -> t.isAfter(since)).orElse(true);
+    }
+
+    /** Whether a Java program started since then, which has no window at first. On Windows it can be called javaw or MinecraftJava. */
+    private boolean running() {
+        long me = ProcessHandle.current().pid();
+        return ProcessHandle.allProcesses().anyMatch(p -> p.pid() != me && p.info().command().map(c -> c.substring(c.lastIndexOf('\\') + 1).toLowerCase(Locale.ROOT).contains("java")).orElse(false)
+                && p.info().startInstant().map(t -> t.isAfter(since)).orElse(false));
+    }
+
+    /** For finding out later why it didn't work: kinds, names and places, only in the player's own folder. */
+    private void sketch(List<Thing> page) {
+        for (Thing t : page) if (!t.name().isEmpty()) diary.append(" ".repeat(8 + t.depth())).append(t.role()).append(" \"").append(t.name()).append("\" ").append(Integer.toHexString(t.state())).append(' ').append(t.x()).append(',').append(t.y()).append(' ').append(t.w()).append('x').append(t.h()).append('\n');
+    }
+
+    /** The game is on the screen: the Minecraft Launcher isn't needed any more. If it doesn't close, it is at least visible again. */
+    void leave() throws InterruptedException {
+        if ("no".equals(Kit.get("close", "yes"))) {
+            for (Win w : Sys.windows(KIND)) if (w.visible()) Sys.small(w.id());
+            back();
+            note("left the Minecraft Launcher in the task bar");
+            return;
+        }
+        for (Win w : Sys.windows(KIND)) if (w.visible()) Sys.close(w.id());
+        for (int i = 0; i < 40 && Sys.windows(KIND).stream().anyMatch(Win::visible); i++) Thread.sleep(250);
+        back();
+        note("closed the Minecraft Launcher: " + Sys.windows(KIND).stream().noneMatch(Win::visible));
+    }
+
+    /** The game closed right away. The Minecraft Launcher knows why, so it comes back. */
+    void sorry() {
+        back();
+        for (Win w : Sys.windows(KIND)) if (w.visible()) Sys.front(w.id());
+    }
+
+}

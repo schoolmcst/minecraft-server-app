@@ -95,7 +95,7 @@ jobs:
     name: Linux
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -110,12 +110,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist }
       - name: Get a screen
-        run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri xdotool x11-utils imagemagick > /dev/null && mkdir -p /tmp/pics
+        run: sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri xdotool x11-utils x11-xserver-utils imagemagick > /dev/null && mkdir -p /tmp/pics
       - name: Every screen in the real game
         working-directory: client
         run: JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
       - name: The whole chain, like a player
         run: LC_ALL=C.UTF-8 RUNNER_TEMP=/tmp/chain xvfb-run -a -s "-screen 0 1400x860x24" python3 tools/chain.py dist /tmp/pics ~/.gradle/caches/fabric-loom/assets
+      - name: The direct start, without the Minecraft Launcher
+        run: LC_ALL=C.UTF-8 RUNNER_TEMP=/tmp/chain xvfb-run -a -s "-screen 0 1400x860x24" python3 tools/direct.py dist /tmp/pics
       - name: Collect the pictures
         if: always()
         run: |
@@ -131,7 +133,7 @@ jobs:
     name: Windows
     needs: build
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v6
@@ -149,6 +151,19 @@ jobs:
       - name: The whole chain, like a player
         env: { PYTHONUTF8: '1', GALLIUM_DRIVER: llvmpipe }
         run: python tools/chain.py dist pics
+      - name: The direct start, without the Minecraft Launcher
+        env: { PYTHONUTF8: '1', GALLIUM_DRIVER: llvmpipe }
+        run: python tools/direct.py dist pics
+      - name: The Minecraft Launcher out of sight
+        env: { PYTHONUTF8: '1' }
+        run: |
+          npx -y playwright@1.45.3 install chromium 2>&1 | tail -2
+          python tools/hidden.py dist pics
+      - name: The same with the program that people have installed, which updates itself first
+        env: { PYTHONUTF8: '1' }
+        run: |
+          MSYS2_ARG_CONV_EXCL='*' cmd /c "start /wait release\\OXYGEN-setup.exe /qn"
+          mkdir -p pics/installed && python tools/hidden.py dist pics/installed "$(cygpath -w "$LOCALAPPDATA/OXYGEN/OXYGEN.exe")"
       - name: Collect the crash reports
         if: always()
         run: find "$RUNNER_TEMP" -path '*crash-reports*' -type f -exec cp {} pics/ \; || true
@@ -228,7 +243,7 @@ jobs:
       - name: Publish it if there is a new version
         id: put
         run: |
-          new() { python3 -c "import json;d=json.load(open('$1/version.json'));print(d['launcher']['version'], {k:v['version'] for k,v in d['clients'].items()})"; }
+          new() { python3 -c "import json;d=json.load(open('$1/version.json'));print(d['launcher']['version'], {k:v['version'] for k,v in d['clients'].items()}, d.get('signin', ''))"; }
           mkdir -p release
           python3 tools/release.py release dist dist > /dev/null
           if git cat-file -e HEAD:release/version.json 2> /dev/null; then

@@ -17,7 +17,7 @@ import java.util.function.LongConsumer;
 final class Kit {
     private Kit() { }
 
-    static final String VERSION = "0.2.1";
+    static final String VERSION = "0.3.0";
     static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
     static final boolean MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
 
@@ -101,9 +101,12 @@ final class Kit {
         }
     }
 
-    /** Downloads beside the final place, checks the file, then moves it there. A file that is already right is left alone. */
+    /**
+     * Downloads beside the final place, checks the file, then moves it there. A file that is already right is left alone.
+     * Without a checksum (only some old libraries have none) any file that is there counts.
+     */
     static void download(String url, Path to, String kind, String sum, LongConsumer progress) throws IOException, InterruptedException {
-        if (Files.exists(to) && hash(to, kind).equalsIgnoreCase(sum)) return;
+        if (Files.exists(to) && (sum == null || hash(to, kind).equalsIgnoreCase(sum))) return;
         Files.createDirectories(to.getParent());
         Path tmp = Files.createTempFile(to.getParent(), "oxygen", ".tmp");
         try {
@@ -116,7 +119,7 @@ final class Kit {
                     if (progress != null) progress.accept(n);
                 }
             }
-            if (!hash(tmp, kind).equalsIgnoreCase(sum)) throw new IOException(to.getFileName() + " was damaged on the way");
+            if (sum != null && !hash(tmp, kind).equalsIgnoreCase(sum)) throw new IOException(to.getFileName() + " was damaged on the way");
             Files.move(tmp, to, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(tmp);

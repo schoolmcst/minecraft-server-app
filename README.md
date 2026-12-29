@@ -12,15 +12,17 @@ you want it.
 1. Open `OXYGEN-setup.exe`. Windows may say it doesn't know the app, because it isn't signed with a paid certificate:
    choose **More info**, then **Run anyway**.
 2. Open **OXYGEN** from the desktop, pick a Minecraft version and press **Play**.
-3. The normal Minecraft Launcher opens with OXYGEN added to its list. Press **Play** there. It may point out that this is a
-   modified version; that is normal for anything with mods.
+3. Minecraft opens. OXYGEN uses the normal Minecraft Launcher for that, but out of sight: it opens it, presses **Play** in it
+   and closes it again once the game is there. If that launcher needs something from you, it shows up. The first time it may
+   point out that this is a modified version, which is normal for anything with mods: tick the box, press **Play** there, and
+   it stays out of sight from then on.
 
 You need Minecraft: Java Edition, and you must have opened the normal Minecraft Launcher and signed in once. OXYGEN never
-asks for your Microsoft password; signing in stays in the Minecraft Launcher.
+asks for your Microsoft password.
 
 On a Mac or Linux, install Java 21 or newer and open
 [oxygen-launcher.jar](https://github.com/schoolmcst/minecraft-server-app/raw/oxygen/release/oxygen-launcher.jar).
-That way isn't tested as much as Windows.
+That way isn't tested as much as Windows, and there you press Play in the Minecraft Launcher yourself.
 
 ## In the game (Minecraft 26.4.1)
 

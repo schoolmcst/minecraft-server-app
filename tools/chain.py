@@ -7,6 +7,7 @@ import glob, hashlib, http.server, json, os, re, shutil, struct, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import runtime
+from window import Window
 
 DIST, PICS = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 ASSETS = os.path.abspath(sys.argv[3]) if len(sys.argv) > 3 else None
@@ -177,96 +178,6 @@ def stacks(pid, name):
         return ''
 
 
-# ---------------------------------------------------------------- a real window, real clicks
-
-class Window:
-    """The game's window. Places are given in the game's own scaled pixels."""
-
-    def __init__(self, pid):
-        self.id, self.pid, self.grid = None, pid, (426.7, 240)
-        if WIN:
-            import ctypes
-            from ctypes import wintypes
-            self.c, self.t, self.u = ctypes, wintypes, ctypes.windll.user32
-            self.u.SetProcessDPIAware()
-
-    def find(self):
-        if WIN:
-            found = []
-
-            def look(h, _):
-                n, pid = self.c.create_unicode_buffer(300), self.t.DWORD()
-                self.u.GetWindowTextW(h, n, 300)
-                self.u.GetWindowThreadProcessId(h, self.c.byref(pid))
-                if self.u.IsWindowVisible(h) and n.value.startswith('Minecraft') and pid.value == self.pid:
-                    found.append(h)
-                return True
-            self.u.EnumWindows(self.c.WINFUNCTYPE(self.c.c_bool, self.t.HWND, self.t.LPARAM)(look), 0)
-            self.id = found[0] if found else None
-        else:
-            self.id = None
-            for l in self.sh('xwininfo', '-root', '-tree').splitlines():
-                m = re.match(r'\s+(0x[0-9a-f]+) .*?(\d+)x(\d+)\+', l)
-                if m and int(m[2]) >= 800 and self.id is None and self.sh('xprop', '-id', m[1], '_NET_WM_PID').endswith(f' {self.pid}'):
-                    self.id, self.w, self.h = m[1], int(m[2]), int(m[3])
-        if self.id is None:
-            return False
-        if WIN:
-            r, p = self.t.RECT(), self.t.POINT(0, 0)
-            self.u.GetClientRect(self.id, self.c.byref(r))
-            self.u.ClientToScreen(self.id, self.c.byref(p))
-            self.x, self.y, self.w, self.h = p.x, p.y, r.right, r.bottom
-            if self.u.GetForegroundWindow() != self.id:
-                self.u.keybd_event(0x12, 0, 0, 0)
-                self.u.SetForegroundWindow(self.id)
-                self.u.keybd_event(0x12, 0, 2, 0)
-        else:
-            self.sh('xdotool', 'windowfocus', self.id)
-        time.sleep(0.5)
-        return True
-
-    @staticmethod
-    def sh(*a):
-        return subprocess.run(a, capture_output=True, text=True, timeout=30).stdout.strip()
-
-    def move(self, x, y):
-        px, py = round(x * self.w / self.grid[0]), round(y * self.h / self.grid[1])
-        if WIN:
-            self.u.SetCursorPos(self.x + px, self.y + py)
-        else:
-            self.sh('xdotool', 'mousemove', '--window', self.id, str(px), str(py))
-        time.sleep(0.5)
-
-    def click(self, x, y):
-        self.move(x, y)
-        if WIN:
-            self.u.mouse_event(2, 0, 0, 0, 0)
-            time.sleep(0.06)
-            self.u.mouse_event(4, 0, 0, 0, 0)
-        else:
-            self.sh('xdotool', 'click', '1')
-
-    def key(self, name):
-        if WIN:
-            code, scan = {'Escape': (0x1B, 1), 'Shift_R': (0xA1, 0x36)}[name]
-            self.u.keybd_event(code, scan, 0, 0)
-            time.sleep(0.08)
-            self.u.keybd_event(code, scan, 2, 0)
-        else:
-            self.sh('xdotool', 'key', name)
-
-    def escape(self):
-        self.key('Escape')
-
-    def picture(self, name):
-        to = os.path.join(PICS, f'hand-{name}.png')
-        if WIN:
-            from PIL import ImageGrab
-            ImageGrab.grab((self.x, self.y, self.x + self.w, self.y + self.h), all_screens=True).save(to)
-        else:
-            self.sh('import', '-window', self.id or 'root', to)
-
-
 running = []
 
 
@@ -282,7 +193,7 @@ class Game:
     def __init__(self, name, cmd):
         self.name, self.log = name, os.path.join(PICS, name + '.log')
         self.p = subprocess.Popen(cmd, cwd=MC, stdout=open(self.log, 'wb'), stderr=subprocess.STDOUT)
-        self.win = Window(self.p.pid)
+        self.win = Window(self.p.pid, PICS)
         running.append(self.p)
 
     def text(self):

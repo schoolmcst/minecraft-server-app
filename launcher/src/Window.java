@@ -40,6 +40,8 @@ final class Window extends JFrame {
     private final Map<Show, JToggleButton> chips = new EnumMap<>(Show.class);
     private final Look.Btn play = new Look.Btn("Play", true, this::play);
     private final Look.Btn folder = new Look.Btn("Mods folder", false, this::openFolder);
+    private final Look.Btn account = new Look.Btn("Sign in", false, this::account);
+    private final Look.Btn copy = new Look.Btn("Copy the code", false, () -> copy(true)), page = new Look.Btn("Open the page", false, () -> browse()), stop = new Look.Btn("Cancel", false, () -> stopped = true);
     private final Look.Switch boost;
     private final JLabel memory = new JLabel() {
         @Override
@@ -55,6 +57,9 @@ final class Window extends JFrame {
     private String line = "Loading the version list…", title = "";
     private double share = -1;
     private boolean busy, bad;
+    private SignIn.Code code; // while the player signs in on Microsoft's page
+    private volatile boolean stopped;
+    private boolean unlisted; // Mojang doesn't know OXYGEN yet; asked once each time OXYGEN opens
 
     Window() {
         super("OXYGEN");
@@ -219,6 +224,10 @@ final class Window extends JFrame {
         hero.setLayout(null);
         hero.setOpaque(false);
         hero.add(play);
+        for (JComponent c : List.of(copy, page, stop, account)) {
+            c.setVisible(false);
+            hero.add(c);
+        }
         p.add(hero, BorderLayout.CENTER);
         p.add(south, BorderLayout.SOUTH);
         return p;
@@ -242,13 +251,52 @@ final class Window extends JFrame {
         private static final int TOP = 108, WIDE = 424, IN = 26;
 
         @Override
-        public void doLayout() { play.setBounds(IN - 2, TOP + 100, 176, 50); }
+        public void doLayout() {
+            play.setBounds(IN - 2, TOP + 100, 176, 50);
+            Dimension a = account.getPreferredSize();
+            account.setBounds(getWidth() - a.width, 6, a.width, 34);
+            int x = IN - 2;
+            for (Look.Btn b : List.of(copy, page, stop)) {
+                Dimension d = b.getPreferredSize();
+                b.setBounds(x, TOP + 192, d.width, 34);
+                x += d.width + 8;
+            }
+        }
+
+        /** Instead of the version: the code for Microsoft's page. */
+        private void signIn(Graphics g0, Graphics2D g) {
+            Look.pane(g0, this, 0, TOP, WIDE, 286, 18);
+            g.setColor(Look.TEXT);
+            g.setFont(Look.heavy(25f));
+            g.drawString("Sign in with Microsoft", IN, TOP + 44);
+            g.setFont(Look.body(14.5f));
+            g.setColor(Look.white(232));
+            int y = TOP + 74;
+            for (String s : wrap(g, "Microsoft's page just opened in your browser. If it asks for a code, use this one:", WIDE - 2 * IN)) {
+                g.drawString(s, IN, y);
+                y += 21;
+            }
+            g.setColor(Look.white(36));
+            g.fill(Look.round(IN - 2, TOP + 114, WIDE - 2 * IN + 4, 62, 14));
+            g.setColor(Look.TEXT);
+            g.setFont(Look.heavy(34f).deriveFont(Map.of(java.awt.font.TextAttribute.TRACKING, 0.12)));
+            FontMetrics m = g.getFontMetrics();
+            g.drawString(code.code(), IN + (WIDE - 2 * IN - m.stringWidth(code.code())) / 2f + 2, TOP + 157);
+            g.setFont(Look.body(13.5f));
+            g.setColor(Look.MUTED);
+            g.drawString("OXYGEN never sees your password.", IN, TOP + 258);
+        }
 
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Look.smooth(g0);
             int room = WIDE - 2 * IN, w = Math.min(400, getWidth() - 20);
             g.drawImage(Look.WORDMARK, -6, 4, w, Math.round(w * Look.WORDMARK.getHeight() / (float) Look.WORDMARK.getWidth()), null);
+            if (code != null) {
+                signIn(g0, g);
+                g.dispose();
+                return;
+            }
 
             // what is said on the card decides how high it is
             g.setFont(Look.body(14.5f));
@@ -338,6 +386,7 @@ final class Window extends JFrame {
                 SwingUtilities.invokeLater(() -> {
                     catalog = c;
                     news(c);
+                    whoText();
                     Catalog.Version v = c.find(Kit.get("version", ""));
                     if (v == null) v = c.best();
                     if (v != null) {
@@ -365,6 +414,200 @@ final class Window extends JFrame {
 
     private void play() {
         if (busy || chosen == null) return;
+        if (SignIn.possible() && !unlisted) direct();
+        else official();
+    }
+
+    private void work(boolean on) {
+        busy = on;
+        play.setEnabled(!on && chosen != null);
+        account.setEnabled(!on);
+        whoText();
+    }
+
+    /** Starts the game itself, once the player is signed in. The Minecraft Launcher stays closed. */
+    private void direct() {
+        Catalog.Version v = chosen;
+        boolean fast = boost.isSelected();
+        work(true);
+        new Thread(() -> {
+            Runnable next = null;
+            try {
+                say("Checking your account", 0, false);
+                SignIn.Account who = who();
+                if (who == null) say("Press Play when you want to sign in.", -1, false);
+                else {
+                    String id = Prepare.run(catalog, v, fast, (s, d) -> say(s, d * 0.2, false));
+                    Process p = Game.start(v, id, who, gb(), (s, d) -> say(s, 0.2 + d * 0.8, false));
+                    watch(p, new Game.Ear(p, who), v);
+                }
+            } catch (SignIn.Refused e) {
+                if (e.why == SignIn.Why.NOT_LISTED) {
+                    unlisted = true;
+                    next = this::official;
+                } else say(e.getMessage(), -1, true);
+            } catch (Exception e) {
+                e.printStackTrace();
+                if (offline(e)) next = this::official; // it can start games it already has without the internet
+                else say(trouble(e), -1, true);
+            }
+            Runnable then = next;
+            SwingUtilities.invokeLater(() -> {
+                work(false);
+                if (then != null) then.run();
+            });
+        }, "play").start();
+    }
+
+    private static boolean offline(Throwable e) {
+        for (; e != null; e = e.getCause()) if (e instanceof java.net.ConnectException || e instanceof java.net.UnknownHostException || e instanceof java.nio.channels.UnresolvedAddressException) return true;
+        return false;
+    }
+
+    private static String trouble(Exception e) {
+        if (e instanceof java.nio.file.FileSystemException) return "Something still has OXYGEN's files open. Close Minecraft, then press Play again.";
+        return e.getMessage() == null ? e.toString() : e.getMessage();
+    }
+
+    /** Somebody who may play, after signing in if that is needed; null when the player gave up. */
+    private SignIn.Account who() throws java.io.IOException, InterruptedException {
+        try {
+            return SignIn.ready();
+        } catch (SignIn.Refused e) {
+            if (e.why != SignIn.Why.AGAIN) throw e;
+        }
+        SignIn.Code c = SignIn.ask();
+        stopped = false;
+        SwingUtilities.invokeLater(() -> {
+            card(c);
+            copy(false);
+            browse();
+        });
+        try {
+            return SignIn.wait(c, () -> stopped);
+        } finally {
+            SwingUtilities.invokeLater(() -> {
+                card(null);
+                toFront();
+            });
+        }
+    }
+
+    private void card(SignIn.Code c) {
+        code = c;
+        play.setVisible(c == null);
+        for (JComponent x : List.of(copy, page, stop)) x.setVisible(c != null);
+        copy.setText("Copy the code");
+        hero.revalidate();
+        hero.repaint();
+    }
+
+    private void copy(boolean asked) {
+        try {
+            getToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(code.code()), null);
+            if (asked) copy.setText("Copied");
+        } catch (IllegalStateException ignored) { } // another program is using the clipboard
+    }
+
+    private void browse() {
+        String at = code.page();
+        if (at.equals("https://www.microsoft.com/link")) at += "?otc=" + code.code(); // then the code is already filled in
+        try {
+            Desktop.getDesktop().browse(java.net.URI.create(at));
+        } catch (Exception e) {
+            page.setText(code.page().replace("https://www.", "")); // to be typed by hand
+            hero.revalidate();
+        }
+    }
+
+    private void whoText() {
+        SignIn.Account a = SignIn.possible() ? SignIn.last() : null;
+        account.setText(a == null ? "Sign in" : a.name());
+        account.setVisible(SignIn.possible() && !unlisted);
+        hero.revalidate();
+        hero.repaint();
+    }
+
+    /** The button with the player's name. */
+    private void account() {
+        if (busy) return;
+        if (SignIn.last() != null) {
+            Object[] ways = {"Sign out", "Stay signed in"};
+            int a = JOptionPane.showOptionDialog(this, "You're signed in as " + SignIn.last().name() + ".", "OXYGEN", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, ways, ways[1]);
+            if (a != 0) return;
+            try {
+                SignIn.out();
+                say("Signed out. Press Play to sign in again.", -1, false);
+            } catch (java.io.IOException e) {
+                say("That didn't work. Try again.", -1, true);
+            }
+            whoText();
+            return;
+        }
+        work(true);
+        new Thread(() -> {
+            try {
+                SignIn.Account a = who();
+                say(a == null ? "Press Play when you want to sign in." : "Hi " + a.name() + "! Press Play to start.", -1, false);
+            } catch (SignIn.Refused e) {
+                unlisted = e.why == SignIn.Why.NOT_LISTED;
+                say(e.getMessage(), -1, !unlisted);
+            } catch (Exception e) {
+                e.printStackTrace();
+                say(offline(e) ? "There's no internet right now." : trouble(e), -1, true);
+            }
+            SwingUtilities.invokeLater(() -> work(false));
+        }, "sign-in").start();
+    }
+
+    /** Goes away once the game is there. If the game closes right away instead, this comes back and says so. */
+    private void watch(Process p, Game.Ear ear, Catalog.Version v) throws InterruptedException {
+        say("Minecraft " + v.id + " is opening", 1, false);
+        boolean there = false;
+        for (int i = 0, since = 0; i < 900 && since < 120; i++) { // looks 5 times a second, for up to 3 minutes
+            if (p.waitFor(200, java.util.concurrent.TimeUnit.MILLISECONDS)) break;
+            if (!there && (Sys.able() ? Sys.window(p.pid()) != 0 : ear.opened())) {
+                there = true;
+                SwingUtilities.invokeLater(() -> setVisible(false));
+            }
+            if (there) since++;
+        }
+        if (p.isAlive() || p.exitValue() == 0) System.exit(0);
+        String where = "";
+        try {
+            Path f = Kit.HOME.resolve("last-problem.txt");
+            Files.write(f, ear.heard());
+            where = " What it said last is in " + f + ".";
+        } catch (java.io.IOException ignored) { }
+        say("Minecraft closed with a problem (" + p.exitValue() + "). If you added mods of your own, take the newest one out and try again." + where, -1, true);
+        SwingUtilities.invokeLater(() -> {
+            setVisible(true);
+            toFront();
+        });
+    }
+
+    /** The game is there, so this goes away, and the Minecraft Launcher too. */
+    private void follow(Hands hands, Hands.End e) throws InterruptedException {
+        SwingUtilities.invokeLater(() -> setVisible(false));
+        Sys.front(e.window());
+        for (int i = 0; i < 40; i++) {
+            Thread.sleep(250);
+            if (e.game().isAlive()) continue;
+            hands.sorry();
+            say("Minecraft closed right away. If the Minecraft Launcher shows a problem, that is why.", -1, true);
+            SwingUtilities.invokeLater(() -> setVisible(true));
+            return;
+        }
+        hands.leave();
+        for (int i = 0; i < 12 && e.game().isAlive(); i++) Thread.sleep(250);
+        if (e.game().isAlive()) System.exit(0);
+        Kit.set("close", "no"); // here the game doesn't survive without the Minecraft Launcher, so that stays from now on
+        say("Minecraft closed together with the Minecraft Launcher. Press Play again: from now on OXYGEN leaves that one in the task bar.", -1, true);
+        SwingUtilities.invokeLater(() -> setVisible(true));
+    }
+
+    /** The way that always works: the Minecraft Launcher starts the game, with the account that is signed in there. */
+    private void official() {
         if (!Official.everOpened()) {
             say("Open the Minecraft Launcher once and sign in, then press Play here again.", -1, true);
             Official.open();
@@ -377,10 +620,9 @@ final class Window extends JFrame {
                     "OXYGEN", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, ways, ways[0]);
             if (a != 0) return;
         }
-        busy = true;
-        play.setEnabled(false);
         Catalog.Version v = chosen;
         boolean fast = boost.isSelected();
+        work(true);
         new Thread(() -> {
             try {
                 if (!open.isEmpty() && !Official.close(open)) throw new java.io.IOException("The Minecraft Launcher didn't close. Close it yourself, then press Play again.");
@@ -392,19 +634,19 @@ final class Window extends JFrame {
                 g.dispose();
                 javax.imageio.ImageIO.write(small, "png", png);
                 Official.addProfile(id, v, gb(), png.toByteArray());
+                Hands hands = Hands.possible() ? Hands.ready(v, id, (s, d) -> say(s, d, false)) : null;
                 if (!Boolean.getBoolean("oxygen.noopen") && !Official.open()) throw new java.io.IOException("Everything is ready, but the Minecraft Launcher wasn't found. Open it yourself and choose OXYGEN " + v.id + ".");
-                say("The Minecraft Launcher is opening. Press Play there. It should say " + (id.startsWith("oxygen") ? "OXYGEN " : "") + v.id + " next to the button; if not, pick it from that list.", -1, false);
-            } catch (java.nio.file.FileSystemException e) {
-                e.printStackTrace();
-                say("Something still has OXYGEN's files open. Close Minecraft, then press Play again.", -1, true);
+                if (hands == null) say("The Minecraft Launcher is opening. Press Play there. It should say OXYGEN " + v.id + " next to the button; if not, pick it from that list.", -1, false);
+                else {
+                    Hands.End e = hands.play();
+                    if (e.why() == null) follow(hands, e);
+                    else say(e.why(), -1, false);
+                }
             } catch (Exception e) {
                 e.printStackTrace();
-                say(e.getMessage() == null ? e.toString() : e.getMessage(), -1, true);
+                say(trouble(e), -1, true);
             }
-            SwingUtilities.invokeLater(() -> {
-                busy = false;
-                play.setEnabled(true);
-            });
+            SwingUtilities.invokeLater(() -> work(false));
         }, "play").start();
     }
 

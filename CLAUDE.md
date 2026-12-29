@@ -18,7 +18,9 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
   kit, Skin = colors and fonts, Sky = the landscape behind the menus). Settings: `.minecraft/config/oxygen.json`, shared with modded worlds.
 - `launcher/`: plain Java 21 Swing, no libraries. `Prepare` fills `.minecraft/oxygen/<mc>/mods` and writes
   `versions/oxygen-<mc>` (Fabric's profile plus `-Dfabric.modsFolder`, so the player's own mods folder stays out of it).
-  `Official` adds the entry to the Minecraft Launcher's list and opens it. The Microsoft sign-in never touches OXYGEN.
+  `Official` adds the entry to the Minecraft Launcher's list and opens it. `Hands` then keeps that launcher out of sight and
+  presses Play in it (see "Starting without the Minecraft Launcher in the way"). `SignIn` and `Game` are the direct start,
+  finished but not switched on.
 - Modded worlds: `.minecraft/oxygen-worlds/<id>` (pack.json, mods, saves). `Relaunch` starts the game again with the same
   arguments plus `-Doxygen.home`, `-Doxygen.pack`, `-Dfabric.addMods`; the sign-in token is passed on the command line
   only, never written to the file `.start.txt`.
@@ -45,7 +47,8 @@ The owner asked for "glassy and cleaner", and turned down a main menu with one r
 
 ## Ship an update
 1. Change the code. For a new client: `version` in `client/gradle.properties`. For a new launcher: `VERSION` in
-   `launcher/src/Kit.java`. Write what's new in plain words in `NOTES.md` (lines starting with `- `; the launcher shows them).
+   `launcher/src/Kit.java`. Write what's new in plain words in `NOTES.md` (lines starting with `- `; the launcher shows them,
+   but only if they fit: about 300 letters together).
 2. Push to `oxygen`. GitHub Actions builds it, runs it on Linux and Windows, makes the installer, and only if all of that
    passes and a version number is new it commits `release/`. The launcher reads
    `https://raw.githubusercontent.com/schoolmcst/minecraft-server-app/oxygen/release/version.json` each time it opens.
@@ -53,8 +56,8 @@ The owner asked for "glassy and cleaner", and turned down a main menu with one r
 - The installer only carries a starter: it runs the newest launcher it has downloaded, so people never need to reinstall.
 - `tools/chain.py` finds buttons by name through the log that `-Doxygen.clicks=true` writes (`Tell.java`) and uses the real
   mouse on them. The "Joining a server" part runs two games: a host (`-Doxygen.test=host`) and OXYGEN joining it.
-- Not covered by any test: a real Microsoft account and the Minecraft Launcher itself. `chain.py` starts the game from the
-  version file the way that launcher does.
+- Not covered by any test: a real Microsoft account, and Play in the real Minecraft Launcher. `chain.py` starts the game from the
+  version file the way that launcher does, `hidden.py` presses Play in a stand-in.
 - `chain.py` starts the game with the Java that the Minecraft Launcher ships (`runtime.py`) and with every setting from
   Mojang's version file, also the ones that launcher adds by itself (`default-user-jvm`: ZGC and others). It leaves those
   out when an entry has `javaArgs`, so `Official.usual` repeats them next to a memory size chosen in OXYGEN.
@@ -72,6 +75,33 @@ The owner asked for "glassy and cleaner", and turned down a main menu with one r
 Change `minecraft_version`, `loader_version`, `fabric_api_version` in `client/gradle.properties` and `GAME` in
 `tools/chain.py`, fix what no longer compiles, push. `release.py` keeps the clients of older versions in `release/`, so
 each Minecraft version keeps its last OXYGEN.
+
+## Starting without the Minecraft Launcher in the way (29 Dec 2026)
+The owner asked that "the regular Minecraft launcher doesn't open" when they press Play. Two ways, the first one is live:
+
+1. **`Hands`** (Windows, 0.3.0). Opens the Minecraft Launcher as before, makes its window see-through within a few
+   milliseconds (`Sys.sight`, also out of the task bar), reads its page the way screen readers do (`Sys.read`, MSAA through
+   `oleacc`), and presses Play when the chosen entry is called "OXYGEN <mc> <version id>". Play is found by its place next to
+   that entry, not by its name, because that is translated. When the game's window is there, OXYGEN hides, and 10 seconds
+   later it closes the Minecraft Launcher and itself.
+   - Everything unexpected (sign-in, a question, another entry) makes the window visible again with a plain sentence in
+     OXYGEN, and OXYGEN goes on by itself afterwards. Never answer that launcher's questions for the player: the warning
+     about modified versions is theirs to read once per version.
+   - Chromium only describes a page after `WM_GETOBJECT` with 1 to `Chrome_RenderWidgetHostHWND` *and* a question for the name of
+     its frame. `accDoDefaultAction` presses. Works in the launcher's Chromium 127, reads but doesn't press in today's Edge.
+     A small (minimized) window has no page. UI Automation from .NET saw nothing at all.
+   - `%APPDATA%\OXYGEN\last-start.txt` is the diary of the last start: what it saw and when. First thing to ask for if it fails.
+     `hands=no` in `launcher.properties` switches it off.
+   - `src22/Sys.java` calls Windows directly (Java 22 or newer, a multi-release jar); `src/Sys.java` is the stand-in. The
+     sandbox only has Java 21: `javac --release 21 --enable-preview -cp build/classes -d /tmp/x src22/Sys.java` checks it here.
+   - Seen on the owner's PC (Microsoft Store version, 3.47.2, signed in): buttons "OXYGEN 26.4.1 oxygen-26.4.1" and "PLAY".
+     `tools/hidden.py` tests it against a page built like that, and against the real launcher without an account.
+2. **`SignIn` + `Game`**: OXYGEN's own Microsoft sign-in (device code, in the browser) and a start with files straight from
+   Mojang. Needs an app ID from Azure that Mojang has approved (form: https://aka.ms/mce-reviewappid, help article 16254801392141
+   on help.minecraft.net). Until then Mojang answers 403 and OXYGEN falls back to way 1. To switch it on for everybody: put
+   the ID into `launcher/signin.txt` and push; `release.py` puts it into `version.json`. Ownership is always checked with
+   Minecraft's servers; no offline mode, never another launcher's ID. `tools/direct.py` plays it with the stand-in servers of
+   `tools/signin.py`. State: no ID yet; registering one needs a (free) Azure account.
 
 ## Java on Windows (28 Dec 2026)
 On GitHub's Windows machines the game sometimes closed while loading, with code 0xC0000005 (3221225477), 0xC0000409 or

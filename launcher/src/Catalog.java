@@ -12,7 +12,7 @@ final class Catalog {
     enum Kind { RELEASE, SNAPSHOT, OLD }
 
     static final class Version {
-        String id, date, url;
+        String id, date, url, sha1;
         Kind kind;
         boolean menu;    // OXYGEN's own menus, cosmetics and modded worlds
         boolean fabric;  // can load mods at all
@@ -22,7 +22,11 @@ final class Catalog {
         /** Mojang's own file about this version: what it needs and how to start it. Null when it can't be had. */
         Object game() throws InterruptedException {
             try {
-                return url == null ? null : Kit.cached("game-" + id, url);
+                if (url == null) return null;
+                if (sha1 == null) return Kit.cached("game-" + id, url);
+                java.nio.file.Path f = Kit.HOME.resolve("cache").resolve("game-" + id + ".json");
+                Kit.download(url, f, "SHA-1", sha1, null);
+                return Kit.Json.parse(java.nio.file.Files.readString(f));
             } catch (IOException e) {
                 return null;
             }
@@ -47,6 +51,7 @@ final class Catalog {
             m.forEach((k, v) -> c.clients.put(k.toString(), new Client(Kit.Json.str(v, "file"), Kit.Json.str(v, "sha256"), Kit.Json.str(v, "version"))));
         for (Object n : Kit.Json.list(rel, "notes")) c.notes.add(n.toString());
         c.reached = !c.clients.isEmpty();
+        SignIn.use(Kit.Json.str(rel, "signin"));
         c.news = Kit.Json.str(rel, "launcher", "version") + " " + c.clients.values().stream().map(Client::version).toList();
 
         Set<String> fabric = new HashSet<>(), sodium = games("sodium"), iris = games("iris");
@@ -59,6 +64,7 @@ final class Catalog {
             String type = Kit.Json.str(o, "type"), t = Kit.Json.str(o, "releaseTime");
             v.date = t == null ? "" : t.substring(0, Math.min(10, t.length()));
             v.url = Kit.Json.str(o, "url");
+            v.sha1 = Kit.Json.str(o, "sha1");
             v.kind = "release".equals(type) ? Kind.RELEASE : "snapshot".equals(type) ? Kind.SNAPSHOT : Kind.OLD;
             v.fabric = fabric.contains(v.id);
             v.menu = v.fabric && c.clients.containsKey(v.id);

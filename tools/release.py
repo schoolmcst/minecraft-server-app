@@ -20,5 +20,8 @@ lv = re.search(r'VERSION = "([^"]+)"', open(f'{here}/../launcher/src/Kit.java').
 notes = [l[2:].strip() for l in open(f'{here}/../NOTES.md') if l.startswith('- ')]
 out = {'launcher': {'version': lv, 'file': 'oxygen-launcher.jar', 'sha256': sha(f'{to}/oxygen-launcher.jar')},
        'clients': {**old.get('clients', {}), mc: {'version': version, 'file': name, 'sha256': sha(f'{to}/{name}')}}, 'notes': notes}
+# OXYGEN's app ID at Microsoft. Without it the launcher doesn't offer its own sign-in and uses the Minecraft Launcher.
+if os.path.exists(f'{here}/../launcher/signin.txt'):
+    out['signin'] = open(f'{here}/../launcher/signin.txt').read().strip()
 json.dump(out, open(f'{to}/version.json', 'w'), indent=2)
 print(json.dumps(out, indent=2))

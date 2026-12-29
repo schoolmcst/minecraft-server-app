@@ -56,20 +56,11 @@ final class Official {
      */
     static String usual(Catalog.Version v) throws InterruptedException {
         StringBuilder b = new StringBuilder();
-        for (Object a : Kit.Json.list(v.game(), "arguments", "default-user-jvm")) {
-            boolean ok = Kit.Json.list(a, "rules").isEmpty();
-            for (Object r : Kit.Json.list(a, "rules")) {
-                String os = Kit.Json.str(r, "os", "name");
-                if (os != null && !os.equals(Kit.WINDOWS ? "windows" : Kit.MAC ? "osx" : "linux")) continue;
-                if (Kit.Json.get(r, "os", "arch") != null || Kit.Json.get(r, "os", "versionRange", "max") != null) continue; // for Windows before 2018
-                ok = "allow".equals(Kit.Json.str(r, "action"));
-            }
-            Object say = a instanceof String ? a : Kit.Json.get(a, "value");
-            if (ok) for (Object s : say instanceof List<?> l ? l : say == null ? List.of() : List.of(say))
-                if (!s.toString().matches("-Xm.*|.*RAMPercentage=.*|.*HeapSizeLimit=.*|.*\\s.*|")) b.append(' ').append(s);
-        }
+        for (String s : Game.given(Kit.Json.list(v.game(), "arguments", "default-user-jvm"))) if (!aboutMemory(s) && !s.isBlank() && !s.contains(" ")) b.append(' ').append(s);
         return b.toString();
     }
+
+    static boolean aboutMemory(String s) { return s.matches("-Xm.*|.*RAMPercentage=.*|.*HeapSizeLimit=.*"); }
 
     /** The launcher reads its list only when it starts, and writes it back when it closes. */
     static List<ProcessHandle> running() {
@@ -101,7 +92,8 @@ final class Official {
     /** Opens it, wherever it is installed. */
     static boolean open() {
         List<List<String>> ways = new ArrayList<>();
-        if (Kit.WINDOWS) {
+        if (System.getProperty("oxygen.opener") != null) ways.add(List.of(System.getProperty("oxygen.opener").split("\\|"))); // for the automatic tests
+        else if (Kit.WINDOWS) {
             String data = System.getenv("LOCALAPPDATA");
             if (data != null && Files.exists(Paths.get(data, "Packages", STORE))) ways.add(List.of("explorer.exe", "shell:AppsFolder\\" + STORE + "!Minecraft"));
             for (char d = 'C'; d <= 'F'; d++) ways.add(List.of(d + ":\\XboxGames\\Minecraft Launcher\\Content\\Minecraft.exe"));

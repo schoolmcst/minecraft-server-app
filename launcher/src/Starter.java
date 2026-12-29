@@ -1,7 +1,9 @@
 // OXYGEN launcher. Everything it does is in this folder, in plain sight:
 //   Catalog   which Minecraft versions exist and what OXYGEN can do for them (Mojang, Fabric and Modrinth lists)
 //   Prepare   puts the mods for one version in .minecraft/oxygen/<version>/mods, every file checked against its checksum
-//   Official  adds "OXYGEN" to the Minecraft Launcher's list and opens it; your Microsoft sign-in never leaves that launcher
+//   SignIn    signs in on Microsoft's own page and asks Minecraft's servers whether the account owns the game
+//   Game      starts the game like the Minecraft Launcher does, with files from Mojang
+//   Official  the other way: adds "OXYGEN" to the Minecraft Launcher's list and opens it; used when SignIn can't be
 //
 // Updates: this jar is a small starter. If a newer launcher was published it is downloaded, checked, and run instead.
 
@@ -51,6 +53,37 @@ public class Starter {
             if (Official.everOpened()) Official.addProfile(id, v, Integer.getInteger("oxygen.memory", 0), new byte[0]);
             System.out.println("start " + id);
             return;
+        }
+        i = a.indexOf("--play");
+        if (i >= 0) { // the same for the direct start:  --play 26.4.1
+            Catalog c = Catalog.load();
+            Catalog.Version v = c.find(a.get(i + 1));
+            if (v == null) throw new IOException("No Minecraft version " + a.get(i + 1));
+            SignIn.Account who;
+            try {
+                who = SignIn.ready();
+            } catch (SignIn.Refused e) {
+                if (e.why != SignIn.Why.AGAIN) throw e;
+                SignIn.Code code = SignIn.ask();
+                System.out.println("open " + code.page() + " and type " + code.code());
+                who = SignIn.wait(code, () -> false);
+            }
+            System.out.println("signed in as " + who.name());
+            String[] before = {""};
+            java.util.function.BiConsumer<String, Double> tell = (s, d) -> {
+                synchronized (before) {
+                    if (!s.equals(before[0])) System.out.printf("%3d%%  %s%n", Math.round(d * 100), s);
+                    before[0] = s;
+                }
+            };
+            Process p = Game.start(v, Prepare.run(c, v, !a.contains("--no-boost"), tell), who, Integer.getInteger("oxygen.memory", 0), tell);
+            Game.Ear ear = new Game.Ear(p, who);
+            System.out.println("started " + p.pid());
+            int code = p.waitFor();
+            ear.join(3000);
+            ear.heard().forEach(System.out::println);
+            System.out.println("ended with " + code);
+            System.exit(code);
         }
         SwingUtilities.invokeLater(() -> {
             Window w = new Window();
