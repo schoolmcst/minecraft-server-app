@@ -1,20 +1,20 @@
 {
   "launcher": {
-    "version": "0.2.0",
+    "version": "0.2.1",
     "file": "oxygen-launcher.jar",
-    "sha256": "76c3edd9b3240039b017f70731d3c74f5ddbd8f624ad57d80d68b87ce2a426ed"
+    "sha256": "f3330df56680be14e796c26305010deb7c7fac5cb494d27d0bdda77987e11a5a"
   },
   "clients": {
     "26.4.1": {
-      "version": "0.2.0",
-      "file": "oxygen-client-0.2.0-mc26.4.1.jar",
-      "sha256": "11f58d46da6cba44c98840ff9d775090e4c5e981bf896fcdcb602d0ad6f08fd3"
+      "version": "0.2.1",
+      "file": "oxygen-client-0.2.1-mc26.4.1.jar",
+      "sha256": "7167b7f564f3bbbebd43ccc09f05a418dd5dda322c12fd4c589ea1ed5a80fb3c"
     }
   },
   "notes": [
     "A new, much bigger main menu: large glass buttons, your own player with everything it wears, and islands in the sky behind it.",
     "Morning, day, sunset and night follow your clock. In Client, Look you can also keep the one you like best.",
-    "Continue takes you straight back into your last world or onto your last server.",
-    "Frosted glass in every other menu and in the launcher, with clearer lettering and less clutter."
+    "Continue takes you straight back into your last world or onto your last server, and shows its whole name.",
+    "Choosing the memory yourself keeps Minecraft's own settings against small freezes switched on."
   ]
 }
