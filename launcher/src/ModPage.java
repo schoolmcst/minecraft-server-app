@@ -76,7 +76,8 @@ final class ModPage extends Page {
         for (JComponent c : List.of(search, tabs, folder, renew, list.scroll)) add(c);
     }
 
-    void open(Window over, Setup s) {
+    /** {@code find} is what to look for right away, or an empty text. */
+    void open(Window over, Setup s, String find) {
         setup = s;
         title = s.pack != null ? "Mods in " + s.pack.name : "Mods for " + (s.loader == Loader.OXYGEN ? "" : s.loader.label + " ") + s.game.id;
         mine = List.of();
@@ -84,7 +85,7 @@ final class ModPage extends Page {
         newer = Map.of();
         trouble = null;
         tab = 0;
-        search.setText("");
+        search.setText(find);
         look();
         show(over);
         read(true);

@@ -67,6 +67,7 @@ final class Hands {
     }
 
     private final BiConsumer<String, Double> tell;
+    private final Setup setup;
     private final String entry, name, said; // what its page calls the entry, its name in the list, and its name in a sentence
     private final Map<Long, Double> hidden = new LinkedHashMap<>(); // and since when they are on the screen
     private final StringBuilder diary = new StringBuilder();
@@ -80,14 +81,23 @@ final class Hands {
 
     private Hands(Setup s, BiConsumer<String, Double> tell) {
         this.tell = tell;
+        setup = s;
         entry = entry(s);
         name = s.entry();
         said = s.said();
-        for (Win w : Sys.titled("Minecraft")) earlier.add(w.id());
+        for (Win w : games()) earlier.add(w.id());
     }
 
-    /** The game that is running now, or why the player has to go on by hand. */
-    record End(ProcessHandle game, long window, String why) { }
+    /** Windows that can be the game: by their title, and because modpacks like to change that, by the kind of window that Minecraft opens. */
+    private static List<Win> games() {
+        Map<Long, Win> all = new LinkedHashMap<>();
+        for (Win w : Sys.titled("Minecraft")) all.put(w.id(), w);
+        for (String k : List.of("GLFW30", "LWJGL")) for (Win w : Sys.windows(k)) if (w.visible()) all.putIfAbsent(w.id(), w);
+        return List.copyOf(all.values());
+    }
+
+    /** The game that is running now, or why it isn't: the player has to go on by hand, or it crashed. */
+    record End(ProcessHandle game, long window, String why, Crash.Found crash) { }
 
     /** Call this right before the Minecraft Launcher opens; then {@link #play} right after. */
     static Hands ready(Setup s, BiConsumer<String, Double> tell) { return new Hands(s, tell); }
@@ -100,7 +110,7 @@ final class Hands {
         try {
             e = go();
         } finally {
-            if (e == null || e.why != null) back();
+            if (e == null || e.why != null && e.crash == null) back();
             note(e == null ? "stopped" : e.why == null ? "the game is there" : e.why);
         }
         return e;
@@ -173,7 +183,7 @@ final class Hands {
         for (Win w : theirs()) if (w.visible()) Sys.front(w.id());
     }
 
-    private static End stop(String why) { return new End(null, 0, why); }
+    private static End stop(String why) { return new End(null, 0, why, null); }
 
     private End go() throws InterruptedException {
         tell.accept("Starting " + said, share());
@@ -197,9 +207,9 @@ final class Hands {
             pause(350);
 
             // the game
-            for (Win g : Sys.titled("Minecraft")) {
+            for (Win g : games()) {
                 Optional<ProcessHandle> p = ProcessHandle.of(g.pid());
-                if (p.isPresent() && game(g, p.get())) return new End(p.get(), g.id(), null);
+                if (p.isPresent() && game(g, p.get())) return new End(p.get(), g.id(), null, null);
             }
             if (played >= 0 && running()) {
                 note("the game's program is running");
@@ -207,7 +217,11 @@ final class Hands {
                 ran = moved = seconds();
                 continue;
             }
-            if (ran >= 0 && !shown && seconds() - ran > 3) show("Minecraft closed while it was starting. Look in the Minecraft Launcher, it may say why.");
+            if (ran >= 0 && !shown && seconds() - ran > 3) {
+                Crash.Found f = Crash.look(setup, since.toEpochMilli());
+                if (f != null) return new End(null, 0, f.said(), f);
+                show("Minecraft closed while it was starting. Look in the Minecraft Launcher, it may say why.");
+            }
 
             // the launcher
             Win w = null;

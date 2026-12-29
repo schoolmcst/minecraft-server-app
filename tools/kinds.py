@@ -2,7 +2,8 @@
 """Tests only. Every way to play that the launcher offers: it sets one up, then the game starts from the files it wrote, the way the
 Minecraft Launcher does that, and has to get to its main menu.
       kinds.py <folder with the release> <folder for pictures> <what>...
-What is loader:version (forge:1.20.1, neoforge:26.4.1, vanilla:1.21.11, fabric:1.20.1, oxygen:26.4.1) or pack:<name at Modrinth>."""
+What is loader:version (forge:1.20.1, neoforge:26.4.1, vanilla:1.21.11, fabric:1.20.1, oxygen:26.4.1), pack:<name at Modrinth>, or
+broken:loader:version, where a mod is missing and the launcher has to notice."""
 import glob, http.server, json, os, re, shutil, subprocess, sys, threading, time, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -175,13 +176,47 @@ def picture(name):
 READY = r'Sound engine started|SoundSystem|Sound Library|Created: \d+x\d+.*(gui|particles)|OpenAL initialized|Reloading ResourceManager.*\n(.*\n)*.*Created: .*blocks'
 
 
+def launcher(*args):
+    """The launcher without its window."""
+    return subprocess.run(['java', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8094/', '-Doxygen.noupdate=true', '-jar', os.path.join(DIST, 'oxygen-launcher.jar'),
+                           *args], capture_output=True, text=True, encoding='utf-8', errors='replace')
+
+
+def broken(kind, v):
+    """A mod that can't work because another one is missing: does the launcher say so in plain words?"""
+    print(f'\n===== broken:{kind}:{v}')
+    r = launcher('--prepare', v, '--with', kind)
+    place = re.search(r'^start (\S+) in (.*)$', r.stdout, re.M)[2]
+    mods = os.path.join(place, 'mods') if place != MC else os.path.join(MC, 'oxygen', v, 'mods')
+    for f in os.listdir(mods):  # Iris and Oculus can't do without it
+        if f.startswith('embeddium' if kind == 'forge' else 'sodium'):
+            os.remove(os.path.join(mods, f))
+    all = json.load(open(os.path.join(MC, 'launcher_profiles.json'), encoding='utf-8'))['profiles']
+    cmd, place = command(max(all.values(), key=lambda p: p.get('lastUsed', '')))
+    since = int(time.time() * 1000) - 1000
+    log = os.path.join(PICS, f'broken-{kind}-{v}.log')
+    p = subprocess.Popen(cmd, cwd=place, stdout=open(log, 'wb'), stderr=subprocess.STDOUT)
+    end = time.time() + 90
+    while p.poll() is None and time.time() < end and not re.search(r'ncompatible mod|mandatory dependencies', open(log, encoding='utf-8', errors='replace').read()):
+        time.sleep(1)
+    time.sleep(6)
+    picture(f'broken-{kind}-{v}')
+    p.kill()
+    p.wait()
+    print('\n'.join(l[:250] for l in open(log, encoding='utf-8', errors='replace').read().splitlines() if re.search(r'requires|Requested by|ncompatible|solution|crash', l))[:2500])
+    r = launcher('--prepare', v, '--with', kind, '--why', str(since))
+    print(r.stdout[-600:], r.stderr[-1500:])
+    return None if re.search(r'why .*needs another mod, and that isn.t here', r.stdout) else 'the launcher does not know why it did not start'
+
+
 def play(what):
     kind, v = what.split(':', 1)
+    if kind == 'broken':
+        return broken(*v.split(':'))
     name = what.replace(':', '-')
     print(f'\n===== {what}')
     start = time.time()
-    r = subprocess.run(['java', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8094/', '-Doxygen.noupdate=true', '-jar', os.path.join(DIST, 'oxygen-launcher.jar'),
-                        '--prepare', *(['any', '--pack', v] if kind == 'pack' else [v, '--with', kind])], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    r = launcher('--prepare', *(['any', '--pack', v] if kind == 'pack' else [v, '--with', kind]))
     print(r.stdout[-1800:], r.stderr[-2500:])
     m = re.search(r'^start (\S+) in (.*)$', r.stdout, re.M)
     if r.returncode or not m:

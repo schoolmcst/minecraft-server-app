@@ -2,6 +2,7 @@
 // not how it plays, so they are fine on servers. Which ones there are for a version is looked up at Modrinth every time.
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
@@ -49,6 +50,7 @@ final class Speed {
             }
             exact(got);
             needs(got, s, have);
+            off(got, s);
         }
         return got.values().stream().map(Modrinth::file).filter(Objects::nonNull).toList();
     }
@@ -104,6 +106,20 @@ final class Speed {
             }
         }
         got.keySet().removeIf(p -> Modrinth.inside(p, got.keySet()));
+    }
+
+    /** What the player switched off stays off, and whatever can't do without it goes, too: Iris without Sodium would keep the game from starting. */
+    private static void off(Map<String, Object> got, Setup s) {
+        Set<String> all = new HashSet<>(got.keySet()), off = Prepare.off(s);
+        got.forEach((p, v) -> {
+            Modrinth.Need f = Modrinth.file(v);
+            if (f != null && Files.exists(s.mods().resolve(f.name() + ".disabled"))) off.add(p);
+        });
+        for (boolean more = !off.isEmpty(); more; ) {
+            Set<String> there = new HashSet<>(got.keySet());
+            there.removeAll(off);
+            more = got.entrySet().removeIf(e -> !off.contains(e.getKey()) && Modrinth.needs(e.getValue()).keySet().stream().anyMatch(n -> all.contains(n) && !Modrinth.there(n, there)));
+        }
     }
 
     // ------------------------------------------------------------------ Java

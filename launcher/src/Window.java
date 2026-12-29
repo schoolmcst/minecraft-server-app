@@ -24,6 +24,8 @@ final class Window extends JFrame {
     private final Look.Pick modpacks = new Look.Pick(Look.Icon.LAYERS, "Modpacks", this::modpacks);
     private final Look.Drop change = new Look.Drop("Change version", this::pick);
     private final Look.Btn account = new Look.Btn("Sign in", null, false, this::account);
+    private final Look.Btn fix = new Look.Btn("", null, false, this::fix); // under what there is to say, when one click can mend it
+    private Runnable cure;
     private final Look.Btn copy = new Look.Btn("Copy code", null, false, () -> copy(true)), page = new Look.Btn("Open page", null, false, this::browse), stop = new Look.Btn("Cancel", null, false, () -> stopped = true);
     private final Look.Btn less = new Look.Btn("", Look.Icon.MINUS, false, () -> memory(-1)), more = new Look.Btn("", Look.Icon.PLUS, false, () -> memory(1));
     private final Look.Cell boost = new Look.Cell(Look.Icon.BOLT, "FPS boost", true, !"no".equals(Kit.get("boost", "yes")), this::boost);
@@ -138,7 +140,7 @@ final class Window extends JFrame {
             return;
         }
         getRootPane().setDefaultButton(null);
-        if (p == modPage) modPage.open(this, chosen);
+        if (p == modPage) modPage.open(this, chosen, "");
         else if (p == worldPage) worldPage.open(this, chosen);
         else photoPage.open(this);
     }
@@ -182,6 +184,7 @@ final class Window extends JFrame {
             bad = false;
             share = -1;
             line = hello;
+            cure = null;
             able(true);
         }
         settings();
@@ -266,7 +269,7 @@ final class Window extends JFrame {
         if (s == null) return;
         int mine = ++counting;
         new Thread(() -> {
-            int m = s.mods() == null ? 0 : Math.max(0, Pack.jars(s.mods()) - Prepare.ours(s).size()), w = Worlds.count(s), p = PhotoPage.count();
+            int m = s.mods() == null ? 0 : Mods.own(s), w = Worlds.count(s), p = PhotoPage.count();
             if (s.pack != null && m == 0) m = s.pack.mods;
             int all = m;
             SwingUtilities.invokeLater(() -> {
@@ -302,6 +305,7 @@ final class Window extends JFrame {
                 public void mousePressed(MouseEvent e) { // a click takes the message away
                     if (!on(e)) return;
                     line = null;
+                    cure = null;
                     setCursor(null);
                     arrange();
                 }
@@ -317,7 +321,7 @@ final class Window extends JFrame {
             add(play);
             with.values().forEach(this::add);
             for (JComponent c : List.of(modpacks, change, boost, less, more, mods, worlds, photos)) add(c);
-            for (JComponent c : List.of(copy, page, stop, account)) {
+            for (JComponent c : List.of(copy, page, stop, account, fix)) {
                 c.setVisible(false);
                 add(c);
             }
@@ -396,8 +400,12 @@ final class Window extends JFrame {
             else {
                 int wide = 0, high = Math.min(9, said.size()) * 20 + 22;
                 for (String s : said) wide = Math.max(wide, Look.wide(this, Look.BODY, SAY, s));
-                talk = new Rectangle(mid + 78, Math.max(20 * logo() + 4, floor() - Math.min(tall(), 200) + 4), wide + 54, high);
+                if (cure != null) wide = Math.max(wide, fix.getPreferredSize().width);
+                talk = new Rectangle(mid + 78, Math.max(20 * logo() + 4, floor() - Math.min(tall(), 200) + 4), wide + 54, high + (cure == null ? 0 : 48));
             }
+            fix.setVisible(cure != null && !works && !talk.isEmpty());
+            d = fix.getPreferredSize();
+            fix.setBounds(talk.x + 20, talk.y + talk.height - 16 - d.height, d.width, d.height);
             if (!talk.isEmpty()) pane(talk, 18);
 
             // news, or the code for Microsoft's page
@@ -504,6 +512,7 @@ final class Window extends JFrame {
                     whoText();
                     if (p != null && c.find(p.mc) != null) {
                         choose(new Setup(c.find(p.mc), p.loader, p), null);
+                        before(chosen);
                         return;
                     }
                     Loader l = Loader.of(Kit.get("loader", null), null);
@@ -513,7 +522,9 @@ final class Window extends JFrame {
                         l = Loader.VANILLA;
                         v = last(l);
                     }
-                    if (v != null) choose(new Setup(v, l), c.reached ? null : "OXYGEN's own files can't be reached right now, so its menus are missing. Try again in a few minutes.");
+                    if (v == null) return;
+                    choose(new Setup(v, l), c.reached ? null : "OXYGEN's own files can't be reached right now, so its menus are missing. Try again in a few minutes.");
+                    before(chosen);
                 });
             } catch (Exception e) {
                 e.printStackTrace();
@@ -536,8 +547,81 @@ final class Window extends JFrame {
             line = s;
             share = part;
             bad = wrong;
+            cure = null;
             hero.arrange();
         });
+    }
+
+    // ------------------------------------------------------------------ when Minecraft crashed
+
+    /** Remembers when it was started, so that a crash can be explained, also the next time OXYGEN opens. */
+    private static long started(Setup s) {
+        long now = System.currentTimeMillis() - 2000;
+        Kit.set("started", now + " " + s.key());
+        return now;
+    }
+
+    /** Whether the last game crashed after OXYGEN was gone already. Says it once. */
+    private void before(Setup s) {
+        String[] last = Kit.get("started", "").split(" ", 2);
+        if (last.length < 2 || !last[1].equals(s.key())) return;
+        new Thread(() -> {
+            Crash.Found f = Crash.look(s, Long.parseLong(last[0]));
+            try {
+                if (f != null && !f.mark().equals(Kit.get("crash", null))) crashed(s, f);
+            } catch (InterruptedException ignored) { }
+        }, "crash").start();
+    }
+
+    /** Says why, and offers to mend it with one click. What OXYGEN itself has put there it takes out right away. */
+    private void crashed(Setup s, Crash.Found f) throws InterruptedException {
+        Kit.set("crash", f.mark());
+        int had = gb() > 0 ? gb() : Speed.memory(s, true), more = Math.min(Math.max(4, (had > 0 ? had : Math.min(4, Speed.total() / 4)) + 2), Speed.total() * 3 / 4);
+        if (!f.off().isEmpty() && f.off().stream().allMatch(m -> m.ours)) {
+            try {
+                Set<String> all = new LinkedHashSet<>(List.of(Kit.get("crashed." + s.key(), "").split("\\|")));
+                f.off().forEach(m -> all.add(m.plain()));
+                Kit.set("crashed." + s.key(), String.join("|", all));
+                for (Mods.Mod m : f.off()) Mods.turn(m, false);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+        say(f.said(), -1, true);
+        SwingUtilities.invokeLater(() -> {
+            if (busy || !s.equals(chosen)) return;
+            if (!f.off().isEmpty() && f.off().stream().anyMatch(m -> !m.ours)) offer(f.off().size() == 1 ? "Switch it off" : "Switch them off", () -> {
+                try {
+                    for (Mods.Mod m : f.off()) Mods.turn(m, false);
+                    say("Done. Press Play again. Under Mods it can be switched on again.", -1, false);
+                } catch (IOException e) {
+                    say(trouble(e), -1, true);
+                }
+            });
+            else if (f.missing() != null && s.mods() != null) offer("Look for it", () -> {
+                getRootPane().setDefaultButton(null);
+                modPage.open(this, s, f.missing());
+            });
+            else if (f.memory() && more > had) offer("Give it " + more + " GB", () -> {
+                Kit.set("memory", String.valueOf(more));
+                settings();
+                say("Done. Press Play again.", -1, false);
+            });
+        });
+    }
+
+    private void offer(String name, Runnable what) {
+        fix.setText(name);
+        cure = what;
+        hero.arrange();
+    }
+
+    private void fix() {
+        Runnable what = cure;
+        line = null;
+        cure = null;
+        hero.arrange();
+        if (what != null) what.run();
     }
 
     private void play() {
@@ -569,7 +653,7 @@ final class Window extends JFrame {
                     Setup ready = Prepare.run(catalog, s, fast, (t, d) -> say(t, d * 0.4, false));
                     if (ready.pack != null) ready.pack.playedNow();
                     Process p = Game.start(ready, who, fast, gb(), (t, d) -> say(t, 0.4 + d * 0.6, false));
-                    watch(p, new Game.Ear(p, who), ready);
+                    watch(p, new Game.Ear(p, who), ready, started(ready));
                 }
             } catch (SignIn.Refused e) {
                 if (e.why == SignIn.Why.NOT_LISTED) {
@@ -687,26 +771,41 @@ final class Window extends JFrame {
         }, "sign-in").start();
     }
 
+    /** How long it stays in the background to see whether the game survives its start, in seconds. Many mods need a while. */
+    private static int stay(Setup s) { return s.apart() ? 300 : 90; }
+
     /** Goes away once the game is there. If the game closes right away instead, this comes back and says so. */
-    private void watch(Process p, Game.Ear ear, Setup s) throws InterruptedException {
+    private void watch(Process p, Game.Ear ear, Setup s, long since) throws InterruptedException {
         say(s.said() + " is opening", 1, false);
         boolean there = false;
-        for (int i = 0, since = 0; i < 900 && since < 120; i++) { // looks 5 times a second, for up to 3 minutes
+        for (int i = 0, n = 0; i < 1500 && n < stay(s) * 5; i++) { // looks 5 times a second
             if (p.waitFor(200, java.util.concurrent.TimeUnit.MILLISECONDS)) break;
             if (!there && (Sys.able() ? Sys.window(p.pid()) != 0 : ear.opened())) {
                 there = true;
                 SwingUtilities.invokeLater(() -> setVisible(false));
             }
-            if (there) since++;
+            if (there) n++;
         }
-        if (p.isAlive() || p.exitValue() == 0) System.exit(0);
+        if (p.isAlive()) System.exit(0);
+        Crash.Found f = Crash.look(s, since);
+        if (f != null) {
+            SwingUtilities.invokeLater(() -> work(false));
+            crashed(s, f);
+            again();
+            return;
+        }
+        if (p.exitValue() == 0) System.exit(0);
         String where = "";
         try {
-            Path f = Kit.HOME.resolve("last-problem.txt");
-            Files.write(f, ear.heard());
-            where = " What it said last is in " + f + ".";
+            Path at = Kit.HOME.resolve("last-problem.txt");
+            Files.write(at, ear.heard());
+            where = " What it said last is in " + at + ".";
         } catch (IOException ignored) { }
         say("Minecraft closed with a problem (" + p.exitValue() + "). If you added mods of your own, take the newest one out and try again." + where, -1, true);
+        again();
+    }
+
+    private void again() {
         SwingUtilities.invokeLater(() -> {
             setVisible(true);
             toFront();
@@ -714,23 +813,43 @@ final class Window extends JFrame {
     }
 
     /** The game is there, so this goes away, and the Minecraft Launcher too. */
-    private void follow(Hands hands, Hands.End e) throws InterruptedException {
+    private void follow(Hands hands, Hands.End e, Setup s, long since) throws InterruptedException {
         SwingUtilities.invokeLater(() -> setVisible(false));
         Sys.front(e.window());
         for (int i = 0; i < 40; i++) {
             Thread.sleep(250);
             if (e.game().isAlive()) continue;
-            hands.sorry();
-            say("Minecraft closed right away. If the Minecraft Launcher shows a problem, that is why.", -1, true);
-            SwingUtilities.invokeLater(() -> setVisible(true));
+            Crash.Found f = Crash.look(s, since);
+            if (f != null) sorry(hands, s, f);
+            else {
+                hands.sorry();
+                say("Minecraft closed right away. If the Minecraft Launcher shows a problem, that is why.", -1, true);
+                again();
+            }
             return;
         }
         hands.leave();
         for (int i = 0; i < 12 && e.game().isAlive(); i++) Thread.sleep(250);
+        boolean on = e.game().isAlive();
+        for (int i = 0; i < stay(s) && e.game().isAlive(); i++) Thread.sleep(1000);
         if (e.game().isAlive()) System.exit(0);
+        Crash.Found f = Crash.look(s, since);
+        if (f != null) {
+            sorry(hands, s, f);
+            return;
+        }
+        if (on) System.exit(0); // the player has closed it
         Kit.set("close", "no"); // here the game doesn't survive without the Minecraft Launcher, so that stays from now on
         say("Minecraft closed together with the Minecraft Launcher. Press Play again: from now on OXYGEN leaves that one in the task bar.", -1, true);
-        SwingUtilities.invokeLater(() -> setVisible(true));
+        again();
+    }
+
+    /** It crashed, and OXYGEN can say why. The Minecraft Launcher isn't needed for that, and would only be in the way of the next start. */
+    private void sorry(Hands hands, Setup s, Crash.Found f) throws InterruptedException {
+        hands.leave();
+        SwingUtilities.invokeLater(() -> work(false));
+        crashed(s, f);
+        again();
     }
 
     /** The way that always works: the Minecraft Launcher starts the game, with the account that is signed in there. */
@@ -761,11 +880,13 @@ final class Window extends JFrame {
                 Official.addProfile(ready, Speed.java(ready, fast, gb()), png.toByteArray());
                 if (ready.pack != null) ready.pack.playedNow();
                 Hands hands = alone ? Hands.ready(ready, (t, d) -> say(t, d, false)) : null;
+                long since = started(ready);
                 if (!Boolean.getBoolean("oxygen.noopen") && !Official.open()) throw new IOException("Everything is ready, but the Minecraft Launcher wasn't found. Open it yourself and choose " + ready.entry() + ".");
                 if (hands == null) say("The Minecraft Launcher is opening. Press Play there. It should say " + ready.entry() + " next to the button; if not, pick it from that list.", -1, false);
                 else {
                     Hands.End e = hands.play();
-                    if (e.why() == null) follow(hands, e);
+                    if (e.why() == null) follow(hands, e, ready, since);
+                    else if (e.crash() != null) sorry(hands, ready, e.crash());
                     else say(e.why(), -1, false);
                 }
             } catch (Exception e) {

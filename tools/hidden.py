@@ -5,7 +5,7 @@ Nobody is signed in on a test machine, so this has two parts:
    2. the real Minecraft Launcher, where OXYGEN has to notice that it needs a sign-in and bring the window back.
       hidden.py <folder with the release> <folder for pictures> [OXYGEN.exe]
 With OXYGEN.exe it is the installed program, which has to fetch and run the new launcher first, like on a player's PC."""
-import ctypes, glob, http.server, json, os, re, subprocess, sys, threading, time, urllib.request
+import ctypes, glob, http.server, json, os, re, subprocess, sys, threading, time, urllib.request, zipfile
 from ctypes import wintypes
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -39,8 +39,10 @@ document.getElementById('java').onclick = e => { say('java'); home.setAttribute(
 document.querySelector('#ask button').onclick = e => { say('answer'); document.getElementById('ask').style.display = 'none'; };
 </script>'''
 GAME = '''import java.awt.*; import javax.swing.*;
-public class Pretend { public static void main(String[] a) throws Exception { if (a.length > 0) { Thread.sleep(3000); System.exit(1); } SwingUtilities.invokeLater(() -> { JFrame f = new JFrame("Minecraft* 26.4.1"); f.setSize(854, 480); f.getContentPane().setBackground(new Color(0x2a6)); f.setDefaultCloseOperation(3); f.setVisible(true); }); } }'''
-pressed, asked, ask, crash = [], [], False, False
+public class Pretend { public static void main(String[] a) throws Exception { if (a.length > 1) { java.nio.file.Path f = java.nio.file.Path.of(a[1], "crash-reports"); java.nio.file.Files.createDirectories(f); java.nio.file.Files.writeString(f.resolve("crash-1-client.txt"), a[2]); }
+  if (a.length > 0) { Thread.sleep(3000); System.exit(1); } SwingUtilities.invokeLater(() -> { JFrame f = new JFrame("Minecraft* 26.4.1"); f.setSize(854, 480); f.getContentPane().setBackground(new Color(0x2a6)); f.setDefaultCloseOperation(3); f.setVisible(true); }); } }'''
+pressed, asked, ask, crash = [], [], False, []
+TOLD = os.path.join(WORK, 'told.txt')
 
 
 def fail(why):
@@ -76,7 +78,7 @@ class Stand(http.server.SimpleHTTPRequestHandler):
         elif self.path.startswith('/pressed?'):
             pressed.append((round(time.time() - began, 1), self.path[9:]))
             if self.path.endswith('play') and not ask or self.path.endswith('answer'):
-                threading.Timer(4, lambda: started.append(subprocess.Popen(['javaw', '-cp', WORK, 'Pretend'] + ['crash'] * crash))).start()
+                threading.Timer(4, lambda: started.append(subprocess.Popen(['javaw', '-cp', WORK, 'Pretend'] + crash))).start()
             self.send_response(204)
             self.end_headers()
         else:
@@ -115,9 +117,11 @@ def screen(name):
 
 def oxygen(name, extra):
     """Opens OXYGEN and presses its Play button with the real mouse."""
-    global began
+    global began, w
     json.dump({'profiles': {}, 'settings': {}, 'version': 6}, open(os.path.join(MC, 'launcher_profiles.json'), 'w'))
-    say = ['-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8095/', *extra]
+    say = ['-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8095/', '-Doxygen.tell=' + TOLD, *extra]
+    if os.path.exists(TOLD):
+        os.remove(TOLD)
     if EXE:
         cmd, env = [EXE], {**os.environ, 'JAVA_TOOL_OPTIONS': ' '.join('"' + x + '"' for x in say)}
     else:
@@ -129,22 +133,26 @@ def oxygen(name, extra):
     while time.time() < end and not w.find():
         time.sleep(1)
     w.id or fail('no OXYGEN window')
-    time.sleep(12)
+    time.sleep(8)
     w.find()
-    w.grid = (w.w, w.h)
-    if name == 'stand':  # once by hand: the page with all versions, the kind "OXYGEN", and the first one there
-        top = (w.h - min(600, w.h - 48)) / 2
-        w.click(w.w / 2, w.h - 211)
-        time.sleep(1.5)
+    if name == 'stand':  # once by hand: every kind, the page with all versions, and back to the first one with OXYGEN
+        for kind in ('Vanilla', 'Fabric', 'Forge', 'NeoForge'):
+            w.press(TOLD, kind)
+        time.sleep(1)
+        screen('neoforge')
+        w.press(TOLD, 'Change version')
+        w.told(TOLD)
         screen('versions')
-        w.click(w.w / 2 - 344, top + 93)
+        w.press(TOLD, 'OXYGEN')
         time.sleep(1)
         screen('versions-oxygen')
-        w.click(w.w / 2 - 312, top + 179)
+        w.press(TOLD, 'tile 26.4.1')
         time.sleep(1)
         screen('chosen')
+    if 'Play' not in [n[0] for n in w.told(TOLD)]:
+        fail('no Play button')
     began = time.time()
-    w.click(w.w / 2, w.h - 276)  # Play, as Window.java places it
+    w.press(TOLD, 'Play')
     return p
 
 
@@ -167,11 +175,11 @@ stand = ['-Doxygen.window=Chrome_WidgetWin_1', '-Doxygen.opener=' + '|'.join([ch
 
 print('===== A launcher with somebody signed in')
 p = oxygen('stand', stand)
-seen, shown, end = 0, 0, time.time() + 100
+seen, shown, end = 0, 0, time.time() + 220  # it stays in the background for a while to see whether the game survives
 while time.time() < end and p.poll() is None:
-    for w in windows('Minecraft Launcher'):
+    for x in windows('Minecraft Launcher'):
         seen += 1
-        shown += w[3]
+        shown += x[3]
     if len(pressed) == 1 and not os.path.exists(os.path.join(PICS, 'hidden-stand.png')):
         screen('stand')
     time.sleep(0.05)
@@ -213,7 +221,7 @@ screen('answer')
 user.mouse_event(2, 0, 0, 0, 0)
 time.sleep(0.06)
 user.mouse_event(4, 0, 0, 0, 0)
-end = time.time() + 60
+end = time.time() + 220
 while time.time() < end and p.poll() is None:
     time.sleep(0.2)
 time.sleep(1)
@@ -228,7 +236,7 @@ time.sleep(2)
 
 print('\n===== A game that closes while it is starting')
 pressed.clear()
-ask, crash = False, True
+ask, crash = False, ['crash']
 p = oxygen('crash', stand)
 end = time.time() + 60
 while time.time() < end and (time.time() - began < 6 or not any(w[3] for w in windows('Minecraft Launcher'))):
@@ -240,11 +248,40 @@ log('crash')
 print('pressed', pressed, '- open now:', [w[1:] for w in windows('Minecraft')])
 if [x[1] for x in pressed] != ['java', 'play'] or p.poll() is not None or not any(w[3] for w in windows('Minecraft Launcher')) or 'closed while it was starting' not in open(os.path.join(HOME, 'last-start.txt'), encoding='utf-8').read():
     fail('nobody would know that the game closed')
-p.kill()
-subprocess.run(['taskkill', '/F', '/IM', 'OXYGEN.exe'], capture_output=True)
-for w in windows('Minecraft Launcher'):
-    user.PostMessageW(wintypes.HWND(w[0]), 0x10, 0, 0)
-time.sleep(3)
+
+
+def away():
+    p.kill()
+    subprocess.run(['taskkill', '/F', '/IM', 'OXYGEN.exe'], capture_output=True)
+    for x in windows('Minecraft Launcher'):
+        user.PostMessageW(wintypes.HWND(x[0]), 0x10, 0, 0)
+    time.sleep(3)
+
+
+away()
+
+print('\n===== A game that crashes because of a mod')
+pressed.clear()
+broken = os.path.join(MC, 'oxygen', '26.4.1', 'mods', 'broken-1.0.jar')
+with zipfile.ZipFile(broken, 'w') as z:
+    z.writestr('fabric.mod.json', '{"schemaVersion":1,"id":"broken","name":"Broken Mod","version":"1.0"}')
+crash = ['crash', MC, "java.lang.RuntimeException: Could not execute entrypoint stage 'main' due to errors, provided by 'broken' at 'x.Y'!"]
+p = oxygen('mod', stand)
+end = time.time() + 60
+while time.time() < end and (time.time() - began < 6 or 'Switch it off' not in [n[0] for n in w.told(TOLD)]):
+    time.sleep(0.5)
+screen('mod')
+diary()
+log('mod')
+print('open now:', [x[1:] for x in windows('Minecraft')], w.told(TOLD))
+if windows('Minecraft Launcher'):
+    fail('the Minecraft Launcher is still there')
+w.press(TOLD, 'Switch it off', 5)
+time.sleep(1.5)
+screen('mod-off')
+if os.path.exists(broken) or not os.path.exists(broken + '.disabled'):
+    fail('the broken mod was not switched off')
+away()
 
 print('\n===== The real Minecraft Launcher, nobody signed in')
 urllib.request.urlretrieve('https://launcher.mojang.com/download/MinecraftInstaller.msi', os.path.join(WORK, 'm.msi'))

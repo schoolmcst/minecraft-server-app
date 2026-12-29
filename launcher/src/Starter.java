@@ -4,6 +4,7 @@
 //   Prepare   puts its mods into their folder, every file checked against its checksum
 //   Loaders   sets Forge and NeoForge up with their own installers
 //   Speed     the FPS boost: which mods, and what Java is told
+//   Crash     why Minecraft closed, in plain words, and which mods to switch off
 //   Pack      modpacks from Modrinth, and those of the CurseForge app and Prism Launcher
 //   SignIn    signs in on Microsoft's own page and asks Minecraft's servers whether the account owns the game
 //   Game      starts the game like the Minecraft Launcher does, with files from Mojang
@@ -85,6 +86,11 @@ public class Starter {
                 before[0] = t;
             }
         };
+        if (a.contains("--why")) { // what the crash helper says about a start since that moment
+            Crash.Found f = Crash.look(s, Long.parseLong(a.get(a.indexOf("--why") + 1)));
+            System.out.println("why " + (f == null ? "nothing" : f.said() + " | " + f.off().stream().map(m -> m.plain()).toList() + " | " + f.missing() + " | " + f.memory()));
+            return;
+        }
         if (!play) {
             Setup ready = Prepare.run(c, s, boost, tell);
             String java = Speed.java(ready, boost, memory);

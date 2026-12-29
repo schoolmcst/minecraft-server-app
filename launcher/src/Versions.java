@@ -23,6 +23,12 @@ final class Versions extends Page {
         kind = KINDS[i];
         refill();
     });
+    /** Forge's makers live from the page that people normally download it from, and ask everybody who leaves that out to point here. */
+    private final Look.Btn forge = new Look.Btn("Support Forge", null, false, () -> {
+        try {
+            Desktop.getDesktop().browse(java.net.URI.create("https://www.patreon.com/LexManos/"));
+        } catch (java.io.IOException | RuntimeException ignored) { } // no browser
+    });
     private final Grid<Catalog.Version> list = new Grid<>("Minecraft versions", 72) {
         @Override
         String name(Catalog.Version v) { return v.id; }
@@ -53,7 +59,7 @@ final class Versions extends Page {
         this.pick = pick;
         search.addActionListener(e -> { if (!list.model.isEmpty()) take(search.said().isEmpty() && list.getSelectedValue() != null ? list.getSelectedValue() : list.model.get(0)); });
         search.registerKeyboardAction(e -> list.requestFocusInWindow(), KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), WHEN_FOCUSED);
-        for (JComponent c : List.of(search, loaders, kinds, list.scroll)) add(c);
+        for (JComponent c : List.of(search, loaders, kinds, forge, list.scroll)) add(c);
     }
 
     void open(Window over, Catalog c, Loader l, Catalog.Version now) {
@@ -89,6 +95,7 @@ final class Versions extends Page {
         loaders.set(Arrays.asList(Loader.CHOICE).indexOf(loader));
         kinds.setVisible(loader == Loader.VANILLA || loader == Loader.FABRIC);
         kinds.able(2, loader == Loader.VANILLA);
+        forge.setVisible(loader == Loader.FORGE);
         kinds.set(q.isEmpty() ? kind.ordinal() : -1);
         doLayout();
         list.fill(in, loader == had ? chosen : null);
@@ -101,6 +108,8 @@ final class Versions extends Page {
         search.setBounds(r.x + r.width - PAD - 36 - 12 - find, r.y + 18, find, 40);
         loaders.setBounds(r.x + PAD, r.y + 76, loaders.need(), 34);
         kinds.setBounds(r.x + r.width - PAD - kinds.need(), r.y + 76, kinds.need(), 34);
+        Dimension d = forge.getPreferredSize();
+        forge.setBounds(r.x + r.width - PAD - d.width, r.y + 74, d.width, d.height);
         for (int i = 0; i < list.model.size(); i++) longest = Math.max(longest, list.model.get(i).id.length());
         list.place(r.x + PAD, r.y + HEAD, r.width - 2 * PAD, r.height - HEAD - 1, longest <= 8 ? 148 : 188);
     }

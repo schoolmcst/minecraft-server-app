@@ -71,6 +71,29 @@ class Window:
         else:
             self.sh('xdotool', 'click', '1')
 
+    def told(self, file, still=0.8):
+        """What can be pressed in OXYGEN's launcher right now, as it says itself (-Doxygen.tell=<file>): names and places. Waits until nothing moves any more."""
+        end = time.time() + 30
+        while time.time() < end and (not os.path.exists(file) or time.time() - os.path.getmtime(file) < still):
+            time.sleep(0.1)
+        lines = [l.split('\t') for l in open(file, encoding='utf-8').read().splitlines()]
+        self.grid = (int(lines[0][0]), int(lines[0][1]))
+        return [(l[0], int(l[1]), int(l[2])) for l in lines[1:]]
+
+    def press(self, file, name, secs=30):
+        """Clicks something in OXYGEN's launcher by its name; chosen ones end with " *". Returns what was there."""
+        end = time.time() + secs
+        while True:
+            now = self.told(file)
+            for n, x, y in now:
+                if n in (name, name + ' *'):
+                    self.find()
+                    self.click(x, y)
+                    return now
+            if time.time() > end:
+                raise RuntimeError(f'nothing called {name} here: {[n[0] for n in now]}')
+            time.sleep(0.5)
+
     def key(self, name):
         if WIN:
             code, scan = {'Escape': (0x1B, 1), 'Shift_R': (0xA1, 0x36)}[name]

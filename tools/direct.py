@@ -17,6 +17,7 @@ MC, HOME = os.path.join(WORK, '.minecraft'), os.path.join(WORK, 'OXYGEN')
 os.makedirs(PICS, exist_ok=True)
 sys.stdout.reconfigure(encoding='utf-8', errors='replace', line_buffering=True)
 started = []
+TOLD = os.path.join(WORK, 'told.txt')
 
 
 def fail(why):
@@ -80,23 +81,21 @@ def by_hand():
     """The way a player does it: Play, sign in, and the game is there while OXYGEN and the Minecraft Launcher are not."""
     print('\n===== With real clicks')
     log = open(os.path.join(PICS, 'direct-window.log'), 'wb')
-    p = subprocess.Popen(common + ['-Doxygen.fewassets=.*(/sounds/|/lang/).*'] + jar, stdout=log, stderr=subprocess.STDOUT)
+    p = subprocess.Popen(common + ['-Doxygen.fewassets=.*(/sounds/|/lang/).*', '-Doxygen.tell=' + TOLD] + jar, stdout=log, stderr=subprocess.STDOUT)
     started.append(p)
     w = Window(p.pid, PICS, 'OXYGEN', None)
     end = time.time() + 60
     while time.time() < end and not w.find():
         time.sleep(1)
     w.id or fail('no OXYGEN window')
-    time.sleep(12)
-    w.find()
-    w.grid = (w.w, w.h)
-    w.click(w.w / 2, w.h - 211)  # the page with all versions, and back
-    time.sleep(1.5)
+    time.sleep(8)
+    w.press(TOLD, 'Change version')  # the page with all versions, and back
+    w.told(TOLD)
     screen('versions')
     w.escape()
     time.sleep(1)
     screen('window')
-    w.click(w.w / 2, w.h - 276)  # Play, as Window.java places it
+    w.press(TOLD, 'Play')
     time.sleep(3)
     screen('code')
     end = time.time() + 400
@@ -106,7 +105,7 @@ def by_hand():
         time.sleep(3)
     found = games() or fail('no game')
     print('game', found[0][0], 'started by', p.pid, re.sub(r'(-cp|--class-path) "?[^"]*"?', r'\1 …', found[0][1])[:1500])
-    end = time.time() + 240
+    end = time.time() + 330  # it stays in the background for a while to see whether the game survives
     while time.time() < end and p.poll() is None:
         time.sleep(1)
     print('the launcher ended with', p.poll(), 'and the game', 'goes on' if games() else 'is gone')

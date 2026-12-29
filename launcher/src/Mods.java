@@ -45,6 +45,16 @@ final class Mods {
         return out;
     }
 
+    /** How many are switched on, without those that OXYGEN has put there. */
+    static int own(Setup s) {
+        Set<String> ours = Prepare.ours(s);
+        try (Stream<Path> all = Files.list(s.mods())) {
+            return (int) all.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".jar") && !ours.contains(n)).count();
+        } catch (IOException e) {
+            return 0;
+        }
+    }
+
     // ------------------------------------------------------------------ what a mod says about itself
 
     private static Mod read(Path p, boolean ours) {

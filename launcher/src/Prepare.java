@@ -43,15 +43,21 @@ final class Prepare {
         Path mods = s.mods();
         long all = Math.max(1, needs.stream().mapToLong(Modrinth.Need::size).sum());
         long[] got = {0};
-        Set<String> keep = new LinkedHashSet<>();
+        Map<String, String> keep = new LinkedHashMap<>(); // files, and which mod each of them is
+        Set<String> unwanted = off(s);
         for (Modrinth.Need n : needs) {
-            keep.add(n.name());
+            keep.put(n.name(), n.project());
             if (Files.exists(mods.resolve(n.name() + ".disabled"))) continue; // the player doesn't want this one
             now.accept("Getting " + nice(n.name()), most + (0.92 - most) * got[0] / all);
-            Kit.download(n.url(), mods.resolve(n.name()), n.kind(), n.sum(), b -> now.accept("Getting " + nice(n.name()), most + (0.92 - most) * Math.min(1, (got[0] += b) / (double) all)));
+            Kit.download(n.url(), mods.resolve(n.name() + (unwanted.contains(n.project()) ? ".disabled" : "")), n.kind(), n.sum(), b -> now.accept("Getting " + nice(n.name()), most + (0.92 - most) * Math.min(1, (got[0] += b) / (double) all)));
         }
         if (s.pack == null || s.pack.from == null) tidy(s, keep);
         if (s.apart() && s.pack == null) borrow(s.place(), s.game.id);
+        if (s.loader == Loader.FORGE && Kit.compare(s.game.id, "1.19") < 0 && keep.keySet().stream().anyMatch(n -> n.startsWith("modernfix"))) {
+            Path f = s.place().resolve("config").resolve("modernfix-mixins.properties"); // otherwise a page complains at every start that there is no LazyDFU, which Forge doesn't have
+            Files.createDirectories(f.getParent());
+            if (!Files.exists(f)) Files.writeString(f, "mixin.feature.warn_missing_perf_mods=false\n");
+        }
         now.accept("Adding it to Minecraft", 0.95);
         write(s, version);
         now.accept("Ready", 1.0);
@@ -62,25 +68,35 @@ final class Prepare {
 
     // ------------------------------------------------------------------ our own files between the player's
 
-    /** Which files OXYGEN put into the mods folder itself. */
-    static Set<String> ours(Setup s) {
+    /** Which files OXYGEN put into the mods folder itself, and which mod each of them is (an empty text where 0.4 didn't write that down). */
+    private static Map<String, String> put(Setup s) {
+        Map<String, String> out = new LinkedHashMap<>();
         try {
-            return new HashSet<>(Files.readAllLines(list(s)));
-        } catch (IOException e) {
-            return Set.of();
-        }
+            for (String l : Files.readAllLines(list(s))) out.put(l.split("\t")[0], l.contains("\t") ? l.split("\t")[1] : "");
+        } catch (IOException ignored) { } // the first time
+        return out;
+    }
+
+    static Set<String> ours(Setup s) { return put(s).keySet(); }
+
+    /** The mods among them that the player switched off. They stay off, also when a newer version comes. One that only had to go because it crashed gets another try then. */
+    static Set<String> off(Setup s) {
+        Set<String> out = new HashSet<>();
+        List<String> crashed = List.of(Kit.get("crashed." + s.key(), "").split("\\|"));
+        put(s).forEach((file, mod) -> { if (!mod.isEmpty() && !crashed.contains(file) && Files.exists(s.mods().resolve(file + ".disabled"))) out.add(mod); });
+        return out;
     }
 
     private static Path list(Setup s) { return s.pack != null ? s.pack.folder.resolve("oxygen-ours.txt") : folder(s.apart() ? s.key() : s.game.id).resolve("ours.txt"); }
 
     /** Old versions of files we put there go; anything the player added themselves stays. */
-    private static void tidy(Setup s, Set<String> keep) throws IOException {
-        for (String n : ours(s)) if (!keep.contains(n)) {
+    private static void tidy(Setup s, Map<String, String> keep) throws IOException {
+        for (String n : ours(s)) if (!keep.containsKey(n)) {
             Files.deleteIfExists(s.mods().resolve(n));
             Files.deleteIfExists(s.mods().resolve(n + ".disabled"));
         }
         Files.createDirectories(s.mods());
-        Files.write(list(s), keep);
+        Files.write(list(s), keep.entrySet().stream().map(e -> e.getKey() + "\t" + e.getValue()).toList());
     }
 
     /** A new folder gets the player's own keys, volume and servers once, as far as that Minecraft understands them. */

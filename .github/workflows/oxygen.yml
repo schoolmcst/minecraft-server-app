@@ -87,8 +87,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
-      few: '["forge:1.20.1 vanilla:1.21.11 pack:fabulously-optimized", "neoforge:1.21.1 forge:1.8.9 fabric:1.20.1"]'
-      many: '["forge:1.20.1 forge:1.8.9 vanilla:1.21.11 oxygen:26.4.1", "neoforge:1.21.1 neoforge:26.4.1 forge:26.4.1 fabric:1.20.1", "forge:1.12.2 forge:1.7.10 forge:1.16.5 forge:1.18.2", "forge:1.19.2 fabric:1.21.1 fabric:1.16.5 fabric:1.19.2", "neoforge:1.20.4 forge:1.21.1 vanilla:1.8.9 pack:fabulously-optimized pack:create_plus"]'
+      few: '["forge:1.20.1 vanilla:1.21.11 pack:fabulously-optimized broken:fabric:1.20.1", "neoforge:1.21.1 forge:1.8.9 fabric:1.20.1 broken:forge:1.20.1"]'
+      many: '["forge:1.8.9 forge:1.7.10 forge:1.10.2 forge:1.20.4", "broken:fabric:1.20.1 broken:forge:1.20.1 broken:neoforge:1.21.1 forge:1.16.5", "neoforge:1.21.11 fabric:26.3 fabric:1.14.4 forge:1.18.2", "neoforge:1.20.1 forge:1.21.11 fabric:1.21.8 pack:better-mc-forge-bmc4", "neoforge:26.3 fabric:1.18.2 forge:1.14.4 pack:cobblemon-fabric"]'
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
