@@ -33,7 +33,7 @@ import java.util.Locale;
 /** The menu behind the right Shift key: features as tiles, cosmetics, crosshair and looks, with a bar on top to get around. */
 public final class ClientMenu extends OxScreen {
 	public enum Page {
-		FEATURES("Features", Sign.SLIDERS), COSMETICS("Cosmetics", Sign.SHIRT), CROSSHAIR("Crosshair", Sign.CROSS_AIM), LOOK("Look", Sign.BRUSH);
+		FEATURES("Features", Sign.SLIDERS), COSMETICS("Cosmetics", Sign.SHIRT), CROSSHAIR("Crosshair", Sign.AIM), LOOK("Look", Sign.BRUSH);
 
 		final String label;
 		final Sign sign;
@@ -96,7 +96,7 @@ public final class ClientMenu extends OxScreen {
 		ui.page(px, py, pw, ph);
 
 		// ---- the bar
-		ui.fill(px + 2, py + BAR, pw - 4, 1, Skin.white(0.16f));
+		ui.fill(px + 1, py + BAR, pw - 2, 1, Skin.white(0.09f));
 		boolean wide = pw >= 360;
 		int x = px + 11;
 		if (pw >= 440) x += Math.round(88 * ui.wordmark(x, py + 6.5f, 0.7f, 1f)) + 9;
@@ -118,13 +118,13 @@ public final class ClientMenu extends OxScreen {
 	}
 
 	private int tab(String id, Sign sign, String label, boolean on, boolean named, int x, Runnable act) {
-		int y = py + 5, h = 18, w = named ? ui.width(Skin.heavy(label)) + 26 : 20;
+		int y = py + 5, h = 18, w = named ? ui.width(Skin.heavy(label)) + 30 : 22;
 		float t = ui.anim("n:" + id, ui.hover(x, y, w, h) || ui.focused(id), 18);
 		if (on) ui.lit(x, y, w, h, 0.42f, 1f);
-		else if (t > 0) ui.slab(x, y, w, h, Skin.white(0.13f * t));
+		else if (t > 0) ui.slab(x, y, w, h, Skin.white(0.12f * t));
 		int ink = Skin.white(on ? 1f : 0.76f + 0.24f * t);
-		ui.sign(sign, x + 10, y + h / 2f, 12, ink);
-		if (named) ui.heavy(label, x + 20, y + 5, ink);
+		ui.sign(sign, x + 11.5f, y + h / 2f, 11, ink);
+		if (named) ui.heavy(label, x + 21, y + 5, ink);
 		else if (ui.hover(x, y, w, h)) ui.tip(label);
 		ui.focus(id, x, y, w, h);
 		ui.zone(id, x, y, w, h, act);
@@ -134,8 +134,8 @@ public final class ClientMenu extends OxScreen {
 	private void square(String id, Sign sign, String name, int x, Runnable act) {
 		int y = py + 5, s = 18;
 		float t = ui.anim("n:" + id, ui.hover(x, y, s, s) || ui.focused(id), 18);
-		if (t > 0) ui.slab(x, y, s, s, Skin.white(0.13f * t));
-		ui.sign(sign, x + s / 2f, y + s / 2f, 12, Skin.white(0.76f + 0.24f * t));
+		if (t > 0) ui.slab(x, y, s, s, Skin.white(0.12f * t));
+		ui.sign(sign, x + s / 2f, y + s / 2f, 11, Skin.white(0.76f + 0.24f * t));
 		if (ui.hover(x, y, s, s)) ui.tip(name);
 		ui.focus(id, x, y, s, s);
 		ui.zone(id, x, y, s, s, act);
@@ -149,11 +149,11 @@ public final class ClientMenu extends OxScreen {
 		for (Feature.Group g : Feature.Group.values()) x += ui.chip("g:" + g, g.label, group == g, x, cy + 2, () -> pick(g)) + 2;
 		int mx = cx + cw - 78, sx = mx - 5 - sw;
 		if (sx < x + 4) sw = Math.max(40, mx - 5 - (sx = x + 4));
-		search.setX(sx + 18);
+		search.setX(sx + 20);
 		search.setY(cy + 6);
-		search.setWidth(sw - 24);
+		search.setWidth(sw - 28);
 		ui.field(search, sx, cy, sw, 19);
-		ui.sign(Sign.SEARCH, sx + 9.5f, cy + 9.5f, 9, Skin.white(0.7f));
+		ui.sign(Sign.SEARCH, sx + 11, cy + 9.5f, 9, Skin.white(0.7f));
 		ui.button("move", "Move HUD", mx, cy, 78, 19, Ui.Kind.GLASS, true, () -> minecraft.gui.setScreen(new HudEditor(this)));
 
 		String q = search.getValue().trim().toLowerCase(Locale.ROOT);
@@ -180,21 +180,20 @@ public final class ClientMenu extends OxScreen {
 		String id = "f:" + f.id;
 		boolean on = f.on(), hot = ui.hover(x, y, w, h) || ui.focused(id), more = !f.options().isEmpty() || f instanceof HudFeature;
 		float t = ui.anim("k:" + id, hot, 16), o = ui.anim("o:" + id, on, 14);
-		ui.slab(x, y, w, h, Skin.night(0.34f + 0.10f * t));
-		ui.lit(x, y, w, h, 0.22f * o, 0);
-		ui.fill(x + 1, y + h - 13, w - 2, 12, Skin.white(0.06f * (1 - o)));
-		ui.frame(x, y, w, h, Skin.white((0.18f + 0.34f * t) * (1 - o)));
+		ui.slab(x, y, w, h, Skin.white(0.055f + 0.045f * t));
+		ui.lit(x, y, w, h, 0.30f * o, 0);
+		ui.frame(x, y, w, h, Skin.white((0.07f + 0.16f * t) * (1 - o)));
 		ui.lit(x, y, w, h, 0, o);
-		ui.sign(f.sign, x + w / 2f, y + 18, 24, Skin.white(on ? 1f : 0.80f + 0.20f * t));
-		ui.center(Skin.heavy(ui.trimHeavy(f.name, w - 6)), x + w / 2, y + 36, Skin.white(on ? 1f : 0.88f + 0.12f * t));
-		ui.center(Skin.small(on ? "On" : "Off"), x + w / 2, y + h - 11, Skin.white(on ? 1f : 0.62f));
+		ui.sign(f.sign, x + w / 2f, y + 19, 20, Skin.white(on ? 1f : 0.78f + 0.22f * t));
+		ui.center(Skin.heavy(ui.trimHeavy(f.name, w - 6)), x + w / 2, y + 35, Skin.white(on ? 1f : 0.90f + 0.10f * t));
+		ui.center(Skin.small(on ? "On" : "Off"), x + w / 2, y + h - 15, Skin.white(on ? 0.92f : 0.55f));
 		ui.zone(id, x, y, w, h, () -> f.set(!f.on()), more ? () -> open = f : null);
 		if (hot) ui.tip(f.blurb);
 		if (more) {
-			int gx = x + w - 16, gy = y + 2;
+			int gx = x + w - 17, gy = y + 3;
 			boolean gh = ui.hover(gx, gy, 14, 14);
 			if (gh) {
-				ui.slab(gx, gy, 14, 14, Skin.white(0.20f));
+				ui.slab(gx, gy, 14, 14, Skin.white(0.18f));
 				ui.tip("Settings");
 			}
 			ui.sign(Sign.GEAR, gx + 7, gy + 7, 9, Skin.white(gh ? 1f : 0.45f + 0.30f * t));
@@ -206,11 +205,11 @@ public final class ClientMenu extends OxScreen {
 	/** Settings of one feature. */
 	private void sheet(Ui ui) {
 		ui.button("sheetback", Sign.BACK, null, cx, cy, 19, 19, Ui.Kind.GLASS, true, () -> open = null);
-		ui.sign(open.sign, cx + 34, cy + 9.5f, 12, Skin.TEXT);
-		ui.text(Skin.title(open.name), cx + 46, cy + 2, Skin.TEXT);
-		ui.small(ui.trimSmall(open.blurb, cw - 90), cx + 46, cy + 12, Skin.MUTED);
-		ui.toggle("sheetsw", open.on(), cx + cw - 28, cy + 4);
-		ui.zone("sheetswitch", cx + cw - 30, cy + 1, 26, 17, () -> open.set(!open.on()));
+		ui.sign(open.sign, cx + 34, cy + 9.5f, 14, Skin.TEXT);
+		ui.text(Skin.title(open.name), cx + 47, cy + 1, Skin.TEXT);
+		ui.small(ui.trimSmall(open.blurb, cw - 90), cx + 47, cy + 13, Skin.MUTED);
+		ui.toggle("sheetsw", open.on(), cx + cw - 30, cy + 4);
+		ui.zone("sheetswitch", cx + cw - 33, cy + 1, 26, 17, () -> open.set(!open.on()));
 		int y = cy + 30;
 		for (Option o : open.options()) y = option(ui, o, y);
 		if (open instanceof HudFeature h) {
@@ -226,8 +225,8 @@ public final class ClientMenu extends OxScreen {
 	}
 
 	private int row(Ui ui, String label, int y) {
-		ui.slab(cx, y, cw, 22, Skin.white(0.06f));
-		ui.frame(cx, y, cw, 22, Skin.white(0.12f));
+		ui.slab(cx, y, cw, 22, Skin.white(0.055f));
+		ui.frame(cx, y, cw, 22, Skin.white(0.07f));
 		ui.text(label, cx + 11, y + 7, Skin.TEXT);
 		return y + 26;
 	}
@@ -298,8 +297,8 @@ public final class ClientMenu extends OxScreen {
 		ui.endScroll("wear", cx, ly, gw, lh, total);
 
 		int vx = cx + gw + 8;
-		ui.slab(vx, ly, pv, lh, Skin.night(0.40f));
-		ui.frame(vx, ly, pv, lh, Skin.white(0.16f));
+		ui.slab(vx, ly, pv, lh, Skin.white(0.055f));
+		ui.frame(vx, ly, pv, lh, Skin.white(0.07f));
 		if (!turning) turn += 0.35f;
 		person(ui, vx + 1, ly + 1, pv - 2, lh - 26);
 		ui.center(Skin.small("Drag to turn"), vx + pv / 2, ly + lh - 26, Skin.MUTED);
@@ -325,9 +324,9 @@ public final class ClientMenu extends OxScreen {
 		boolean on = Cosmetics.worn(slot).equals(id);
 		ui.card(slot + id, x, y, w, h);
 		if (on) ui.lit(x, y, w, h, 0.30f, 1f);
-		ui.slab(x + 9, y + 8, 10, 10, color);
+		ui.slab(x + 9, y + 8, 10, 10, 5, color);
 		ui.heavy(ui.trimHeavy(name, w - 50), x + 26, y + 9, Skin.TEXT);
-		if (on) ui.sign(Sign.CHECK, x + w - 13, y + 13, 12, Skin.TEXT);
+		if (on) ui.sign(Sign.CHECK, x + w - 13, y + 13, 11, Skin.TEXT);
 		ui.focus(slot + id, x, y, w, h);
 		ui.zone(slot + id, x, y, w, h, () -> Cosmetics.wear(slot, id));
 	}
@@ -362,14 +361,14 @@ public final class ClientMenu extends OxScreen {
 	private void crosshair(Ui ui) {
 		boolean on = Crosshair.on();
 		int pv = Math.clamp(ch - 7 - 4 * 26 + 4, 70, 104); // four rows have to fit below
-		ui.slab(cx, cy, pv, pv, on ? 0xFF6FA6DC : Skin.night(0.45f));
+		ui.slab(cx, cy, pv, pv, on ? 0xFF6FA6DC : Skin.white(0.055f));
 		if (on) {
 			ui.g.enableScissor(cx, cy + pv / 2 + 12, cx + pv, cy + pv);
 			ui.slab(cx, cy, pv, pv, 0xFF4E8A46);
 			ui.g.disableScissor();
 			ui.fill(cx, cy + pv / 2 + 12, pv, 2, 0xFF7CC058);
 		}
-		ui.frame(cx, cy, pv, pv, Skin.white(0.34f));
+		ui.frame(cx, cy, pv, pv, Skin.white(on ? 0.34f : 0.10f));
 		if (on) Crosshair.draw(ui.g, cx + pv / 2, cy + pv / 2, 3);
 		else ui.center(Skin.body("Off"), cx + pv / 2, cy + pv / 2 - 4, Skin.TEXT);
 		int x = cx + pv + 12, w = cw - pv - 12;

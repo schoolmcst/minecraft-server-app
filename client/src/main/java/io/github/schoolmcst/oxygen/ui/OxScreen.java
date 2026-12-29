@@ -23,12 +23,9 @@ public abstract class OxScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g) {
-		if (minecraft.level == null) {
-			Sky.draw(g, width, height);
-		} else {
-			extractBlurredBackground(g);
-			g.fill(0, 0, width, height, 0x480A0D1C);
-		}
+		if (minecraft.level == null) Sky.draw(g, width, height);
+		extractBlurredBackground(g); // the pixel landscape becomes soft, and so does the world
+		if (minecraft.level != null) g.fill(0, 0, width, height, 0x480A0D1C);
 	}
 
 	@Override
@@ -56,8 +53,8 @@ public abstract class OxScreen extends Screen {
 	/** Back arrow, title and an optional line under it. */
 	protected void header(Ui ui, String title, String sub, int x, int y) {
 		ui.button("back", Sign.BACK, null, x, y, 19, 19, Ui.Kind.GLASS, true, this::onClose);
-		ui.text(Skin.title(title), x + 27, y + (sub == null ? 7 : 2), Skin.TEXT);
-		if (sub != null) ui.small(sub, x + 27, y + 12, Skin.MUTED);
+		ui.text(Skin.title(title), x + 27, y + (sub == null ? 6 : 1), Skin.TEXT);
+		if (sub != null) ui.small(sub, x + 27, y + 13, Skin.MUTED);
 	}
 
 	@Override

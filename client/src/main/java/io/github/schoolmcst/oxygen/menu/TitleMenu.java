@@ -33,6 +33,8 @@ import java.util.List;
  * with the window, whatever the GUI scale is.
  */
 public final class TitleMenu {
+	private record Tile(String id, Ui.Tool tool, String name, Runnable act) { }
+
 	private record Item(String id, Sign sign, String name, Runnable act) { }
 
 	private static final int COLUMN = 162, TILE_W = 78, TILE_H = 62, GAP = 6, ROW_H = 20, STRIP_H = 50, CARD_H = 25;
@@ -45,7 +47,8 @@ public final class TitleMenu {
 	public final Ui ui = new Ui();
 	private final Screen screen;
 	private final Minecraft mc = Minecraft.getInstance();
-	private final List<Item> tiles, small;
+	private final List<Tile> tiles;
+	private final List<Item> small;
 	private boolean turning;
 	private double moved;
 	private long let;
@@ -56,12 +59,13 @@ public final class TitleMenu {
 
 	public TitleMenu(Screen screen) {
 		this.screen = screen;
+		ui.sky = true;
 		boolean modded = WorldPacks.current() != null;
 		tiles = List.of(
-				new Item("el:Sp", Sign.SWORD, "Singleplayer", () -> go(new SelectWorldScreen(screen))),
-				new Item("el:Mp", Sign.AXE, "Multiplayer", () -> go(new ServersScreen(screen))),
-				modded ? new Item("el:Ex", Sign.PICKAXE, "Leave modded", () -> WorldPacks.leave(screen)) : new Item("el:Mw", Sign.PICKAXE, "Modded", () -> go(new PacksScreen(screen))),
-				new Item("el:Co", Sign.CAPE, "Cosmetics", this::wardrobe));
+				new Tile("el:Sp", Ui.Tool.SWORD, "Singleplayer", () -> go(new SelectWorldScreen(screen))),
+				new Tile("el:Mp", Ui.Tool.AXE, "Multiplayer", () -> go(new ServersScreen(screen))),
+				modded ? new Tile("el:Ex", Ui.Tool.PICKAXE, "Leave modded", () -> WorldPacks.leave(screen)) : new Tile("el:Mw", Ui.Tool.PICKAXE, "Modded", () -> go(new PacksScreen(screen))),
+				new Tile("el:Co", Ui.Tool.CAPE, "Cosmetics", this::wardrobe));
 		Item language = new Item("lang", Sign.GLOBE, "Language", () -> go(new LanguageSelectScreen(screen, mc.options, mc.getLanguageManager()))), quit = new Item("quit", Sign.QUIT, "Quit", mc::stop);
 		small = mc.allowsRealms() ? List.of(language, new Item("realms", Sign.CASTLE, "Realms", () -> go(new RealmsMainScreen(screen))), quit) : List.of(language, quit);
 		LastPlayed.find(mc, e -> last = e);
@@ -148,12 +152,12 @@ public final class TitleMenu {
 
 	// ---------------------------------------------------------------- the left side
 
-	private void tile(Item e, int x, int y, float part) {
+	private void tile(Tile e, int x, int y, float part) {
 		float t = lit(e.id, x, y, TILE_W, TILE_H), dy = (1 - part) * 14 - 2 * t, mid = x + TILE_W / 2f;
 		int ink = Skin.white(part * (0.94f + 0.06f * t));
 		ui.pane(x, y + dy, TILE_W, TILE_H, part, t);
-		ui.signOnSky(e.sign, mid, y + dy + 26, 35 + 5 * t, ink);
-		ui.largeOnSky(e.name, mid, y + dy + TILE_H - 7, 10, Face.PIXEL, ink, 0.5f, TILE_W - 8);
+		ui.tool(e.tool, mid, y + dy + 26, 35 + 5 * t, ink, true);
+		ui.large(e.name, mid, y + dy + TILE_H - 7.5f, 9.2f, Face.MEDIUM, ink, 0.5f, TILE_W - 8);
 		ui.focus(e.id, x, y + dy, TILE_W, TILE_H);
 		ui.zone(e.id, x, y, TILE_W, TILE_H, e.act);
 	}
@@ -165,9 +169,9 @@ public final class TitleMenu {
 		int ink = Skin.white(part);
 		ui.pane(left, y + dy, COLUMN, ROW_H, part, 0);
 		ui.lit(left, y + dy, COLUMN, ROW_H, (0.42f + 0.34f * t) * part, part);
-		ui.signOnSky(Sign.SLIDERS, left + 14, y + dy + ROW_H / 2f, 12, ink);
-		ui.largeOnSky("Client", left + 26, y + dy + 13.5f, 10, Face.PIXEL, ink, 0, 60);
-		ui.large("Mods, HUD, crosshair", left + COLUMN - 9, y + dy + 12.4f, 6.2f, Face.TEXT, Skin.white(0.88f * part), 1, 90);
+		ui.sign(Sign.SLIDERS, left + 14, y + dy + ROW_H / 2f, 11, ink);
+		ui.large("Client", left + 25, y + dy + 13.2f, 9.2f, Face.MEDIUM, ink, 0, 60);
+		ui.large("Mods, HUD, crosshair", left + COLUMN - 9, y + dy + 12.4f, 6.4f, Face.TEXT, Skin.white(0.88f * part), 1, 90);
 		ui.focus(id, left, y + dy, COLUMN, ROW_H);
 		ui.zone(id, left, y, COLUMN, ROW_H, () -> go(new ClientMenu(screen, ClientMenu.Page.FEATURES)));
 	}
@@ -176,8 +180,8 @@ public final class TitleMenu {
 		String id = "el:Op";
 		float t = lit(id, left, y, wide, ROW_H), dy = (1 - part) * 10 - t;
 		ui.pane(left, y + dy, wide, ROW_H, part, t);
-		ui.signOnSky(Sign.GEAR, left + 14, y + dy + ROW_H / 2f, 12, Skin.white(part));
-		ui.largeOnSky("Options", left + 26, y + dy + 13.5f, 10, Face.PIXEL, Skin.white(part), 0, wide - 30);
+		ui.sign(Sign.GEAR, left + 14, y + dy + ROW_H / 2f, 11, Skin.white(part));
+		ui.large("Options", left + 25, y + dy + 13.2f, 9.2f, Face.MEDIUM, Skin.white(part), 0, wide - 30);
 		ui.focus(id, left, y + dy, wide, ROW_H);
 		ui.zone(id, left, y, wide, ROW_H, () -> go(new OptionsScreen(screen, mc.options)));
 	}
@@ -185,7 +189,7 @@ public final class TitleMenu {
 	private void square(Item e, int x, int y, float part) {
 		float t = lit(e.id, x, y, ROW_H, ROW_H), dy = (1 - part) * 10 - t;
 		ui.pane(x, y + dy, ROW_H, ROW_H, part, t);
-		ui.signOnSky(e.sign, x + ROW_H / 2f, y + dy + ROW_H / 2f, 12, Skin.white(part));
+		ui.sign(e.sign, x + ROW_H / 2f, y + dy + ROW_H / 2f, 11, Skin.white(part));
 		ui.focus(e.id, x, y + dy, ROW_H, ROW_H);
 		ui.zone(e.id, x, y, ROW_H, ROW_H, e.act);
 		if (ui.hover(x, y, ROW_H, ROW_H)) ui.tip(e.name);
@@ -199,11 +203,11 @@ public final class TitleMenu {
 		String what = pack == null && last != null ? "Continue" : "Play", name = pack != null ? pack.name : last != null ? last.name() : "Your first world";
 		float t = lit("resume", x, y, bw, bh), dy = -t;
 		int ink = Skin.alpha(Skin.ink(), part);
-		ui.bright(x, y + dy, bw, bh, part, t);
-		ui.sign(Sign.PLAY, x + 16, y + dy + bh / 2f - 1, 12, ink);
+		ui.gold(x, y + dy, bw, bh, part, t);
+		ui.tool(Ui.Tool.PLAY, x + 16, y + dy + bh / 2f - 1, 12, ink, false);
 		ui.large(what, x + 29, y + dy + 12.6f, 10, Face.CHUNKY, ink, 0, bw - 38);
-		ui.large(name, x + 29, y + dy + 21.6f, 6.6f, Face.TEXT, Skin.alpha(ink, 0.86f), 0, bw - 38);
-		ui.focus("resume", x, y + dy, bw, bh);
+		ui.large(name, x + 29, y + dy + 21.6f, 6.6f, Face.MEDIUM, Skin.alpha(ink, 0.86f), 0, bw - 38);
+		ui.focus("resume", x, y + dy, bw, bh, 1);
 		ui.zone("resume", x, y, bw, bh, pack != null ? () -> WorldPacks.enter(screen) : last != null ? () -> LastPlayed.play(mc, screen, last) : () -> go(new SelectWorldScreen(screen)));
 	}
 
@@ -211,12 +215,12 @@ public final class TitleMenu {
 	private void you(float part) {
 		String name = mc.getUser().getName();
 		boolean in = mc.getUser().getAccessToken().length() > 100; // the token of a real sign-in is long
-		int bw = Math.clamp(Math.round(ui.large(name, 0, 0, 10, Face.PIXEL, 0, 0)) + 42, 96, 142), bh = 30, x = right - bw;
+		int bw = Math.clamp(Math.round(ui.large(name, 0, 0, 9.2f, Face.MEDIUM, 0, 0)) + 42, 96, 142), bh = 30, x = right - bw;
 		float t = lit("you", x, top, bw, bh), y = top - (1 - part) * 10;
 		ui.pane(x, y, bw, bh, part, t);
 		if (part > 0.6f) Person.face(ui, x + 15, y + 15, 20);
-		ui.largeOnSky(name, x + 31, y + 13.5f, 10, Face.PIXEL, Skin.white(part), 0, bw - 38);
-		ui.slab(x + 31, y + 18.6f, 4, 4, Skin.alpha(in ? Skin.MINT : 0xFF8790AC, part));
+		ui.large(name, x + 31, y + 14, 9.2f, Face.MEDIUM, Skin.white(part), 0, bw - 38);
+		ui.slab(x + 31.5f, y + 18.7f, 3.6f, 3.6f, 1.8f, Skin.alpha(in ? Skin.MINT : 0xFF8790AC, part));
 		ui.large(in ? "Signed in" : "Offline", x + 38, y + 22.8f, 6.4f, Face.TEXT, Skin.white(0.80f * part), 0);
 		ui.focus("you", x, y, bw, bh);
 		ui.zone("you", x, top, bw, bh, this::wardrobe);
@@ -227,17 +231,17 @@ public final class TitleMenu {
 		int slots = Math.max(3, (stripW - 12) / 84), cw = (stripW - 16 - (slots - 1) * 4) / slots;
 		float dy = (1 - part) * 10;
 		ui.pane(stripX, stripY + dy, stripW, STRIP_H, part, 0);
-		ui.large("Your servers", stripX + 9, stripY + dy + 12, 5, Face.CHUNKY, Skin.white(part), 0);
+		ui.large("Your servers", stripX + 10, stripY + dy + 12.2f, 7.4f, Face.MEDIUM, Skin.white(part), 0);
 		int ax = right - 58, ay = stripY + 3;
 		float t = lit("allservers", ax, ay, 54, 12);
 		int ink = Skin.white((0.80f + 0.20f * t) * part);
-		if (t > 0) ui.slab(ax, ay + dy, 54, 12, Skin.white(0.13f * t));
+		if (t > 0) ui.slab(ax, ay + dy, 54, 12, 6, Skin.white(0.12f * t));
 		ui.large("All servers", right - 16, stripY + dy + 11.8f, 6.4f, Face.TEXT, ink, 1);
 		ui.sign(Sign.NEXT, right - 11, stripY + dy + 9.2f, 6, ink);
-		ui.focus("allservers", ax, ay, 54, 12);
+		ui.focus("allservers", ax, ay, 54, 12, 6);
 		ui.zone("allservers", ax, ay, 54, 12, () -> go(new ServersScreen(screen)));
 		int y = stripY + 18;
-		float size = ui.same(rows.stream().limit(slots).map(r -> r.data.name).toList(), 10, Face.PIXEL, cw - 30);
+		float size = ui.same(rows.stream().limit(slots).map(r -> r.data.name).toList(), 7.8f, Face.MEDIUM, cw - 30);
 		for (int i = 0; i < Math.min(slots, rows.size() + 1); i++) {
 			int x = stripX + 8 + i * (cw + 4);
 			if (i < rows.size()) server(rows.get(i), "server" + i, x, y, cw, dy, part, size);
@@ -249,12 +253,12 @@ public final class TitleMenu {
 		float t = lit(id, x, y, cw, CARD_H);
 		ui.slab(x, y + dy, cw, CARD_H, Skin.white(0.07f * part));
 		ui.lit(x, y + dy, cw, CARD_H, 0.32f * t, 0);
-		ui.frame(x, y + dy, cw, CARD_H, Skin.white(0.16f * part * (1 - t)));
+		ui.frame(x, y + dy, cw, CARD_H, Skin.white(0.09f * part * (1 - t)));
 		ui.lit(x, y + dy, cw, CARD_H, 0, t);
 		if (part > 0.6f) ServerIcon.draw(ui, r, x + 4, y + dy + 4, 17);
-		ui.largeSame(r.data.name, x + 26, y + dy + 11.5f, size, Face.PIXEL, Skin.white(part), cw - 30);
+		ui.largeSame(r.data.name, x + 26, y + dy + 11.2f, size, Face.MEDIUM, Skin.white(part), cw - 30);
 		int dot = r.on() ? Skin.MINT : r.off() ? 0xFF8790AC : Skin.SUN;
-		ui.slab(x + 26, y + dy + 16, 3, 3, Skin.alpha(dot, part));
+		ui.slab(x + 26.3f, y + dy + 16, 3, 3, 1.5f, Skin.alpha(dot, part));
 		String line = r.on() ? r.data.players != null ? r.data.players.online() + " online" : "Online" : r.off() ? "Offline" : "Checking";
 		ui.large(line, x + 31.5f, y + dy + 19.5f, 5.8f, Face.TEXT, Skin.white(0.80f * part), 0, cw - 35);
 		ui.focus(id, x, y, cw, CARD_H);
@@ -264,7 +268,7 @@ public final class TitleMenu {
 	private void add(int x, int y, int cw, float dy, float part) {
 		float t = lit("addserver", x, y, cw, CARD_H);
 		ui.slab(x, y + dy, cw, CARD_H, Skin.white(0.10f * t * part));
-		ui.frame(x, y + dy, cw, CARD_H, Skin.white((0.14f + 0.40f * t) * part));
+		ui.frame(x, y + dy, cw, CARD_H, Skin.white((0.12f + 0.40f * t) * part));
 		int ink = Skin.white((0.62f + 0.38f * t) * part);
 		ui.sign(Sign.PLUS, x + 12, y + dy + CARD_H / 2f, 9, ink);
 		ui.large("Add a server", x + 22, y + dy + 14.6f, 6.4f, Face.TEXT, ink, 0, cw - 25);
@@ -287,7 +291,7 @@ public final class TitleMenu {
 		}
 		float dx = (ui.mx - stand) / 240f, dy = (ui.my - (floor - tall * 0.88f)) / 150f;
 		float x = stand + Sky.swayX() / real, y = floor + Sky.swayY() / real;
-		ui.slab(x - 25, y - 1, 50, 3, 0x6004060F);
+		ui.slab(x - 25, y - 1, 50, 3, 0, 0x6004060F);
 		ui.g.nextStratum();
 		Person.draw(ui.g, x * k, y * k, tall * k, turn + 9, Math.clamp(dx, -1f, 1f), Math.clamp(dy, -1f, 1f));
 		ui.g.nextStratum();

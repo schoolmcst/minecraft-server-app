@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,8 +23,8 @@ import java.util.function.Function;
 
 /**
  * A small drawing-and-clicking helper. A screen draws itself every frame through this class; whatever can be clicked
- * registers itself while being drawn, and clicks and keys are then sent to it. Everything is drawn in squares: slabs with
- * stepped corners, lines one square thick, and signs from tools/signs.py.
+ * registers itself while being drawn, and clicks and keys are then sent to it. Everything there is to read or to set is smooth:
+ * dark glass with round corners, thin lines, icons from tools/icons.py. Only what belongs to the landscape is made of pixels.
  */
 public final class Ui {
 	public enum Kind { PRIMARY, GLASS, GHOST, DANGER }
@@ -78,8 +79,8 @@ public final class Ui {
 			int w = font.width(c) + 14, h = 15;
 			int x = Math.min(mx + 9, width - w - 3), y = my + 14 + h > height ? my - h - 5 : my + 14;
 			g.nextStratum();
-			slab(x, y, w, h, Skin.night(0.94f));
-			frame(x, y, w, h, Skin.white(0.34f));
+			slab(x, y, w, h, 5, 0xF5151A30);
+			frame(x, y, w, h, 5, Skin.white(0.22f));
 			g.text(font, c, x + 7, y + 4, Skin.TEXT, false);
 		}
 	}
@@ -127,21 +128,46 @@ public final class Ui {
 
 	// ---------------------------------------------------------------- shapes
 
-	private static final Identifier SIGNS = Oxygen.id("textures/gui/signs.png"), WORDMARK = Oxygen.id("textures/gui/wordmark.png"), GRADIENTS = Oxygen.id("textures/gui/gradients.png");
+	private static final Identifier CORNERS = Oxygen.id("textures/gui/corners.png"), GRADIENTS = Oxygen.id("textures/gui/gradients.png"), SHADE = Oxygen.id("textures/gui/shade.png");
+	private static final Identifier TOOLS = Oxygen.id("textures/gui/tools.png"), WORDMARK = Oxygen.id("textures/gui/wordmark.png");
 	private static final int WORDMARK_W = 96, WORDMARK_H = 27;
+	/** The sheets of icons, by the size of one icon in real pixels; tools/icons.py has the same list. */
+	private static final int[] ICON_SIZES = {12, 16, 20, 24, 30, 36, 42, 48, 60, 72, 96, 144};
+	private static final Identifier[] ICONS = Arrays.stream(ICON_SIZES).mapToObj(n -> Oxygen.id("textures/gui/icons" + n + ".png")).toArray(Identifier[]::new);
 
-	/** The shape being drawn, in real pixels, and how large one square of the drawing is. */
-	private int x0, y0, x1, y1, d;
+	/** The pixel pictures, in the order in which tools/signs.py puts them next to each other, and how many squares they are wide. */
+	public enum Tool {
+		SWORD(20), AXE(20), PICKAXE(20), CAPE(20), PLAY(12);
+
+		final int size;
+
+		Tool(int size) { this.size = size; }
+	}
+
+	/** Whether the landscape of the main menu is behind this, so that panes show it softly. */
+	public boolean sky;
+
+	/** The shape being drawn, in real pixels: its edges, how round it is, how thick its line is, and how large a square of pixel things is. */
+	private int x0, y0, x1, y1, r, line, d;
 
 	private static float dots() { return Minecraft.getInstance().getWindow().getGuiScale(); }
 
-	/** From here to {@link #close} one unit is one real pixel, so that every line is exactly as thick as every other. */
-	private void open(float x, float y, float w, float h) {
+	/** How round the corners of something this large are. */
+	private static float bend(float w, float h) {
+		float s = Math.min(w, h);
+		return s >= 100 ? 10 : s >= 40 ? 8 : s >= 24 ? 7 : s * 0.32f;
+	}
+
+	/** From here to {@link #close} one unit is one real pixel, so that every edge lies exactly between two of them. */
+	private void open(float x, float y, float w, float h, float round) {
 		float dots = dots(), k = g.pose().m00() * dots, ox = g.pose().m20() * dots, oy = g.pose().m21() * dots;
 		x0 = Math.round(x * k + ox);
 		y0 = Math.round(y * k + oy);
 		x1 = Math.round((x + w) * k + ox);
 		y1 = Math.round((y + h) * k + oy);
+		r = Math.min(Math.round(round * k), Math.min(x1 - x0, y1 - y0) / 2);
+		if (r > 32) r = Math.min(64, r / 2 * 2); // larger ones exist in every second size
+		line = Math.clamp(Math.round(k / 2.6f), 1, 3);
 		d = Math.max(1, Math.round(k));
 		g.pose().pushMatrix();
 		g.pose().identity().scale(1 / dots, 1 / dots);
@@ -149,153 +175,205 @@ public final class Ui {
 
 	private void close() { g.pose().popMatrix(); }
 
-	/** How many steps the corners have. */
-	private int steps() {
-		int small = Math.min(x1 - x0, y1 - y0);
-		return small >= 13 * d ? 2 : small >= 6 * d ? 1 : 0;
-	}
-
 	private void rect(int ax, int ay, int bx, int by, int color) { if (bx > ax && by > ay && color >>> 24 != 0) g.fill(ax, ay, bx, by, color); }
 
 	/** The same in the colors of the accent, which run from the left end of the shape to its right end. */
 	private void glow(int ax, int ay, int bx, int by, float a) {
-		if (bx > ax && by > ay && a > 0.004f) g.blit(GuiPipeline.TEXTURED, GRADIENTS, ax, ay, ax - x0, Skin.gradient(), bx - ax, by - ay, bx - ax, 1, x1 - x0, Skin.GRADIENTS.length, Skin.white(a));
+		if (bx > ax && by > ay) g.blit(GuiPipeline.TEXTURED, GRADIENTS, ax, ay, ax - x0, Skin.gradient(), bx - ax, by - ay, bx - ax, 1, x1 - x0, Skin.GRADIENTS.length, Skin.white(a));
 	}
 
-	private void body(int n, int color, float glow) {
-		for (int i = 0; i <= n; i++) {
-			int in = (n - i) * d, a = y0 + i * d, b = y1 - i * d;
-			if (i < n) {
-				if (glow > 0) {
-					glow(x0 + in, a, x1 - in, a + d, glow);
-					glow(x0 + in, b - d, x1 - in, b, glow);
-				} else {
-					rect(x0 + in, a, x1 - in, a + d, color);
-					rect(x0 + in, b - d, x1 - in, b, color);
-				}
-			} else if (glow > 0) glow(x0, a, x1, b, glow);
-			else rect(x0, a, x1, b, color);
+	/** Part of a smooth corner: {@code n} columns of it, the first one {@code i} away from the side. {@code kind} 0 is filled, others are lines that thick. */
+	private void corner(int kind, int i, int n, boolean right, boolean low, int color) {
+		int at = r <= 32 ? r - 1 : 32 + (r - 34) / 2, u = at % 16 * 64 + i, v = (at / 16 * 4 + kind) * 64;
+		g.blit(GuiPipeline.TEXTURED, CORNERS, right ? x1 - i - n : x0 + i, low ? y1 - r : y0, right ? u + n : u, low ? v + r : v, n, r, right ? -n : n, low ? -r : r, 1024, 768, color);
+	}
+
+	private void corners(int kind, int color) {
+		if (r > 0 && color >>> 24 != 0) for (int c = 0; c < 4; c++) corner(kind, 0, r, c % 2 == 1, c > 1, color);
+	}
+
+	/** Corners in the accent colors, in columns that each have their own. */
+	private void litCorners(int kind, float a) {
+		int step = Math.max(1, r / 7), all = Math.max(1, x1 - x0);
+		for (int i = 0; i < r; i += step) {
+			int n = Math.min(step, r - i);
+			float t = (i + n / 2f) / all;
+			for (int c = 0; c < 4; c++) corner(kind, i, n, c % 2 == 1, c > 1, Skin.alpha(Skin.accent(c % 2 == 1 ? 1 - t : t), a));
 		}
 	}
 
-	private void line(int n, int color, float glow) {
-		int l = glow > 0 ? Skin.alpha(Skin.accent(0f), glow) : color, r = glow > 0 ? Skin.alpha(Skin.accent(1f), glow) : color, in = n * d;
-		if (glow > 0) {
-			glow(x0 + in, y0, x1 - in, y0 + d, glow);
-			glow(x0 + in, y1 - d, x1 - in, y1, glow);
-		} else {
-			rect(x0 + in, y0, x1 - in, y0 + d, color);
-			rect(x0 + in, y1 - d, x1 - in, y1, color);
+	private void body(int color) {
+		corners(0, color);
+		rect(x0 + r, y0, x1 - r, y0 + r, color);
+		rect(x0, y0 + r, x1, y1 - r, color);
+		rect(x0 + r, y1 - r, x1 - r, y1, color);
+	}
+
+	private void edge(int color) {
+		corners(line, color);
+		int in = Math.max(r, line);
+		rect(x0 + r, y0, x1 - r, y0 + line, color);
+		rect(x0 + r, y1 - line, x1 - r, y1, color);
+		rect(x0, y0 + in, x0 + line, y1 - in, color);
+		rect(x1 - line, y0 + in, x1, y1 - in, color);
+	}
+
+	private void litBody(float a) {
+		if (a <= 0.004f) return;
+		litCorners(0, a);
+		glow(x0 + r, y0, x1 - r, y0 + r, a);
+		glow(x0, y0 + r, x1, y1 - r, a);
+		glow(x0 + r, y1 - r, x1 - r, y1, a);
+	}
+
+	private void litEdge(float a) {
+		if (a <= 0.004f) return;
+		litCorners(line, a);
+		int in = Math.max(r, line);
+		glow(x0 + r, y0, x1 - r, y0 + line, a);
+		glow(x0 + r, y1 - line, x1 - r, y1, a);
+		rect(x0, y0 + in, x0 + line, y1 - in, Skin.alpha(Skin.accent(0f), a));
+		rect(x1 - line, y0 + in, x1, y1 - in, Skin.alpha(Skin.accent(1f), a));
+	}
+
+	/** A soft shadow around the shape; the place of the shape itself stays free. */
+	private void shade(float a) {
+		if (a <= 0.01f) return;
+		int out = Math.round(r * 30f / 28), m = 58; // the picture is 120 wide: a shape with corners of 28 and 30 around it for the shadow
+		int[] px = {x0 - out, x0 + r, x1 - r, x1 + out}, py = {y0 - out, y0 + r, y1 - r, y1 + out}, uv = {0, m, 120 - m, 120};
+		for (int i = 0; i < 9; i++) {
+			int q = i % 3, w = i / 3;
+			if (i == 4 || px[q + 1] <= px[q] || py[w + 1] <= py[w]) continue;
+			g.blit(GuiPipeline.TEXTURED, SHADE, px[q], py[w], uv[q], uv[w], px[q + 1] - px[q], py[w + 1] - py[w], uv[q + 1] - uv[q], uv[w + 1] - uv[w], 120, 120, Skin.alpha(0xFF02040C, a));
 		}
-		int side = Math.max(in, d);
-		rect(x0, y0 + side, x0 + d, y1 - side, l);
-		rect(x1 - d, y0 + side, x1, y1 - side, r);
-		if (n < 2) return;
-		rect(x0 + d, y0 + d, x0 + 2 * d, y0 + 2 * d, l);
-		rect(x0 + d, y1 - 2 * d, x0 + 2 * d, y1 - d, l);
-		rect(x1 - 2 * d, y0 + d, x1 - d, y0 + 2 * d, r);
-		rect(x1 - 2 * d, y1 - 2 * d, x1 - d, y1 - d, r);
 	}
 
 	public void fill(int x, int y, int w, int h, int color) { g.fill(x, y, x + w, y + h, color); }
 
-	/** A flat shape with stepped corners. */
-	public void slab(float x, float y, float w, float h, int color) {
-		open(x, y, w, h);
-		body(steps(), color, 0);
+	/** A flat shape with round corners. */
+	public void slab(float x, float y, float w, float h, int color) { slab(x, y, w, h, bend(w, h), color); }
+
+	public void slab(float x, float y, float w, float h, float round, int color) {
+		open(x, y, w, h, round);
+		body(color);
 		close();
 	}
 
 	/** Only its outline. */
-	public void frame(float x, float y, float w, float h, int color) {
-		open(x, y, w, h);
-		line(steps(), color, 0);
+	public void frame(float x, float y, float w, float h, int color) { frame(x, y, w, h, bend(w, h), color); }
+
+	public void frame(float x, float y, float w, float h, float round, int color) {
+		open(x, y, w, h, round);
+		edge(color);
 		close();
 	}
 
 	/** A shape in the accent colors, see-through, with a solid outline: what is chosen, or under the mouse. */
-	public void lit(float x, float y, float w, float h, float fill, float outline) {
+	public void lit(float x, float y, float w, float h, float fill, float outline) { lit(x, y, w, h, bend(w, h), fill, outline); }
+
+	public void lit(float x, float y, float w, float h, float round, float fill, float outline) {
 		if (fill <= 0.004f && outline <= 0.004f) return;
-		open(x, y, w, h);
-		int n = steps();
-		if (fill > 0.004f) body(n, 0, fill);
-		if (outline > 0.004f) line(n, 0, outline);
+		open(x, y, w, h, round);
+		litBody(fill);
+		litEdge(outline);
 		close();
 	}
 
-	/** What a page is on: like a pane, but darker, so that lists on it are easy to read. */
+	/** What a page is on: dark glass, dense enough for lists. What is behind it has been blurred by the game. */
 	public void page(float x, float y, float w, float h) {
-		slab(x, y, w, h, Skin.night(0.55f));
-		pane(x, y, w, h, 1f, 0f);
+		open(x, y, w, h, 12);
+		shade(0.50f);
+		body(Skin.night(0.76f));
+		edge(Skin.white(0.15f));
+		close();
 	}
 
-	/** A dark slab with a thin light line. {@code a} is how much of it is there while it fades in, {@code lit} how far the mouse has lit it. */
+	/** A pane of dark glass. {@code a} is how much of it is there while it fades in, {@code lit} how far the mouse has lit it. */
 	public void pane(float x, float y, float w, float h, float a, float lit) {
 		if (a <= 0.01f) return;
-		open(x, y, w, h);
-		int n = steps();
-		rect(x0 + n * d, y1, x1 - n * d, y1 + 2 * d, Skin.alpha(0x5A04060F, a));
-		body(n, Skin.night(0.68f * a), 0);
-		if (lit > 0.01f) body(n, 0, 0.30f * lit * a);
-		rect(x0 + n * d, y0 + d, x1 - n * d, y0 + 2 * d, Skin.white(0.07f * a));
-		line(n, Skin.white(0.22f * a * (1 - lit)), 0);
-		if (lit > 0.01f) line(n, 0, lit * a);
+		open(x, y, w, h, bend(w, h));
+		shade(0.42f * a);
+		if (sky) Sky.frost(g, x0, y0, x1, y1, r, a);
+		body(Skin.night((sky ? 0.58f : 0.66f) * a));
+		litBody(0.40f * lit * a);
+		edge(Skin.white(0.17f * a * (1 - lit)));
+		litEdge(lit * a);
 		close();
 	}
 
-	/** A bright, solid button with a thick lower edge, for the one thing most people want. {@code lit} is how far the mouse has lit it. */
+	/** The bright button for the one thing most people want. {@code lit} is how far the mouse has lit it. */
 	public void bright(float x, float y, float w, float h, float a, float lit) {
-		open(x, y, w, h);
-		int n = steps(), edge = y1 - y0 >= 24 * d ? 3 : 2, in = Math.max(0, n - 1);
+		open(x, y, w, h, bend(w, h));
+		int face = Skin.mix(Skin.accent(0f), 0xFFFFFFFF, 0.28f * lit);
+		body(Skin.alpha(face, a));
+		edge(Skin.alpha(Skin.mix(face, 0xFFFFFFFF, 0.35f), a));
+		close();
+	}
+
+	/** The same as part of the pixel landscape: made of squares, with stepped corners and a thick lower edge. */
+	public void gold(float x, float y, float w, float h, float a, float lit) {
+		open(x, y, w, h, 0);
 		int face = Skin.mix(Skin.accent(0f), 0xFFFFFFFF, 0.22f * lit), low = Skin.mix(Skin.accent(0.14f), Skin.rim(), 0.24f);
-		rect(x0 + n * d, y1, x1 - n * d, y1 + 2 * d, Skin.alpha(0x7004060F, a));
-		body(n, Skin.alpha(Skin.rim(), a), 0);
+		rect(x0 + 2 * d, y1, x1 - 2 * d, y1 + 2 * d, Skin.alpha(0x7004060F, a));
+		steps(2, Skin.alpha(Skin.rim(), a));
 		x0 += d;
 		y0 += d;
 		x1 -= d;
 		y1 -= d;
-		body(in, Skin.alpha(face, a), 0);
-		rect(x0 + in * d, y0, x1 - in * d, y0 + d, Skin.alpha(Skin.mix(face, 0xFFFFFFFF, 0.62f), a));
-		rect(x0, y1 - edge * d, x1, y1 - in * d, Skin.alpha(low, a));
-		if (in > 0) rect(x0 + in * d, y1 - in * d, x1 - in * d, y1, Skin.alpha(low, a));
+		steps(1, Skin.alpha(face, a));
+		rect(x0 + d, y0, x1 - d, y0 + d, Skin.alpha(Skin.mix(face, 0xFFFFFFFF, 0.62f), a));
+		rect(x0, y1 - 3 * d, x1, y1 - d, Skin.alpha(low, a));
+		rect(x0 + d, y1 - d, x1 - d, y1, Skin.alpha(low, a));
 		close();
 	}
 
-	/** A pane that lies on top of another one. */
+	private void steps(int n, int color) {
+		for (int i = 0; i < n; i++) {
+			int in = (n - i) * d;
+			rect(x0 + in, y0 + i * d, x1 - in, y0 + (i + 1) * d, color);
+			rect(x0 + in, y1 - (i + 1) * d, x1 - in, y1 - i * d, color);
+		}
+		rect(x0, y0 + n * d, x1, y1 - n * d, color);
+	}
+
+	/** A page that lies on top of another one. */
 	public void dialog(int x, int y, int w, int h) {
-		g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0x96060812);
-		slab(x, y, w, h, Skin.night(0.86f));
-		pane(x, y, w, h, 1f, 0f);
+		g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0x8C060812);
+		open(x, y, w, h, 12);
+		shade(0.55f);
+		body(0xF5151A30);
+		edge(Skin.white(0.18f));
+		close();
 	}
 
 	/** An area inside a pane; it brightens under the mouse. */
 	public void card(String id, float x, float y, float w, float h) {
 		float t = anim("k:" + id, hover((int) x, (int) y, (int) w, (int) h), 16);
-		open(x, y, w, h);
-		int n = steps();
-		body(n, Skin.white(0.055f + 0.05f * t), 0);
-		line(n, Skin.white(0.13f + 0.20f * t), 0);
+		open(x, y, w, h, bend(w, h));
+		body(Skin.white(0.055f + 0.045f * t));
+		edge(Skin.white(0.07f + 0.13f * t));
 		close();
 	}
 
 	/** The frame of a text box, and what goes into it while it is empty. */
 	public void field(EditBox box, int x, int y, int w, int h) {
 		boolean typing = box.isFocused();
-		slab(x, y, w, h, Skin.night(0.55f));
-		if (typing) lit(x, y, w, h, 0.12f, 1f);
-		else frame(x, y, w, h, Skin.white(0.24f));
+		slab(x, y, w, h, h / 2f, Skin.white(typing ? 0.11f : 0.08f));
+		if (typing) lit(x, y, w, h, h / 2f, 0.10f, 1f);
+		else frame(x, y, w, h, h / 2f, Skin.white(0.10f));
 		if (box.getValue().isEmpty()) // still there while the box waits for the first letter, next to the typing mark
 			text(trim(box.getMessage().getString(), box.getWidth() - 7), box.getX() + (typing ? 7 : 0), box.getY(), Skin.white(typing ? 0.42f : 0.60f));
 	}
 
 	/** Shows where the Tab key is. */
-	public void focus(String id, float x, float y, float w, float h) { if (focused(id)) frame(x - 2, y - 2, w + 4, h + 4, Skin.TEXT); }
+	public void focus(String id, float x, float y, float w, float h) { focus(id, x, y, w, h, bend(w, h)); }
+
+	public void focus(String id, float x, float y, float w, float h, float round) { if (focused(id)) frame(x - 2, y - 2, w + 4, h + 4, round + 2, Skin.TEXT); }
 
 	public void bar(int x, int y, int w, int h, double part) {
-		slab(x, y, w, h, Skin.night(0.60f));
-		frame(x, y, w, h, Skin.white(0.24f));
-		int full = (int) Math.round((w - 2) * Math.clamp(part, 0, 1));
-		if (full > 0) lit(x + 1, y + 1, full, h - 2, 1f, 0f);
+		slab(x, y, w, h, h / 2f, Skin.white(0.16f));
+		float full = (float) (w * Math.clamp(part, 0, 1));
+		if (full >= h) lit(x, y, full, h, h / 2f, 1f, 0f);
 	}
 
 	/** The name. {@code size} is how large one of its pixels should be, x, y is where the O begins. Returns how large it became. */
@@ -309,9 +387,25 @@ public final class Ui {
 		return n / k;
 	}
 
-	/** A sign with its middle at cx, cy, about {@code size} large. */
+	/** An icon with its middle at cx, cy, as large as {@code size}. */
 	public void sign(Sign s, float cx, float cy, float size, int color) {
-		squares(SIGNS, cx, cy, size, s.ordinal() % Sign.ROW * Sign.FIELD, s.ordinal() / Sign.ROW * Sign.FIELD, s.size, Sign.ROW * Sign.FIELD, Sign.ROWS * Sign.FIELD, color);
+		if (color >>> 24 == 0) return;
+		float dots = dots(), k = g.pose().m00() * dots;
+		int n = Math.max(1, Math.round(size * k)), i = 0;
+		while (i < ICON_SIZES.length - 1 && ICON_SIZES[i] < n * 0.96f) i++;
+		int sheet = ICON_SIZES[i], u = s.ordinal() % Sign.ROW * sheet, v = s.ordinal() / Sign.ROW * sheet;
+		if (Math.abs(sheet - n) < n * 0.05f) n = sheet; // then it is shown exactly as it was drawn
+		int px = Math.round(cx * k + g.pose().m20() * dots - n / 2f), py = Math.round(cy * k + g.pose().m21() * dots - n / 2f);
+		g.pose().pushMatrix();
+		g.pose().identity().scale(1 / dots, 1 / dots);
+		image(ICONS[i], px, py, n, n, u, v, sheet, sheet, Sign.ROW * sheet, Sign.ROWS * sheet, color);
+		g.pose().popMatrix();
+	}
+
+	/** One of the pixel pictures, about {@code size} large; its pixels stay whole ones. With {@code deep} it has a hard shadow. */
+	public void tool(Tool t, float cx, float cy, float size, int color, boolean deep) {
+		if (deep) squares(TOOLS, cx, cy + size / t.size, size, t.ordinal() * 24, 0, t.size, Tool.values().length * 24, 24, Skin.alpha(0x9004060F, (color >>> 24) / 255f));
+		squares(TOOLS, cx, cy, size, t.ordinal() * 24, 0, t.size, Tool.values().length * 24, 24, color);
 	}
 
 	/** A square part of a pixel picture with its middle at cx, cy. It becomes about {@code size} large: its pixels stay whole ones. */
@@ -326,10 +420,39 @@ public final class Ui {
 		g.pose().popMatrix();
 	}
 
-	/** The same with a hard shadow below. */
-	public void signOnSky(Sign s, float cx, float cy, float size, int color) {
-		sign(s, cx, cy + size / s.size, size, Skin.alpha(0x9004060F, (color >>> 24) / 255f));
-		sign(s, cx, cy, size, color);
+	/** A square picture with round corners. The part of it is given in the picture's own pixels. */
+	public void picture(Identifier tex, float x, float y, float size, float round, int u, int v, int part, int tw, int th) {
+		open(x, y, size, size, round);
+		if (part <= 16) { // the pixels of a skin stay whole ones
+			int n = part * Math.max(1, Math.round((x1 - x0) / (float) part));
+			x0 = (x0 + x1 - n) / 2;
+			y0 = (y0 + y1 - n) / 2;
+			x1 = x0 + n;
+			y1 = y0 + n;
+		}
+		float one = part / (float) (x1 - x0);
+		int left = x0, right = x1, top = y0;
+		rows(y0, y1, r, (in, a, b) -> g.blit(GuiPipeline.TEXTURED, tex, left + in, a, (u + in * one) / one, (v + (a - top) * one) / one, right - left - 2 * in, b - a, right - left - 2 * in, b - a, Math.round(tw / one), Math.round(th / one), 0xFFFFFFFF));
+		close();
+	}
+
+	interface Rows { void row(int in, int top, int bottom); }
+
+	/** Goes through a shape with round corners in rows of real pixels; {@code in} is how much shorter a row is at both ends. */
+	static void rows(int top, int bottom, int r, Rows out) {
+		int from = 0, was = -1;
+		for (int i = 0; i <= r; i++) {
+			double h = r - i - 0.5;
+			int in = i == r ? 0 : (int) Math.round(r - Math.sqrt(Math.max(0, r * (double) r - h * h)));
+			if (in == was) continue;
+			if (was >= 0 && i > from) {
+				out.row(was, top + from, top + i);
+				out.row(was, bottom - i, bottom - from);
+			}
+			from = i;
+			was = in;
+		}
+		if (bottom - top > 2 * from) out.row(0, top + from, bottom - from);
 	}
 
 	public void image(Identifier tex, int x, int y, int w, int h, int color) {
@@ -352,10 +475,10 @@ public final class Ui {
 
 	private float large(String s, float x, float base, float size, Skin.Face face, int color, float side, float most, boolean smaller) {
 		float dots = dots(), one = g.pose().m00() * dots; // real pixels in one unit
-		if (face == Skin.Face.CHUNKY && !Skin.has(face, s)) face = Skin.Face.PIXEL;
+		if (face == Skin.Face.CHUNKY && !Skin.has(face, s)) face = Skin.Face.MEDIUM;
 		if (!Skin.has(face, s)) { // other alphabets: the game's own letters, enlarged
 			Component c = Skin.heavy(s);
-			float k = size / (face == Skin.Face.TEXT ? 8f : 10f), w = font.width(c) * k;
+			float k = size / 8.4f, w = font.width(c) * k;
 			if (w > most) {
 				k *= Math.max(0.7f, most / w);
 				c = Skin.heavy(trim(s, (int) (most / k), Skin::heavy));
@@ -397,9 +520,9 @@ public final class Ui {
 	/** Lettering in a size from {@link #same}: it gets shorter if it is too wide, but not smaller. */
 	public void largeSame(String s, float x, float base, float size, Skin.Face face, int color, float most) { large(s, x, base, size, face, color, 0, most, false); }
 
-	/** The same with a hard shadow, for lettering that stands in the landscape. */
+	/** The same with a shadow, for lettering that stands in the landscape. */
 	public float largeOnSky(String s, float x, float base, float size, Skin.Face face, int color, float side, float most) {
-		large(s, x, base + size * 0.10f, size, face, Skin.alpha(0xA004060F, (color >>> 24) / 255f), side, most);
+		large(s, x, base + size * 0.09f, size, face, Skin.alpha(0xA004060F, (color >>> 24) / 255f), side, most);
 		return large(s, x, base, size, face, color, side, most);
 	}
 
@@ -449,37 +572,37 @@ public final class Ui {
 	/** A button; with w 0 it is as wide as it has to be. {@code sign} and {@code label} can be null. Returns its width. */
 	public int button(String id, Sign sign, String label, int x, int y, int w, int h, Kind kind, boolean enabled, Runnable act) {
 		Component c = label == null ? null : Skin.heavy(label);
-		int tw = c == null ? 0 : font.width(c), sw = sign == null ? 0 : c == null ? 12 : 17, all = tw + sw;
+		int tw = c == null ? 0 : font.width(c), sw = sign == null ? 0 : c == null ? 11 : 15, all = tw + sw;
 		if (w <= 0) w = all + 20;
 		float t = anim("b:" + id, enabled && (hover(x, y, w, h) || focused(id)), 18);
 		int ink = enabled ? Skin.TEXT : Skin.white(0.38f);
 		if (!enabled) {
-			slab(x, y, w, h, Skin.night(0.30f));
-			frame(x, y, w, h, Skin.white(0.10f));
+			slab(x, y, w, h, Skin.white(0.05f));
+			frame(x, y, w, h, Skin.white(0.07f));
 		} else switch (kind) {
 			case PRIMARY -> {
 				bright(x, y, w, h, 1f, t);
 				ink = Skin.ink();
 			}
 			case GHOST -> {
-				if (t > 0) slab(x, y, w, h, Skin.white(0.13f * t));
+				if (t > 0) slab(x, y, w, h, Skin.white(0.12f * t));
 				ink = Skin.white(0.80f + 0.20f * t);
 			}
 			case DANGER -> {
-				slab(x, y, w, h, Skin.mix(0x66501420, 0xF0D23A46, t));
-				frame(x, y, w, h, Skin.mix(0xA0FF6A5E, 0xFFFFA79E, t));
+				slab(x, y, w, h, Skin.mix(0x40FF5A50, 0xF0D8404A, t));
+				frame(x, y, w, h, Skin.mix(0x70FF8A80, 0xFFFFA79E, t));
 				ink = Skin.mix(Skin.WARN, Skin.TEXT, t);
 			}
 			default -> {
-				slab(x, y, w, h, Skin.night(0.50f));
-				frame(x, y, w, h, Skin.white(0.26f * (1 - t)));
-				lit(x, y, w, h, 0.38f * t, t);
+				slab(x, y, w, h, Skin.white(0.09f));
+				frame(x, y, w, h, Skin.white(0.13f * (1 - t)));
+				lit(x, y, w, h, 0.40f * t, t);
 			}
 		}
 		focus(id, x, y, w, h);
-		int cx = x + (w - all) / 2, edge = kind == Kind.PRIMARY && enabled ? 2 : 0; // a bright button has a thick lower edge
-		if (sign != null) sign(sign, cx + 6, y + (h - edge) / 2f, 12, ink);
-		if (c != null) text(c, cx + sw, y + (h - 7 - edge) / 2, ink);
+		int cx = x + (w - all) / 2;
+		if (sign != null) sign(sign, cx + 5.5f, y + h / 2f, 11, ink);
+		if (c != null) text(c, cx + sw, y + (h - 8) / 2, ink);
 		if (enabled) zone(id, x, y, w, h, act);
 		return w;
 	}
@@ -493,12 +616,12 @@ public final class Ui {
 			bright(x, y, w, h, 1f, 0f);
 			ink = Skin.ink();
 		} else {
-			slab(x, y, w, h, Skin.night(0.50f));
-			frame(x, y, w, h, Skin.white((enabled ? 0.26f : 0.10f) * (1 - (enabled ? t : 0))));
-			if (enabled) lit(x, y, w, h, 0.38f * t, t);
+			slab(x, y, w, h, Skin.white(enabled ? 0.09f : 0.05f));
+			frame(x, y, w, h, Skin.white((enabled ? 0.13f : 0.07f) * (1 - (enabled ? t : 0))));
+			if (enabled) lit(x, y, w, h, 0.40f * t, t);
 		}
 		focus(id, x, y, w, h);
-		text(c, x + (w - font.width(c)) / 2, y + (h - 7 - (on ? 2 : 0)) / 2, ink);
+		text(c, x + (w - font.width(c)) / 2, y + (h - 8) / 2, ink);
 		if (enabled) zone(id, x, y, w, h, act);
 	}
 
@@ -507,56 +630,50 @@ public final class Ui {
 		Component c = Skin.body(label);
 		int w = chipWidth(label), h = 15;
 		float t = anim("c:" + id, hover(x, y, w, h) || focused(id), 18);
-		if (on) lit(x, y, w, h, 0.45f, 1f);
-		else if (t > 0) slab(x, y, w, h, Skin.white(0.13f * t));
-		focus(id, x, y, w, h);
-		text(c, x + (w - font.width(c)) / 2, y + 4, Skin.white(on ? 1f : 0.78f + 0.22f * t));
+		if (on) lit(x, y, w, h, h / 2f, 0.45f, 1f);
+		else if (t > 0) slab(x, y, w, h, h / 2f, Skin.white(0.12f * t));
+		focus(id, x, y, w, h, h / 2f);
+		text(c, x + (w - font.width(c)) / 2, y + 3, Skin.white(on ? 1f : 0.76f + 0.24f * t));
 		zone(id, x, y, w, h, act);
 		return w;
 	}
 
-	public int chipWidth(String label) { return font.width(Skin.body(label)) + 13; }
+	public int chipWidth(String label) { return font.width(Skin.body(label)) + 15; }
 
 	/** The on/off switch. */
 	public void toggle(String id, boolean on, int x, int y) {
 		float t = anim("t:" + id, on, 16);
-		slab(x, y, 20, 11, Skin.night(0.60f));
-		lit(x, y, 20, 11, t, 0f);
-		frame(x, y, 20, 11, Skin.mix(Skin.white(0.38f), Skin.alpha(Skin.rim(), 0.75f), t));
-		knob(x + 2 + 9 * t, y + 2, 7, 7);
-	}
-
-	private void knob(float x, float y, float w, float h) {
-		open(x, y, w, h);
-		rect(x0, y1, x1, y1 + d, 0x6004060F);
-		rect(x0, y0, x1, y1, 0xFFFFFFFF);
-		rect(x0, y1 - d, x1, y1, 0xFFC2CADC);
-		rect(x1 - d, y0 + d, x1, y1 - d, 0xFFDDE3EF);
-		close();
+		slab(x, y, 20, 11, 5.5f, Skin.white(0.20f));
+		lit(x, y, 20, 11, 5.5f, t, 0f);
+		slab(x + 1.5f + 9 * t, y + 1.5f, 8, 8, 4, 0xFFFFFFFF);
 	}
 
 	public void slider(String id, int x, int y, int w, double value, DoubleConsumer change) {
 		int h = 11;
-		int kx = x + (int) Math.round((w - 7) * Math.clamp(value, 0, 1));
-		slab(x, y + 3, w, 5, Skin.night(0.60f));
-		frame(x, y + 3, w, 5, Skin.white(0.28f));
-		if (kx > x + 2) lit(x + 1, y + 4, kx - x, 3, 1f, 0f);
-		knob(kx, y, 7, 10);
-		focus(id, x, y, w, h);
+		float kx = x + (float) ((w - 9) * Math.clamp(value, 0, 1));
+		slab(x, y + 4, w, 3, 1.5f, Skin.white(0.20f));
+		if (kx > x + 1) lit(x, y + 4, kx - x + 4.5f, 3, 1.5f, 1f, 0f);
+		slab(kx, y + 1, 9, 9, 4.5f, 0xFFFFFFFF);
+		focus(id, x, y, w, h, h / 2f);
 		int fx = x;
-		building.add(new Zone(id, x, y, w, h, null, null, m -> change.accept(Math.clamp((m - fx - 3.5) / (w - 7), 0, 1))));
+		building.add(new Zone(id, x, y, w, h, null, null, m -> change.accept(Math.clamp((m - fx - 4.5) / (w - 9), 0, 1))));
 	}
 
-	/** One color to pick; the lower half can show a second one. */
-	public void swatch(String id, int color, int below, boolean on, int x, int y, int s, String name, Runnable act) {
+	/** One color to pick, running into a second one from left to right. */
+	public void swatch(String id, int color, int to, boolean on, int x, int y, int s, String name, Runnable act) {
 		boolean hot = hover(x, y, s, s);
-		if (on || focused(id)) frame(x - 2, y - 2, s + 4, s + 4, Skin.TEXT);
-		open(x, y, s, s);
-		body(1, hot ? Skin.mix(below, 0xFFFFFFFF, 0.25f) : below, 0);
-		y1 = (y0 + y1) / 2;
-		int c = hot ? Skin.mix(color, 0xFFFFFFFF, 0.25f) : color;
-		rect(x0 + d, y0, x1 - d, y0 + d, c);
-		rect(x0, y0 + d, x1, y1, c);
+		float more = hot ? 0.25f : 0;
+		if (on || focused(id)) frame(x - 2, y - 2, s + 4, s + 4, s / 2f + 2, Skin.TEXT);
+		open(x, y, s, s, s / 2f);
+		r = (x1 - x0) / 2;
+		x1 = x0 + 2 * r;
+		y1 = y0 + 2 * r;
+		int step = Math.max(1, r / 6);
+		for (int i = 0; i < r; i += step) {
+			int n = Math.min(step, r - i);
+			float t = (i + n / 2f) / (x1 - x0);
+			for (int c = 0; c < 4; c++) corner(0, i, n, c % 2 == 1, c > 1, Skin.mix(Skin.mix(color, to, c % 2 == 1 ? 1 - t : t), 0xFFFFFFFF, more));
+		}
 		close();
 		if (hot && name != null) tip(name);
 		zone(id, x, y, s, s, act);
@@ -588,8 +705,7 @@ public final class Ui {
 		buildingScrollers.add(new Scroller(id, x, y, w, h, max));
 		if (max > 0) {
 			int bh = Math.max(14, h * h / contentHeight), by = y + Math.round((h - bh) * now / max);
-			fill(x + w - 2, y, 2, h, Skin.night(0.45f));
-			fill(x + w - 2, by, 2, bh, Skin.white(0.62f));
+			slab(x + w - 2.5f, by, 2.5f, bh, 1.25f, Skin.white(0.34f));
 		}
 	}
 

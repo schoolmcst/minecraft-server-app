@@ -61,7 +61,7 @@ public final class Features {
 
 	public static void init() {
 		// ------------------------------------------------ on screen
-		add(new HudFeature("fps", Sign.GAUGE, "FPS", "Frames per second", 0f, 0f, mc -> List.of(mc.getFps() + " FPS")));
+		add(new HudFeature("fps", Sign.SCREEN, "FPS", "Frames per second", 0f, 0f, mc -> List.of(mc.getFps() + " FPS")));
 		add(new HudFeature("ping", Sign.SIGNAL, "Ping", "Delay to the server", 0f, 0.085f, mc -> {
 			if (mc.getConnection() == null || mc.player == null) return null;
 			PlayerInfo i = mc.getConnection().getPlayerInfo(mc.player.getUUID());
@@ -162,12 +162,12 @@ public final class Features {
 
 		private static void key(Ui ui, KeyMapping k, String label, int x, int y, int w, int h) {
 			float t = ui.anim("key:" + k.getName(), k.isDown(), 26);
-			ui.slab(x, y, w, h, Skin.mix(plate(), 0xE6FFFFFF, t));
+			ui.slab(x, y, w, h, 3, Skin.mix(plate(), 0xE6FFFFFF, t));
 			if (label.isEmpty()) ui.fill(x + w / 2 - 9, y + h / 2 - 1, 18, 2, Skin.mix(ink(), Skin.NIGHT, t));
 			else {
 				String name = label.length() == 1 && "WASD".contains(label) ? k.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT) : label;
 				if (name.length() > 2) name = label;
-				ui.center(Skin.heavy(name), x + w / 2, y + (h - 8) / 2, Skin.mix(ink(), Skin.NIGHT, t));
+				ui.center(Skin.hud(name), x + w / 2, y + (h - 8) / 2, Skin.mix(ink(), Skin.NIGHT, t));
 			}
 		}
 	}
@@ -197,14 +197,14 @@ public final class Features {
 		public void paint(Ui ui, Minecraft mc, int w, int h, boolean sample) {
 			back(ui, w, h);
 			List<ItemStack> l = items(mc);
-			if (l.isEmpty()) ui.heavy("Armor", 6, 6, ink());
+			if (l.isEmpty()) ui.text(Skin.hud("Armor"), 6, 6, ink());
 			int y = 2;
 			for (ItemStack s : l) {
 				ui.g.item(s, 3, y);
 				ui.g.itemDecorations(ui.font, s, 3, y);
 				if (text() && s.isDamageableItem()) {
 					int left = Math.round(100f * (s.getMaxDamage() - s.getDamageValue()) / s.getMaxDamage());
-					ui.right(Skin.heavy(left + "%"), w - 4, y + 5, left > 50 ? ink() : left > 20 ? Skin.SUN : Skin.CORAL);
+					ui.right(Skin.hud(left + "%"), w - 4, y + 5, left > 50 ? ink() : left > 20 ? Skin.SUN : Skin.CORAL);
 				}
 				y += 17;
 			}
@@ -229,7 +229,7 @@ public final class Features {
 			List<MobEffectInstance> l = effects(mc);
 			if (l.isEmpty()) return sample ? new int[]{84, 22} : null;
 			int w = 40;
-			for (MobEffectInstance e : l) w = Math.max(w, ui.width(Skin.heavy(name(e))));
+			for (MobEffectInstance e : l) w = Math.max(w, ui.width(Skin.hud(name(e))));
 			return new int[]{w + 32, l.size() * 22 + 2};
 		}
 
@@ -237,11 +237,11 @@ public final class Features {
 		public void paint(Ui ui, Minecraft mc, int w, int h, boolean sample) {
 			back(ui, w, h);
 			List<MobEffectInstance> l = effects(mc);
-			if (l.isEmpty()) ui.heavy("Effect timers", 6, 7, ink());
+			if (l.isEmpty()) ui.text(Skin.hud("Effect timers"), 6, 7, ink());
 			int y = 2;
 			for (MobEffectInstance e : l) {
 				ui.g.blitSprite(GuiPipeline.TEXTURED, Hud.getMobEffectSprite(e.getEffect()), 3, y + 1, 18, 18);
-				ui.heavy(name(e), 25, y + 2, ink());
+				ui.text(Skin.hud(name(e)), 25, y + 2, ink());
 				String t = e.isInfiniteDuration() ? "no limit" : span(e.getDuration() / 20);
 				ui.text(t, 25, y + 11, !e.isInfiniteDuration() && e.getDuration() < 200 ? Skin.CORAL : Skin.MUTED);
 				y += 22;

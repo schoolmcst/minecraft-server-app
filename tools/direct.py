@@ -91,7 +91,7 @@ def by_hand():
     w.find()
     w.grid = (w.w, w.h)
     screen('window')
-    w.click(296 + (w.w - 314) / 2, w.h - 232)  # Play, as Window.java places it
+    w.click(328 + (w.w - 346) / 2, w.h - 226)  # Play, as Window.java places it
     time.sleep(3)
     screen('code')
     end = time.time() + 400

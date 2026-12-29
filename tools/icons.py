@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""The small white pictures on buttons and tiles: thin round lines, drawn in boxes of 24 by 24. They are made here, for OXYGEN.
+Every icon is a list of lines (in the short notation of SVG); one that begins with * is filled as well.
+They go onto sheets, eight in a row, one sheet for every size, so that each is drawn for exactly the pixels it is shown with.
+The order is the same in ui/Sign.java, and the launcher's Look.Sign knows the places.
+      icons.py <file.png> [size]     looks at all of them"""
+import math, os, subprocess, sys, tempfile
+from PIL import Image
+
+ROW = 8
+SIZES = [12, 16, 20, 24, 30, 36, 42, 48, 60, 72, 96, 144]  # in pixels; Ui.sign has the same list
+
+
+def ring(x, y, r):
+    return f'M{x - r} {y}a{r} {r} 0 1 0 {2 * r} 0a{r} {r} 0 1 0 {-2 * r} 0z'
+
+
+def box(x, y, w, h, r):
+    return f'M{x + r} {y}h{w - 2 * r}a{r} {r} 0 0 1 {r} {r}v{h - 2 * r}a{r} {r} 0 0 1 {-r} {r}h{-(w - 2 * r)}a{r} {r} 0 0 1 {-r} {-r}v{-(h - 2 * r)}a{r} {r} 0 0 1 {r} {-r}z'
+
+
+def gear(teeth=8, out=9.6, low=7.1):
+    p = []
+    for i in range(teeth):
+        for a, r in ((-14.5, low), (-9, out), (9, out), (14.5, low)):
+            t = math.radians(i * 360 / teeth + a - 90)
+            p.append(f'{12 + r * math.cos(t):.2f} {12 + r * math.sin(t):.2f}')
+    return 'M' + 'L'.join(p) + 'z'
+
+
+def rays(r0, r1, n=8):
+    return ''.join(f'M{12 + r0 * math.cos(math.tau * i / n):.2f} {12 + r0 * math.sin(math.tau * i / n):.2f}L{12 + r1 * math.cos(math.tau * i / n):.2f} {12 + r1 * math.sin(math.tau * i / n):.2f}' for i in range(n))
+
+
+def burst(n=8, out=9.6, low=5.6):
+    p = []
+    for i in range(2 * n):
+        r, t = (low if i % 2 else out), math.radians(i * 180 / n - 90)
+        p.append(f'{12 + r * math.cos(t):.2f} {12 + r * math.sin(t):.2f}')
+    return 'M' + 'L'.join(p) + 'z'
+
+
+ICONS = {
+    'pickaxe': ['M4.2 19.8L14.6 9.4', 'M7.6 4.3C13.6 3.6 20.4 10.4 19.7 16.4C18.2 12.6 11.4 5.8 7.6 4.3z'],
+    'sliders': ['M3.5 7h7.6', 'M17.4 7h3.1', 'M3.5 17h3.1', 'M12.9 17h7.6', ring(14.3, 7, 2.9), ring(9.7, 17, 2.9)],
+    'gear': [gear(), ring(12, 12, 3)],
+    'play': ['*M7.6 5.4L18.4 12L7.6 18.6z'],
+    'globe': [ring(12, 12, 9), 'M3 12h18', 'M12 3c5 5.2 5 12.8 0 18c-5-5.2-5-12.8 0-18z'],
+    'quit': ['M10.5 3.8H6.6a2 2 0 0 0-2 2v12.4a2 2 0 0 0 2 2h3.9', 'M10.4 12h9.8', 'M16 7.6L20.4 12L16 16.4'],
+    'castle': ['M4.4 20.2V4.2h3.6v3h2.2v-3h3.6v3H16v-3h3.6v16z', 'M9.8 20v-3.6a2.2 2.2 0 0 1 4.4 0V20'],
+    'plus': ['M12 5v14', 'M5 12h14'],
+    'minus': ['M5 12h14'],
+    'back': ['M19.4 12H4.8', 'M10.8 5.8L4.6 12l6.2 6.2'],
+    'next': ['M9.2 5.6L15.6 12l-6.4 6.4'],
+    'search': [ring(10.6, 10.6, 6.6), 'M15.6 15.6L20.4 20.4'],
+    'refresh': ['M20.2 11.2A8.3 8.3 0 0 0 5.6 6.8L3.8 8.8', 'M3.8 3.8v5h5', 'M3.8 12.8a8.3 8.3 0 0 0 14.6 4.4l1.8-2', 'M20.2 20.2v-5h-5'],
+    'trash': ['M4.2 6.8h15.6', 'M9 6.6V4.9a1.3 1.3 0 0 1 1.3-1.3h3.4A1.3 1.3 0 0 1 15 4.9v1.7', 'M6.2 6.8l.9 12a1.8 1.8 0 0 0 1.8 1.6h6.2a1.8 1.8 0 0 0 1.8-1.6l.9-12', 'M10.2 11v5.2', 'M13.8 11v5.2'],
+    'folder': ['M3.2 17.6V6.4a1.8 1.8 0 0 1 1.8-1.8h4.1l2.5 2.9H19a1.8 1.8 0 0 1 1.8 1.8v8.3a1.8 1.8 0 0 1-1.8 1.8H5a1.8 1.8 0 0 1-1.8-1.8z'],
+    'check': ['M4.8 12.6L9.8 17.6L19.4 6.8'],
+    'cross': ['M6 6l12 12', 'M18 6L6 18'],
+    'home': ['M3.6 11.4L12 3.9l8.4 7.5', 'M5.9 9.6v8.8a1.6 1.6 0 0 0 1.6 1.6h9a1.6 1.6 0 0 0 1.6-1.6V9.6', 'M9.9 19.8v-5.4h4.2v5.4'],
+    'shirt': ['M8.4 3.8L3 6.8l2 4.4l2.2-.9v8.4a1.5 1.5 0 0 0 1.5 1.5h6.6a1.5 1.5 0 0 0 1.5-1.5v-8.4l2.2.9l2-4.4l-5.4-3c-.6 3.2-6.6 3.2-7.2 0z'],
+    'cube': ['M12 2.9l8 4.55v9.1l-8 4.55l-8-4.55v-9.1z', 'M4.3 7.6L12 12l7.7-4.4', 'M12 12v8.8'],
+    'aim': ['M12 2.8v5.6', 'M12 15.6v5.6', 'M2.8 12h5.6', 'M15.6 12h5.6', 'M12 12h.01'],
+    'lamp': ['M9 16.2c0-2.2-2.9-3.3-2.9-7a5.9 5.9 0 0 1 11.8 0c0 3.7-2.9 4.8-2.9 7z', 'M9.8 20.2h4.4'],
+    'screen': [box(2.8, 4, 18.4, 12.8, 2), 'M8.4 20.4h7.2', 'M6.6 12.8l3-3.2l2.8 2.4l4.8-4.4'],
+    'signal': ['M4.6 19.4v-2.6', 'M9.5 19.4v-6', 'M14.5 19.4V9.2', 'M19.4 19.4V4.8'],
+    'pin': ['M12 21.2C8 16.6 5.2 13.4 5.2 9.6a6.8 6.8 0 0 1 13.6 0c0 3.8-2.8 7-6.8 11.6z', ring(12, 9.7, 2.5)],
+    'keys': [box(8.7, 3.6, 6.6, 6.6, 1.5), box(1.4, 13.2, 6.6, 6.6, 1.5), box(8.7, 13.2, 6.6, 6.6, 1.5), box(16, 13.2, 6.6, 6.6, 1.5)],
+    'mouse': [box(6.2, 2.9, 11.6, 18.2, 5.8), 'M12 6.8v3.4'],
+    'armor': ['M12 3l7.4 2.6v5.6c0 4.7-3 8.2-7.4 9.9c-4.4-1.7-7.4-5.2-7.4-9.9V5.6z', 'M12 8.6v6.2', 'M8.9 11.7h6.2'],
+    'potion': ['M9.2 3.2h5.6', 'M10.3 3.4v4.9l-5 8.1a2.8 2.8 0 0 0 2.4 4.3h8.6a2.8 2.8 0 0 0 2.4-4.3l-5-8.1V3.4', 'M7.2 14.2h9.6'],
+    'food': ['M12 7.8C10.2 6.2 5 6 4.6 11.2c-.3 4.8 3 9.4 5.6 9.4c.9 0 1.1-.4 1.8-.4s.9.4 1.8.4c2.6 0 5.9-4.6 5.6-9.4C19 6 13.8 6.2 12 7.8z', 'M12 7.4c-.1-2.2 1-3.9 3-4.4'],
+    'burst': [burst()],
+    'chest': [box(3, 5.4, 18, 14, 2.2), 'M3.2 11.2h6.4', 'M14.4 11.2h6.4', box(9.7, 9, 4.6, 5, 1.1)],
+    'clock': [ring(12, 12, 9), 'M12 6.8V12l3.6 2.2'],
+    'sun': [ring(12, 12, 4), rays(7.6, 9.6)],
+    'hourglass': ['M6 3.2h12', 'M6 20.8h12', 'M7.6 3.4v3c0 3 4.4 3.8 4.4 5.6s-4.4 2.6-4.4 5.6v3', 'M16.4 3.4v3c0 3-4.4 3.8-4.4 5.6s4.4 2.6 4.4 5.6v3'],
+    'rack': [box(3, 3.8, 18, 7.2, 2), box(3, 13, 18, 7.2, 2), 'M7.2 7.4h.01', 'M7.2 16.6h.01', 'M11.4 7.4h5.4', 'M11.4 16.6h5.4'],
+    'chip': [box(5.8, 5.8, 12.4, 12.4, 2), box(9.6, 9.6, 4.8, 4.8, .8), 'M9.2 2.8v3', 'M14.8 2.8v3', 'M9.2 18.2v3', 'M14.8 18.2v3', 'M2.8 9.2h3', 'M2.8 14.8h3', 'M18.2 9.2h3', 'M18.2 14.8h3'],
+    'boot': ['M4.6 4.4h6.6v6.4l6.6 2.4a3.4 3.4 0 0 1 2.2 3.2v3H4.6z', 'M4.8 15.6h14.8', 'M11 7.8H8.4'],
+    'crouch': ['M12 3.4v11', 'M7.2 9.8l4.8 4.8l4.8-4.8', 'M5 20h14'],
+    'flag': ['M5.6 21.2V3.4', 'M5.8 4.2h13l-2.8 4.4l2.8 4.4h-13'],
+    'flame': ['M12.4 2.9c.4 3.9 5.6 5.7 5.6 11.2a6 6 0 0 1-12 0c0-2.6 1.4-4.2 2.4-6c1.2 1 1.6 2 1.8 3.2c1.8-1.8 2.8-4.8 2.2-8.4z'],
+    'rain': ['M7.2 14.4a4.1 4.1 0 0 1 0-8.2a5.2 5.2 0 0 1 9.8 1a3.6 3.6 0 0 1 .2 7.2z', 'M8.6 17.6l-1.1 2.8', 'M12.7 17.6l-1.1 2.8', 'M16.8 17.6l-1.1 2.8'],
+    'brush': ['M20.6 3.4c-4.2 1.4-7.8 5-9.4 9.2', 'M20.6 3.4c-1.2 4.2-3.6 7.8-7.4 10.6', 'M10.4 12.4c-2.8-.2-4.1 1.6-4.3 3.7c-.2 2-1.1 3-2.6 3.5c3.2 1.5 9.3 1 9.5-3.4c.1-1.9-.9-3.6-2.6-3.8z'],
+    'bolt': ['M13.6 2.8L4.8 13.8h6.4l-.9 7.4l8.9-11.2h-6.4z'],
+}
+ORDER = list(ICONS)
+ROWS = (len(ORDER) + ROW - 1) // ROW
+
+
+def line(px):
+    """Lines are a little thicker on small icons."""
+    return 2.0 if px <= 24 else 1.85 if px <= 48 else 1.7
+
+
+def sheet(px, color='#fff', back=None):
+    parts = []
+    for i, name in enumerate(ORDER):
+        lines = ''.join(f'<path d="{p.lstrip("*")}"{" fill=%r" % color if p[0] == "*" else ""}/>' for p in ICONS[name])
+        parts.append(f'<g transform="translate({i % ROW * 24} {i // ROW * 24})">{lines}</g>')
+    w, h = ROW * 24, ROWS * 24
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{ROW * px}" height="{ROWS * px}" viewBox="0 0 {w} {h}">' + (f'<rect width="{w}" height="{h}" fill="{back}"/>' if back else '')
+           + f'<g fill="none" stroke="{color}" stroke-width="{line(px)}" stroke-linecap="round" stroke-linejoin="round">{"".join(parts)}</g></svg>')
+    with tempfile.TemporaryDirectory() as t:
+        src, out = os.path.join(t, 'a.svg'), os.path.join(t, 'a.png')
+        with open(src, 'w') as f:
+            f.write(svg)
+        subprocess.run(['rsvg-convert', src, '-o', out], check=True)
+        im = Image.open(out).convert('RGBA')
+    if back is None:  # white everywhere, so that edges don't get dark when the game mixes neighbors
+        white = Image.new('RGBA', im.size, (255, 255, 255, 0))
+        white.putalpha(im.getchannel('A'))
+        im = white
+    return im
+
+
+def picture(name, px):
+    i = ORDER.index(name)
+    x, y = i % ROW * px, i // ROW * px
+    return sheet(px).crop((x, y, x + px, y + px))
+
+
+if __name__ == '__main__':
+    sheet(int(sys.argv[2]) if len(sys.argv) > 2 else 96, back='#14182c').save(sys.argv[1])

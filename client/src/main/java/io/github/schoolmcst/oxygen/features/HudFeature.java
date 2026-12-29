@@ -48,7 +48,7 @@ public class HudFeature extends Feature {
 			l = List.of(name);
 		}
 		int w = 0;
-		for (String s : l) w = Math.max(w, ui.font.width(Skin.heavy(s)));
+		for (String s : l) w = Math.max(w, ui.font.width(Skin.hud(s)));
 		return new int[]{w + 12, l.size() * 10 + 6};
 	}
 
@@ -56,10 +56,10 @@ public class HudFeature extends Feature {
 		List<String> l = lines.apply(mc);
 		if (l == null || l.isEmpty()) l = List.of(name);
 		back(ui, w, h);
-		for (int i = 0; i < l.size(); i++) ui.heavy(l.get(i), 6, 4 + i * 10, ink());
+		for (int i = 0; i < l.size(); i++) ui.text(Skin.hud(l.get(i)), 6, 4 + i * 10, ink());
 	}
 
-	protected static void back(Ui ui, int w, int h) { ui.slab(0, 0, w, h, plate()); }
+	protected static void back(Ui ui, int w, int h) { ui.slab(0, 0, w, h, 3, plate()); }
 
 	/** The dark plate behind on-screen things. */
 	protected static int plate() { return Skin.night(Config.integer("hud.back", 45) / 100f); }

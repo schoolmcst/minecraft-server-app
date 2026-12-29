@@ -27,7 +27,7 @@ public final class PacksScreen extends OxScreen {
 		ui.button("new", Sign.PLUS, "New modded world", x + w - 136, top + 11, 124, 19, Ui.Kind.PRIMARY, true, () -> minecraft.gui.setScreen(new ModPickerScreen(this, null)));
 		int ly = top + 40, lh = h - 50;
 		if (packs.isEmpty()) {
-			ui.sign(Sign.PICKAXE, width / 2f, top + h / 2f - 28, 40, Skin.white(0.5f));
+			ui.sign(Sign.PICKAXE, width / 2f, top + h / 2f - 26, 32, Skin.white(0.5f));
 			ui.center(Skin.heavy("Make your first one"), width / 2, top + h / 2 + 2, Skin.TEXT);
 			ui.center(Skin.small("Name it, pick mods from Modrinth, and play. No files to move around."), width / 2, top + h / 2 + 16, Skin.MUTED);
 			return;
@@ -39,8 +39,8 @@ public final class PacksScreen extends OxScreen {
 			float t = ui.anim("pack" + i, ui.hover(x + 12, y, w - 31, 34), 16);
 			ui.card("pack" + i, x + 12, y, w - 31, 34);
 			if (here) ui.lit(x + 12, y, w - 31, 34, 0.22f, 1f);
-			ui.slab(x + 17, y + 5, 24, 24, Skin.night(0.45f));
-			ui.sign(Sign.PICKAXE, x + 29, y + 17, 20, Skin.TEXT);
+			ui.slab(x + 17, y + 5, 24, 24, 5.8f, Skin.white(0.09f));
+			ui.sign(Sign.PICKAXE, x + 29, y + 17, 14, Skin.TEXT);
 			ui.heavy(ui.trimHeavy(p.name, w - 252), x + 49, y + 7, Skin.TEXT);
 			ui.small(p.mods.size() + (p.mods.size() == 1 ? " mod" : " mods") + "  ·  Minecraft " + p.minecraft, x + 49, y + 19, old ? Skin.SUN : Skin.MUTED);
 			int bx = x + w - 27;

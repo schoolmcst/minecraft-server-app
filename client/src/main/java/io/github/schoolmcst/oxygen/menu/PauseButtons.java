@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Two slabs in the corner of the pause menu. */
+/** Two buttons in the corner of the pause menu. */
 public final class PauseButtons {
 	private PauseButtons() { }
 
@@ -36,8 +36,8 @@ public final class PauseButtons {
 			float t = ui.anim("t", isHighlighted(), 16);
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			ui.pane(x, y, w, h, 1f, t);
-			ui.sign(sign, x + 14, y + h / 2f, 12, Skin.TEXT);
-			ui.heavy(getMessage().getString(), x + 26, y + (h - 7) / 2, Skin.TEXT);
+			ui.sign(sign, x + 14, y + h / 2f, 11, Skin.TEXT);
+			ui.heavy(getMessage().getString(), x + 25, y + (h - 8) / 2, Skin.TEXT);
 		}
 	}
 }

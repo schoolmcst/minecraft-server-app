@@ -34,16 +34,12 @@ public final class ServerIcon {
 	public static void draw(Ui ui, ServerRows.Row r, float x, float y, float size) {
 		byte[] png = r.data.getIconBytes();
 		if (png != null) {
-			ui.g.pose().pushMatrix();
-			ui.g.pose().translate(x, y);
-			ui.g.pose().scale(size / 16, size / 16);
-			ui.image(picture(png), 0, 0, 16, 16, 0xFFFFFFFF);
-			ui.g.pose().popMatrix();
+			ui.picture(picture(png), x, y, size, size * 0.24f, 0, 0, 64, 64, 64);
 			return;
 		}
 		int c = COLORS[Math.floorMod(r.data.ip.hashCode(), COLORS.length)];
-		ui.slab(x, y, size, size, c);
-		ui.sign(r.local != null ? Sign.HOME : Sign.CUBE, x + size / 2, y + size / 2, size * 0.68f, 0xFFFFFFFF);
+		ui.slab(x, y, size, size, size * 0.24f, c);
+		ui.sign(r.local != null ? Sign.HOME : Sign.CUBE, x + size / 2, y + size / 2, size * 0.62f, 0xFFFFFFFF);
 	}
 
 	/** Reads the picture out of what the server sent. */

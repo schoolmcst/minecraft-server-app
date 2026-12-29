@@ -138,7 +138,7 @@ public final class ServersScreen extends OxScreen {
 		int ly = top + 40, lh = h - 50;
 		List<ServerRows.Row> rows = list.rows;
 		if (rows.isEmpty()) {
-			ui.sign(Sign.AXE, width / 2f, top + h / 2f - 30, 40, Skin.white(0.5f));
+			ui.sign(Sign.RACK, width / 2f, top + h / 2f - 28, 32, Skin.white(0.5f));
 			ui.center(Skin.heavy("No servers yet"), width / 2, top + h / 2, Skin.TEXT);
 			ui.center(Skin.small("Add one with its address, or start one in the Minecraft Server app."), width / 2, top + h / 2 + 14, Skin.MUTED);
 		}
@@ -163,7 +163,7 @@ public final class ServersScreen extends OxScreen {
 		ui.endScroll("rows", x + 12, ly, w - 24, lh, y - start);
 		if (note != null) {
 			int nw = Math.min(w - 20, ui.width(Skin.body(note)) + 24);
-			ui.slab(width / 2f - nw / 2f, top + h - 30, nw, 19, Skin.night(0.92f));
+			ui.slab(width / 2f - nw / 2f, top + h - 30, nw, 19, 0xF5151A30);
 			ui.lit(width / 2f - nw / 2f, top + h - 30, nw, 19, 0.25f, 1f);
 			ui.center(Skin.body(ui.trim(note, nw - 16)), width / 2, top + h - 24, Skin.TEXT);
 		}
@@ -179,7 +179,7 @@ public final class ServersScreen extends OxScreen {
 		if (on) line = (r.data.players != null ? r.data.players.online() + " of " + r.data.players.max() + " playing" : "On") + (r.data.ping > 0 ? "  ·  " + r.data.ping + " ms" : "");
 		else if (r.off()) line = r.local != null ? "Off. Start it in the server app." : "Can't be reached";
 		else line = "Checking…";
-		ui.slab(x + 37, y + 21, 4, 4, on ? Skin.MINT : r.off() ? 0xFF8790AC : Skin.SUN);
+		ui.slab(x + 37, y + 21, 4, 4, 2, on ? Skin.MINT : r.off() ? 0xFF8790AC : Skin.SUN);
 		ui.small(ui.trimSmall(line, w - 170), x + 45, y + 19, Skin.MUTED);
 		if (r.local == null && (hot || ui.focused("del" + i))) ui.button("del" + i, "Remove", x + w - 123, y + 8, 56, 18, Ui.Kind.DANGER, true, () -> list.remove(r));
 		ui.rowButton("join" + i, "Join", x + w - 62, y + 8, 54, 18, t, true, () -> join(r));

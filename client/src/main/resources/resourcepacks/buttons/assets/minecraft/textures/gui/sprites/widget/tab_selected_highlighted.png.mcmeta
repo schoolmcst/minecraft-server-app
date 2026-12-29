@@ -1,1 +1,1 @@
-{"gui": {"scaling": {"type": "nine_slice", "width": 130, "height": 24, "border": {"left": 3, "top": 3, "right": 3, "bottom": 0}, "stretch_inner": true}}}
+{"gui": {"scaling": {"type": "nine_slice", "width": 40, "height": 24, "border": {"left": 9, "top": 9, "right": 9, "bottom": 0}, "stretch_inner": true}}}

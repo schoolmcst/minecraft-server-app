@@ -53,7 +53,7 @@ public final class RestartScreen extends OxScreen {
 			int bw = w - 32;
 			float p = (float) (0.5 + 0.5 * Math.sin(spin));
 			ui.bar(x + 16, y + h - 26, bw, 7, 0);
-			ui.lit(x + 17 + Math.round((bw - 52) * p), y + h - 25, 50, 5, 1f, 0f);
+			ui.lit(x + 16 + (bw - 50) * p, y + h - 26, 50, 7, 3.5f, 1f, 0f);
 			return;
 		}
 		String text = pack == null ? "The game restarts without this world's mods. It takes about as long as starting it normally."

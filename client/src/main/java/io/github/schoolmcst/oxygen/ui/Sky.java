@@ -29,7 +29,7 @@ public final class Sky {
 
 		final float high, low;
 		final int glint;
-		final Identifier back, clouds, land, near;
+		final Identifier back, clouds, land, near, softFar, softNear;
 
 		Light(String name, float high, float low, int glint) {
 			this.high = high;
@@ -39,6 +39,8 @@ public final class Sky {
 			clouds = picture("clouds_" + name);
 			land = picture("land_" + name);
 			near = picture("near_" + name);
+			softFar = picture("soft_far_" + name);
+			softNear = picture("soft_near_" + name);
 		}
 	}
 
@@ -83,7 +85,8 @@ public final class Sky {
 
 	// this frame, in real pixels
 	private static int width, height, s = 3; // s is how large one painted square is
-	private static int x, y; // where the far pictures begin
+	private static int x, y, nearX, nearY; // where the far pictures and the near one begin
+	private static int shadeW = 1; // how far the darkness on the left reaches
 	private static float dots = 1, time, part, lookX, lookY;
 	private static Light now = Light.DAWN, next = Light.DAWN;
 	private static long last;
@@ -116,16 +119,39 @@ public final class Sky {
 	 */
 	public static void title(GuiGraphicsExtractor g, float unit, float sun, float horizon, float stand, float floor, float left) {
 		start(g, unit, sun * unit, horizon * unit);
-		int nx = Math.round(stand * unit + swayX()) - STAND * s, ny = Math.round(floor * unit + swayY()) - FLOOR * s;
+		int nx = nearX = Math.round(stand * unit + swayX()) - STAND * s, ny = nearY = Math.round(floor * unit + swayY()) - FLOOR * s;
 		paper(g, () -> {
 			scene(g);
 			both(g, l -> l.near, nx, ny, NEAR_W, NEAR_H);
 			if (ny + NEAR_H * s < height) g.fill(0, ny + NEAR_H * s, width, height, 0xFF0B0A14);
-			int reach = Math.round((left + 226) * unit);
+			int reach = shadeW = Math.round((left + 226) * unit);
 			g.blit(GuiPipeline.TEXTURED, seen(FADE), 0, 0, 0f, 0f, reach, height, 256, 1, 256, 1, Skin.alpha(DARK, 0.66f));
 			g.fillGradient(0, Math.round(height * 0.70f), width, height, Skin.alpha(DARK, 0), Skin.alpha(DARK, 0.52f));
 		});
 		g.nextStratum();
+	}
+
+	/** What lies behind a pane of glass on the main menu, softly; the pane is given in real pixels, with corners as round as {@code r}. */
+	static void frost(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int r, float a) {
+		int dark = Skin.alpha(DARK, 0.60f * a * (float) Math.pow(Math.clamp(1 - (x0 + x1) / 2f / Math.max(1, shadeW), 0f, 1f), 1.25));
+		Ui.rows(y0, y1, r, (in, top, bottom) -> {
+			for (int i = 0; i < (part > 0 ? 2 : 1); i++) {
+				Light l = i == 0 ? now : next;
+				int c = Skin.white(i == 0 ? a : a * part);
+				piece(g, l.softFar, x, y, W, H, x0 + in, top, x1 - in, bottom, c);
+				piece(g, l.softNear, nearX, nearY, NEAR_W, NEAR_H, x0 + in, top, x1 - in, bottom, c);
+			}
+			g.fill(x0 + in, top, x1 - in, bottom, dark);
+		});
+	}
+
+	/** The part of a picture that lies between these edges. */
+	private static void piece(GuiGraphicsExtractor g, Identifier tex, int px, int py, int w, int h, int ax, int ay, int bx, int by, int color) {
+		ax = Math.max(ax, px);
+		ay = Math.max(ay, py);
+		bx = Math.min(bx, px + w * s);
+		by = Math.min(by, py + h * s);
+		if (bx > ax && by > ay) g.blit(GuiPipeline.TEXTURED, seen(tex), ax, ay, ax - px, ay - py, bx - ax, by - ay, bx - ax, by - ay, w * s, h * s, color);
 	}
 
 	/** How far the bank, and whoever stands on it, is moved by the mouse right now, in real pixels. */

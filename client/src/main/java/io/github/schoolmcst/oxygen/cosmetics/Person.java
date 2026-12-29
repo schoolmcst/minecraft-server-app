@@ -76,8 +76,8 @@ public final class Person {
 		Oxygen.guard("Your face", () -> {
 			Minecraft mc = Minecraft.getInstance();
 			Identifier skin = skin(mc).body().texturePath();
-			ui.squares(skin, cx, cy, size, 8, 8, 8, 64, 64, 0xFFFFFFFF);
-			if (mc.options.isModelPartEnabled(PlayerModelPart.HAT)) ui.squares(skin, cx, cy, size, 40, 8, 8, 64, 64, 0xFFFFFFFF);
+			ui.picture(skin, cx - size / 2, cy - size / 2, size, size * 0.22f, 8, 8, 8, 64, 64);
+			if (mc.options.isModelPartEnabled(PlayerModelPart.HAT)) ui.picture(skin, cx - size / 2, cy - size / 2, size, size * 0.22f, 40, 8, 8, 64, 64);
 		});
 	}
 

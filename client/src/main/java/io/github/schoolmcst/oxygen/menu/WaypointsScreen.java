@@ -27,7 +27,7 @@ public final class WaypointsScreen extends OxScreen {
 		for (int i = 0; i < all.size(); i++) {
 			Waypoints.Point p = all.get(i);
 			ui.card("point" + i, x + 12, ry, w - 31, 30);
-			ui.slab(x + 22, ry + 10, 9, 9, Skin.ACCENTS[Math.floorMod(p.color, Skin.ACCENTS.length)]);
+			ui.slab(x + 22, ry + 10, 9, 9, 4.5f, Skin.ACCENTS[Math.floorMod(p.color, Skin.ACCENTS.length)]);
 			ui.heavy(ui.trimHeavy(p.name, w - 176), x + 38, ry + 5, p.hidden ? Skin.MUTED : Skin.TEXT);
 			ui.small(p.x + "  " + p.y + "  " + p.z + "   " + p.dimension.replace("minecraft:", "").replace('_', ' '), x + 38, ry + 17, Skin.MUTED);
 			ui.button("hide" + i, p.hidden ? "Show" : "Hide", x + w - 121, ry + 6, 42, 18, Ui.Kind.GHOST, true, () -> Waypoints.toggle(p));

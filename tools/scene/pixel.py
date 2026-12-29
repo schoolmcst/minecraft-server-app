@@ -3,7 +3,7 @@
 stand on. Everything is made up here from code. Each thing is painted once in shades and then colored for four times of day.
       pixel.py [folder]
 writes for every light: back (sky and lake), clouds (they drift, so they can be put next to themselves), land (mountains and
-islands) and near (the bank). One painted pixel is three real ones on a 1080p screen; the game always enlarges by whole numbers."""
+islands), near (the bank), and soft_far and soft_near, which panes of glass on the main menu show. One painted pixel is three real ones on a 1080p screen; the game always enlarges by whole numbers."""
 import math, os, sys
 import cv2
 import numpy as np
@@ -730,11 +730,22 @@ def write(path, img):
     cv2.imwrite(path, cv2.cvtColor(a, cv2.COLOR_RGBA2BGRA if a.shape[2] == 4 else cv2.COLOR_RGB2BGR), [cv2.IMWRITE_PNG_COMPRESSION, 9])
 
 
+def soft(img, blur=7, n=4):
+    """The same out of focus and n times smaller: what a pane of glass shows of the things behind it."""
+    a = img[..., 3:] if img.shape[2] == 4 else np.ones(img.shape[:2] + (1,), np.float32)
+    far = lambda m: cv2.resize(cv2.GaussianBlur(m.astype(np.float32), (0, 0), blur, borderType=cv2.BORDER_REPLICATE), (round(m.shape[1] / n), round(m.shape[0] / n)), interpolation=cv2.INTER_AREA)
+    b = far(a[..., 0])[..., None]
+    c = far(img[..., :3] * a) / np.maximum(b, 1e-4)
+    return np.dstack([c, b]) if img.shape[2] == 4 else c
+
+
 def paint(to):
     os.makedirs(to, exist_ok=True)
     for light, parts in everything().items():
         for name, img in parts.items():
             write(os.path.join(to, f'{name}_{light}.png'), img)
+        write(os.path.join(to, f'soft_far_{light}.png'), soft(whole(parts, light)))
+        write(os.path.join(to, f'soft_near_{light}.png'), soft(parts['near']))
     write(os.path.join(to, 'aurora.png'), np.concatenate([curtain(0), curtain(1)]))
     write(os.path.join(to, 'bubbles.png'), bubbles())
 

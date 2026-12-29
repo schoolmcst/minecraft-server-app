@@ -10,13 +10,13 @@ import net.minecraft.client.gui.font.glyphs.EffectGlyph;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 
-/** OXYGEN's colors and lettering. The idea behind the look: dark slabs with stepped corners in front of a pixel landscape, and the colors of a sunrise for what matters. */
+/** OXYGEN's colors and lettering. The idea behind the look: smooth dark glass in front of a pixel landscape, and the colors of a sunrise for what matters. */
 public final class Skin {
 	private Skin() { }
 
 	public static final int TEXT = 0xFFFFFFFF;
 	public static final int MUTED = 0xBEFFFFFF;
-	/** What slabs are made of. */
+	/** What the glass is tinted with. */
 	public static final int NIGHT = 0xFF0A0D1C;
 	/** The wood tone of outlines and lettering on bright buttons. */
 	private static final int WOOD = 0xFF1C0C12;
@@ -37,12 +37,12 @@ public final class Skin {
 			{0xFFE6BEFF, 0xFFAE82FF, 0xFF7C6CFF}, {0xFFFFC6DE, 0xFFFF7FB8, 0xFFD8509E}, {0xFFFFECC8, 0xFFE8C48A, 0xFFC08E5C}, {0xFFFFFFFF, 0xFFDCE6F5, 0xFFA6B6D6}};
 	public static final String[] GRADIENT_NAMES = {"Sunrise", "Sun", "Mint", "Sky", "Lilac", "Pink", "Sand", "White"};
 
-	private static final FontDescription[] BODY = font("body"), SMALL = font("small"), HEAVY = font("heavy"), TITLE = font("title");
+	private static final FontDescription[] BODY = font("body"), SMALL = font("small"), HEAVY = font("heavy"), TITLE = font("title"), HUD = font("hud");
 
-	/** The lettering of the main menu: r is for texts, p for names, c for large words. The numbers are heights in real pixels; tools/art.py has the same lists. */
+	/** The lettering of the main menu: r is for texts, m for names, c for the pixel letters on the gold button. The numbers are heights in real pixels; tools/art.py has the same lists. */
 	public enum Face {
 		TEXT('r', 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 29, 32, 35, 38, 42, 46, 50, 55, 60, 66, 72, 80),
-		PIXEL('p', 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120),
+		MEDIUM('m', 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 29, 32, 35, 38, 42, 46, 50, 55, 60, 66, 72, 80),
 		CHUNKY('c', 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120);
 
 		final char letter;
@@ -118,28 +118,25 @@ public final class Skin {
 	/** Names and buttons. */
 	public static Component heavy(String s) { return in(s, HEAVY); }
 
-	/** Headings, in capitals. A name with letters that these don't have is written like other names. */
-	public static Component title(String s) { return in(s, chunky(s) ? TITLE : HEAVY); }
+	/** Headings. */
+	public static Component title(String s) { return in(s, TITLE); }
 
-	/** Whether the letters for large words have all of these. */
-	static boolean chunky(String s) { return s.chars().allMatch(c -> c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || " .,!?-+':/()&%\u2019".indexOf(c) >= 0); }
+	/** What stands on the game's own screen: pixel letters, like the rest of what the game shows there. */
+	public static Component hud(String s) { return in(s, HUD); }
+
+	/** Whether the pixel letters for the gold button have all of these. */
+	private static boolean chunky(String s) { return s.chars().allMatch(c -> c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || " .,!?-+':/()&%\u2019".indexOf(c) >= 0); }
 
 	static Component large(String s, Face face, int rung) {
 		FontDescription d = new FontDescription.Resource(Oxygen.id("" + face.letter + rung));
 		return Component.literal(s).withStyle(st -> st.withFont(d));
 	}
 
-	/** What our own small letters can write besides plain English; tools/letters.py draws them. */
-	private static final String MARKED = "¡£©«°±·»¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĨ"
-			+ "ĩĪīĬĭĮįİıĴĵĶķĹĺĻļĽľŁłŃńŅņŇňŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžǍǎǏǐǑǒǓǔǢǣǦǧǨǩǪǫǰǴǵǸǹǼǽǾǿȘșȚțȞȟȦȧȨ"
-			+ "ȩȮȯȲȳ–—‘’“”•…‹›€";
-
 	/** Whether this lettering has all of these letters. */
 	static boolean has(Face face, String s) {
 		return switch (face) {
 			case CHUNKY -> chunky(s);
-			case PIXEL -> s.chars().allMatch(c -> c >= 0x20 && c < 0x7F || MARKED.indexOf(c) >= 0);
-			case TEXT -> s.chars().allMatch(c -> c >= 0x20 && c < 0x7F || c >= 0xA0 && c < 0x17F && c != 0x138 || "\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026".indexOf(c) >= 0);
+			case TEXT, MEDIUM -> s.chars().allMatch(c -> c >= 0x20 && c < 0x7F || c >= 0xA0 && c < 0x17F && c != 0x138 || "\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026".indexOf(c) >= 0);
 		};
 	}
 

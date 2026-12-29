@@ -38,7 +38,7 @@ public final class HudEditor extends OxScreen {
 			if (b == null) continue;
 			boxes.put(f, b);
 			boolean hot = held == f || (held == null && ui.hover(b[0], b[1], b[2], b[3]));
-			ui.frame(b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, Skin.white(hot ? 1f : 0.45f));
+			ui.frame(b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, 4, Skin.white(hot ? 1f : 0.45f));
 			if (hot && held == null) ui.tip(f.name + "  ·  scroll to resize, right-click to reset");
 		}
 		int w = 250, x = (width - w) / 2, y = height / 2 - 24;

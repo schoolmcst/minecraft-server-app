@@ -1,12 +1,18 @@
-// Colors, lettering and the few controls of the launcher. They match OXYGEN's menus in the game: dark slabs with stepped corners in
-// front of a pixel landscape, white signs, and the colors of a sunrise for what matters. The pictures come from tools/art.py.
+// Colors, lettering and the few controls of the launcher. The landscape, the name and Play are made of pixels; everything there is to
+// read or to set is smooth: dark glass with round corners, thin lines, and the colors of a sunrise for what matters. OXYGEN's menus in
+// the game look the same. The pictures and icons come from tools/art.py.
 
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -14,21 +20,26 @@ import javax.swing.*;
 final class Look {
     private Look() { }
 
-    static final Color TEXT = Color.WHITE, MUTED = white(190), WARN = new Color(0xFFB3A8), MINT = new Color(0x5CE08A);
-    private static final Color NIGHT = new Color(0x0A0D1C), GOLD = new Color(0xFFC533), WOOD = new Color(0x1C0C12);
-    /** Lettering for texts, for names, and for large words. The last two are made of squares, a tenth of their size each. */
-    static final Font BODY = font("regular.ttf"), PIXEL = font("pixel.ttf"), CHUNKY = font("chunky.ttf");
+    static final Color TEXT = Color.WHITE, MUTED = white(178), WARN = new Color(0xFFB3A8), MINT = new Color(0x5CE08A), INK = new Color(0x2A0F1C);
+    private static final Color NIGHT = new Color(0x0A0D1C), GOLD = new Color(0xFFC533), CORAL = new Color(0xFF6F5E), ROSE = new Color(0xF0529C), WOOD = new Color(0x1C0C12);
+    /** Lettering for texts, for names and buttons, for headings, and the pixel one for Play. */
+    static final Font BODY = font("regular.ttf"), MEDIUM = font("medium.ttf"), BOLD = font("bold.ttf"), CHUNKY = font("chunky.ttf");
+    private static final Font OTHER = new Font(Font.SANS_SERIF, Font.PLAIN, 12); // for alphabets that these don't have
     static final BufferedImage ICON = image("icon.png"), WORDMARK = image("wordmark.png");
-    private static final BufferedImage SIGNS = image("signs.png"), GRADIENTS = image("gradients.png"), EXPLORER = image("explorer.png");
+    private static final BufferedImage TOOLS = image("tools.png"), EXPLORER = image("explorer.png");
 
-    /** The signs the launcher uses, by their place on the sheet; tools/signs.py has them all. */
-    enum Sign {
-        GEAR(7), PLAY(8), PLUS(12), SEARCH(15), FOLDER(19), CHECK(20), HOME(23), MINUS(54);
+    /** The icons the launcher uses, by their name in tools/icons.py. */
+    enum Icon {
+        SLIDERS(1), PLUS(7), MINUS(8), NEXT(10), SEARCH(11), FOLDER(14), CROSS(16), CUBE(19), SUN(33), CHIP(36), BOLT(43);
 
         final int place;
 
-        Sign(int place) { this.place = place; }
+        Icon(int place) { this.place = place; }
     }
+
+    private static final int[] SIZES = {12, 16, 20, 24, 30, 36, 42, 48, 60, 72};
+    private static final Map<Integer, BufferedImage> SHEETS = new HashMap<>();
+    private static final Map<List<Integer>, BufferedImage> TINTED = new HashMap<>();
 
     static Color white(int a) { return new Color(255, 255, 255, a); }
 
@@ -39,6 +50,8 @@ final class Look {
         return new Color(Math.round(a.getRed() + (b.getRed() - a.getRed()) * t), Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
                 Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t), Math.round(a.getAlpha() + (b.getAlpha() - a.getAlpha()) * t));
     }
+
+    private static Color alpha(Color c, float a) { return new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.round(255 * Math.clamp(a, 0f, 1f))); }
 
     private static final Color BRIGHT_INK = mix(GOLD, WOOD, 0.80f), RIM = mix(GOLD, WOOD, 0.86f);
 
@@ -70,30 +83,37 @@ final class Look {
         return g == null ? 1 : g.getDefaultTransform().getScaleX();
     }
 
-    /** The size a font of squares has to have so that its squares are whole pixels. */
-    private static float sharp(Font f, float size, double k) { return f == BODY ? (float) (size * k) : 10f * Math.max(1, Math.round(size * k / 10)); }
+    /** The font in real pixels. The pixel one is made of squares, a tenth of its size each, and those have to be whole pixels. */
+    private static Font sized(Font f, float size, double k, String s) {
+        if (f == CHUNKY) return f.deriveFont(10f * Math.max(1, Math.round(size * k / 10)));
+        return (f.canDisplayUpTo(s) < 0 ? f : OTHER).deriveFont((float) (size * k));
+    }
 
     /** How wide this will be, in Swing's pixels. */
     static int wide(Component c, Font f, float size, String s) {
         double k = scale(c);
-        return (int) Math.ceil(f.deriveFont(sharp(f, size, k)).getStringBounds(s, new java.awt.font.FontRenderContext(null, true, true)).getWidth() / k);
+        return (int) Math.ceil(sized(f, size, k, s).getStringBounds(s, new java.awt.font.FontRenderContext(null, true, true)).getWidth() / k);
     }
 
     /**
-     * Draws in real pixels, whatever Windows enlarges by, so that every line is exactly as thick as every other. Places are given in
-     * Swing's pixels from the corner of the component; {@code d} is how large a square of the drawing is.
+     * Draws in real pixels, whatever Windows enlarges by, so that every edge lies between two pixels. Places are given in Swing's pixels
+     * from the corner of the component.
      */
     static final class Pen {
         final Graphics2D g;
         final double k;
-        final int d;
+        /** A thin line, and one square of the pixel things. */
+        final int thin, d;
 
         Pen(Graphics g0) {
             g = (Graphics2D) g0.create();
             AffineTransform t = g.getTransform();
             k = t.getScaleX();
+            thin = Math.max(1, (int) Math.floor(k + 0.3));
             d = Math.max(1, (int) Math.round(2 * k));
             g.setTransform(AffineTransform.getTranslateInstance(Math.round(t.getTranslateX()), Math.round(t.getTranslateY())));
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -101,9 +121,80 @@ final class Look {
 
         int px(double v) { return (int) Math.round(v * k); }
 
-        double wide(Font f, float size, String s) { return f.deriveFont(sharp(f, size, k)).getStringBounds(s, g.getFontRenderContext()).getWidth() / k; }
+        double wide(Font f, float size, String s) { return sized(f, size, k, s).getStringBounds(s, g.getFontRenderContext()).getWidth() / k; }
 
         void done() { g.dispose(); }
+
+        /** Shorter until it fits. */
+        String trim(String s, Font f, float size, double most) {
+            if (wide(f, size, s) <= most) return s;
+            int n = s.length();
+            while (n > 1 && wide(f, size, s.substring(0, n).stripTrailing() + "…") > most) n--;
+            return s.substring(0, n).stripTrailing() + "…";
+        }
+
+        // -------------------------------------------------------------- smooth things
+
+        private RoundRectangle2D shape(double x, double y, double w, double h, double r, double in) {
+            int x0 = px(x), y0 = px(y), x1 = px(x + w), y1 = px(y + h);
+            double d = Math.max(0, 2 * (r * k - in));
+            return new RoundRectangle2D.Double(x0 + in, y0 + in, x1 - x0 - 2 * in, y1 - y0 - 2 * in, d, d);
+        }
+
+        /** A flat shape with round corners. */
+        void round(double x, double y, double w, double h, double r, Paint c) {
+            g.setPaint(c);
+            g.fill(shape(x, y, w, h, r, 0));
+        }
+
+        /** Only its outline, {@code t} thin lines thick. */
+        void ring(double x, double y, double w, double h, double r, int t, Paint c) {
+            g.setPaint(c);
+            g.setStroke(new BasicStroke(t * thin));
+            g.draw(shape(x, y, w, h, r, t * thin / 2.0));
+        }
+
+        /** The colors of the sunrise from x to x + w. */
+        Paint sunrise(double x, double w, float a) {
+            return new LinearGradientPaint(px(x), 0, Math.max(px(x) + 1, px(x + w)), 0, new float[]{0, 0.5f, 1}, new Color[]{alpha(GOLD, a), alpha(CORAL, a), alpha(ROSE, a)});
+        }
+
+        /** What is chosen, or under the mouse: the colors of the sunrise, see-through, with a stronger outline. */
+        void lit(double x, double y, double w, double h, double r, float fill, float outline) {
+            if (fill > 0) round(x, y, w, h, r, sunrise(x, w, fill));
+            if (outline > 0) ring(x, y, w, h, r, 1, sunrise(x, w, outline));
+        }
+
+        /** An icon with its middle at cx, cy. */
+        void icon(Icon i, double cx, double cy, double size, Color c) {
+            int n = (int) Math.round(size * k), s = SIZES[SIZES.length - 1];
+            for (int q = SIZES.length - 1; q >= 0 && SIZES[q] >= n; q--) s = SIZES[q];
+            int sheet = s;
+            BufferedImage one = TINTED.computeIfAbsent(List.of(i.place, sheet, c.getRGB()), key -> {
+                BufferedImage all = SHEETS.computeIfAbsent(sheet, q -> image("icons" + q + ".png")), o = new BufferedImage(sheet, sheet, BufferedImage.TYPE_INT_ARGB_PRE);
+                Graphics2D t = o.createGraphics();
+                t.drawImage(all, -(i.place % 8) * sheet, -(i.place / 8) * sheet, null);
+                t.setComposite(AlphaComposite.SrcIn);
+                t.setColor(c);
+                t.fillRect(0, 0, sheet, sheet);
+                t.dispose();
+                return o;
+            });
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(one, (int) Math.round(cx * k - n / 2.0), (int) Math.round(cy * k - n / 2.0), n, n, null);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        }
+
+        /** Lettering; {@code base} is the line it stands on, {@code side} is 0 when x is its left end, 0.5 for the middle and 1 for the right end. Returns how wide it is. */
+        double text(String s, Font f, float size, double x, double base, Color c, double side) {
+            g.setFont(sized(f, size, k, s));
+            double w = g.getFont().getStringBounds(s, g.getFontRenderContext()).getWidth();
+            g.setColor(c);
+            g.drawString(s, (float) Math.round(x * k - w * side), px(base));
+            return w / k;
+        }
+
+        // -------------------------------------------------------------- pixel things
 
         private void rect(int x0, int y0, int x1, int y1, Color c) {
             if (x1 <= x0 || y1 <= y0) return;
@@ -111,121 +202,36 @@ final class Look {
             g.fillRect(x0, y0, x1 - x0, y1 - y0);
         }
 
-        /** The same in the colors of the sunrise, which runs from x0 of the shape to its x1. */
-        private void glow(int ax, int ay, int bx, int by, int from, int to, float a) {
-            if (bx <= ax || by <= ay) return;
-            Composite was = g.getComposite();
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.clamp(a, 0f, 1f)));
-            Shape clip = g.getClip();
-            g.clipRect(ax, ay, bx - ax, by - ay);
-            g.drawImage(GRADIENTS, from, ay, to, by, 0, 0, GRADIENTS.getWidth(), 1, null);
-            g.setClip(clip);
-            g.setComposite(was);
-        }
-
-        private int steps(int w, int h) { return Math.min(w, h) >= 13 * d ? 2 : Math.min(w, h) >= 6 * d ? 1 : 0; }
-
-        private void body(int x0, int y0, int x1, int y1, int n, Color c, float glow) {
-            for (int i = 0; i <= n; i++) {
-                int in = (n - i) * d, a = y0 + i * d, b = y1 - i * d;
-                if (i == n) {
-                    if (c == null) glow(x0, a, x1, b, x0, x1, glow);
-                    else rect(x0, a, x1, b, c);
-                } else if (c == null) {
-                    glow(x0 + in, a, x1 - in, a + d, x0, x1, glow);
-                    glow(x0 + in, b - d, x1 - in, b, x0, x1, glow);
-                } else {
-                    rect(x0 + in, a, x1 - in, a + d, c);
-                    rect(x0 + in, b - d, x1 - in, b, c);
-                }
+        /** A shape whose corners have {@code n} steps. */
+        private void steps(int x0, int y0, int x1, int y1, int n, Color c) {
+            for (int i = 0; i < n; i++) {
+                int in = (n - i) * d;
+                rect(x0 + in, y0 + i * d, x1 - in, y0 + (i + 1) * d, c);
+                rect(x0 + in, y1 - (i + 1) * d, x1 - in, y1 - i * d, c);
             }
+            rect(x0, y0 + n * d, x1, y1 - n * d, c);
         }
 
-        private void line(int x0, int y0, int x1, int y1, int n, Color c, float glow) {
-            int in = n * d, side = Math.max(in, d), a = Math.round(255 * Math.clamp(glow, 0f, 1f));
-            Color l = c != null ? c : new Color(0xFF, 0xC5, 0x33, a), r = c != null ? c : new Color(0xF0, 0x52, 0x9C, a);
-            if (c == null) {
-                glow(x0 + in, y0, x1 - in, y0 + d, x0, x1, glow);
-                glow(x0 + in, y1 - d, x1 - in, y1, x0, x1, glow);
-            } else {
-                rect(x0 + in, y0, x1 - in, y0 + d, c);
-                rect(x0 + in, y1 - d, x1 - in, y1, c);
-            }
-            rect(x0, y0 + side, x0 + d, y1 - side, l);
-            rect(x1 - d, y0 + side, x1, y1 - side, r);
-            if (n < 2) return;
-            rect(x0 + d, y0 + d, x0 + 2 * d, y0 + 2 * d, l);
-            rect(x0 + d, y1 - 2 * d, x0 + 2 * d, y1 - d, l);
-            rect(x1 - 2 * d, y0 + d, x1 - d, y0 + 2 * d, r);
-            rect(x1 - 2 * d, y1 - 2 * d, x1 - d, y1 - d, r);
-        }
-
-        /** A flat shape with stepped corners. */
-        void slab(double x, double y, double w, double h, Color c) {
-            int x0 = px(x), y0 = px(y), x1 = px(x + w), y1 = px(y + h);
-            body(x0, y0, x1, y1, steps(x1 - x0, y1 - y0), c, 0);
-        }
-
-        /** Only its outline. */
-        void frame(double x, double y, double w, double h, Color c) {
-            int x0 = px(x), y0 = px(y), x1 = px(x + w), y1 = px(y + h);
-            line(x0, y0, x1, y1, steps(x1 - x0, y1 - y0), c, 0);
-        }
-
-        /** What is chosen, or under the mouse: the colors of the sunrise, see-through, with a solid outline. */
-        void lit(double x, double y, double w, double h, float fill, float outline) {
-            int x0 = px(x), y0 = px(y), x1 = px(x + w), y1 = px(y + h), n = steps(x1 - x0, y1 - y0);
-            if (fill > 0) body(x0, y0, x1, y1, n, null, fill);
-            if (outline > 0) line(x0, y0, x1, y1, n, null, outline);
-        }
-
-        /** A dark slab with a thin light line. */
-        void pane(double x, double y, double w, double h) {
-            int x0 = px(x), y0 = px(y), x1 = px(x + w), y1 = px(y + h), n = steps(x1 - x0, y1 - y0);
-            body(x0, y0, x1, y1, n, night(196), 0);
-            rect(x0 + n * d, y0 + d, x1 - n * d, y0 + 2 * d, white(18));
-            line(x0, y0, x1, y1, n, white(56), 0);
-        }
-
-        /** The bright button with a thick lower edge. */
-        void bright(double x, double y, double w, double h, boolean hot, boolean on) {
-            int x0 = px(x), y0 = px(y), x1 = px(x + w), y1 = px(y + h), n = steps(x1 - x0, y1 - y0), in = Math.max(0, n - 1), edge = (y1 - y0 >= 24 * d ? 3 : 2) * d;
+        /** The gold button on the bank: it belongs to the landscape, so it is made of squares and has a thick lower edge. */
+        void gold(double x, double y, double w, double h, boolean hot, boolean on) {
+            int x0 = px(x), y0 = px(y), x1 = px(x + w), y1 = px(y + h), edge = 3 * d;
             Color face = mix(GOLD, on ? Color.WHITE : new Color(0x6A6474), on ? hot ? 0.22f : 0 : 0.72f), low = mix(face, RIM, 0.34f);
-            body(x0, y0, x1, y1, n, RIM, 0);
+            steps(x0, y0, x1, y1, 2, RIM);
             x0 += d;
             y0 += d;
             x1 -= d;
             y1 -= d;
-            body(x0, y0, x1, y1, in, face, 0);
-            rect(x0 + in * d, y0, x1 - in * d, y0 + d, mix(face, Color.WHITE, on ? 0.62f : 0.2f));
-            rect(x0, y1 - edge, x1, y1 - in * d, low);
-            rect(x0 + in * d, y1 - in * d, x1 - in * d, y1, low);
+            steps(x0, y0, x1, y1, 1, face);
+            rect(x0 + d, y0, x1 - d, y0 + d, mix(face, Color.WHITE, on ? 0.62f : 0.2f));
+            rect(x0, y1 - edge, x1, y1 - d, low);
+            rect(x0 + d, y1 - d, x1 - d, y1, low);
         }
 
-        /** A sign with its middle at cx, cy; its squares are always whole pixels. */
-        void sign(Sign s, double cx, double cy, double size, Color c) {
-            int n = Math.max(1, (int) Math.round(size * k / 12)), w = 12 * n, x = px(cx) - w / 2, y = px(cy) - w / 2, u = s.place % 8 * 24, v = s.place / 8 * 24;
-            if (c.getRGB() == 0xFFFFFFFF) {
-                g.drawImage(SIGNS, x, y, x + w, y + w, u, v, u + 12, v + 12, null);
-                return;
-            }
+        /** The pixel triangle on it. */
+        void play(double cx, double cy, double size, Color c) {
+            int n = Math.max(1, (int) Math.round(size * k / 12)), x = px(cx) - 6 * n, y = px(cy) - 6 * n;
             g.setColor(c);
-            for (int j = 0; j < 12; j++) for (int i = 0; i < 12; i++) if (SIGNS.getRGB(u + i, v + j) >>> 24 > 127) g.fillRect(x + i * n, y + j * n, n, n);
-        }
-
-        /** Lettering; {@code base} is the line it stands on, {@code side} is 0 when x is its left end, 0.5 for the middle and 1 for the right end. Returns how wide it is. */
-        double text(String s, Font f, float size, double x, double base, Color c, double side) {
-            g.setFont(f.deriveFont(sharp(f, size, k)));
-            double w = g.getFont().getStringBounds(s, g.getFontRenderContext()).getWidth();
-            g.setColor(c);
-            g.drawString(s, (float) Math.round(x * k - w * side), px(base));
-            return w / k;
-        }
-
-        /** The same with a hard shadow, for lettering that stands in the landscape. */
-        double textOnSky(String s, Font f, float size, double x, double base, Color c, double side) {
-            text(s, f, size, x, base + size / 10, new Color(4, 6, 15, 150), side);
-            return text(s, f, size, x, base, c, side);
+            for (int j = 0; j < 12; j++) for (int i = 0; i < 12; i++) if (TOOLS.getRGB(4 * 24 + i, j) >>> 24 > 127) g.fillRect(x + i * n, y + j * n, n, n);
         }
 
         /** A pixel picture, every pixel of it about {@code size} large. */
@@ -237,31 +243,32 @@ final class Look {
 
     // ------------------------------------------------------------------ controls
 
+    private static void plain(AbstractButton b) {
+        b.setContentAreaFilled(false);
+        b.setBorderPainted(false);
+        b.setFocusPainted(false);
+        b.setOpaque(false);
+        b.setMargin(new Insets(0, 0, 0, 0));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    }
+
     static class Btn extends JButton {
+        private static final float SIZE = 14f;
         private final boolean main;
-        private final Sign sign;
+        private final Icon icon;
         String below = ""; // a second line, only on the main one
         boolean usual;     // the answer most people want
 
-        Btn(String text, Sign sign, boolean main, Runnable act) {
+        Btn(String text, Icon icon, boolean main, Runnable act) {
             super(text);
             this.main = main;
-            this.sign = sign;
-            setFont(PIXEL.deriveFont(20f));
-            setContentAreaFilled(false);
-            setBorderPainted(false);
-            setFocusPainted(false);
-            setOpaque(false);
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setMargin(new Insets(0, 0, 0, 0));
+            this.icon = icon;
+            plain(this);
             addActionListener(e -> act.run());
         }
 
         @Override
-        public Dimension getPreferredSize() {
-            int text = getText().isEmpty() ? 0 : wide(this, PIXEL, 20, getText()), side = sign == null ? 0 : getText().isEmpty() ? 24 : 32;
-            return new Dimension(getText().isEmpty() ? 36 : text + side + 28, 36);
-        }
+        public Dimension getPreferredSize() { return getText().isEmpty() ? new Dimension(32, 32) : new Dimension(wide(this, MEDIUM, SIZE, getText()) + (icon == null ? 34 : 58), 38); }
 
         @Override
         protected void paintComponent(Graphics g0) {
@@ -269,57 +276,90 @@ final class Look {
             boolean on = isEnabled(), hot = on && getModel().isRollover();
             int w = getWidth(), h = getHeight();
             if (main) {
-                p.bright(0, 0, w, h, hot, on);
+                p.gold(0, 0, w, h, hot, on);
                 Color ink = on ? BRIGHT_INK : new Color(0x2C2836);
-                if (sign != null) p.sign(sign, 42, h / 2.0 - 3, 30, ink);
+                p.play(42, h / 2.0 - 3, 30, ink);
                 p.text(getText(), CHUNKY, 30, 74, h / 2.0 + 3, ink, 0);
-                p.text(below, BODY, 14.5f, 75, h / 2.0 + 21, ink, 0);
+                p.text(below, MEDIUM, 14f, 75, h / 2.0 + 21, ink, 0);
+                if (isFocusOwner() && !hot) p.ring(6, 6, w - 12, h - 16, 2, 1, new Color(28, 12, 18, 130));
             } else {
-                if (usual) p.bright(0, 0, w, h, hot, on);
+                double r = Math.min(12, h / 2.0);
+                if (usual) p.round(0, 0, w, h, r, hot ? mix(GOLD, Color.WHITE, 0.25f) : GOLD);
                 else {
-                    p.slab(0, 0, w, h, night(on ? 150 : 90));
-                    if (hot) p.lit(0, 0, w, h, 0.40f, 1f);
-                    else p.frame(0, 0, w, h, white(on ? 70 : 26));
+                    p.round(0, 0, w, h, r, white(on ? 26 : 12));
+                    if (hot) p.lit(0, 0, w, h, r, 0.42f, 1f);
+                    else p.ring(0, 0, w, h, r, 1, white(on ? 44 : 20));
                 }
-                Color ink = usual ? BRIGHT_INK : on ? TEXT : white(96);
-                double tw = getText().isEmpty() ? 0 : wide(this, PIXEL, 20, getText()), sw = sign == null ? 0 : tw == 0 ? 24 : 32, x = (w - tw - sw) / 2;
-                if (sign != null) p.sign(sign, x + 12, h / 2.0, 24, ink);
-                if (tw > 0) p.text(getText(), PIXEL, 20, x + sw, h / 2.0 + (usual ? 5 : 7), ink, 0);
+                Color ink = usual ? INK : on ? TEXT : white(90);
+                double tw = getText().isEmpty() ? 0 : wide(this, MEDIUM, SIZE, getText()), sw = icon == null ? 0 : tw == 0 ? 16 : 24, x = (w - tw - sw) / 2;
+                if (icon != null) p.icon(icon, x + 8, h / 2.0, 16, ink);
+                if (tw > 0) p.text(getText(), MEDIUM, SIZE, x + sw, h / 2.0 + 5, ink, 0);
+                if (isFocusOwner() && !hot) p.ring(0, 0, w, h, r, 2, usual ? white(230) : white(200));
             }
-            if (isFocusOwner() && !hot && !usual) p.frame(main ? 5 : 0, main ? 5 : 0, w - (main ? 10 : 0), h - (main ? 14 : 0), main ? new Color(28, 12, 18, 130) : white(210));
             p.done();
         }
     }
 
-    static class Switch extends JToggleButton {
-        Switch(String text, boolean on, java.util.function.Consumer<Boolean> change) {
-            super(text, on);
-            setContentAreaFilled(false);
-            setBorderPainted(false);
-            setFocusPainted(false);
-            setOpaque(false);
-            setForeground(TEXT);
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            addActionListener(e -> change.accept(isSelected()));
-        }
+    /** One setting on the bar at the bottom: an icon, its name, and how it is set. As a switch it goes on and off, otherwise it opens something. */
+    static class Cell extends JToggleButton {
+        private final Icon icon;
+        private final boolean turns;
+        String value = "";
+        private float knob;
 
-        @Override
-        public Dimension getPreferredSize() { return new Dimension(wide(this, BODY, 14.5f, getText()) + 58, 36); }
+        Cell(Icon icon, String name, boolean turns, boolean on, Runnable act) {
+            super(name, on);
+            this.icon = icon;
+            this.turns = turns;
+            knob = on ? 1 : 0;
+            plain(this);
+            Timer t = new Timer(15, null);
+            t.addActionListener(e -> {
+                float to = isSelected() ? 1 : 0;
+                knob += (to - knob) * 0.35f;
+                if (Math.abs(to - knob) < 0.02f) {
+                    knob = to;
+                    t.stop();
+                }
+                repaint();
+            });
+            addActionListener(e -> {
+                if (!turns) setSelected(false);
+                else t.start();
+                act.run();
+            });
+        }
 
         @Override
         protected void paintComponent(Graphics g0) {
             Pen p = new Pen(g0);
-            double y = (getHeight() - 22) / 2.0;
-            boolean on = isSelected() && isEnabled();
-            p.slab(2, y, 40, 22, night(150));
-            if (on) p.lit(2, y, 40, 22, 1f, 0f);
-            p.frame(2, y, 40, 22, on ? new Color(28, 12, 18, 190) : white(isEnabled() ? 110 : 44));
-            double kx = on ? 24 : 6;
-            p.slab(kx, y + 4, 14, 14, white(isEnabled() ? 255 : 110));
-            if (isFocusOwner()) p.frame(-1, y - 3, 46, 28, white(200));
-            p.text(getText(), BODY, 14.5f, 52, getHeight() / 2.0 + 5.2, getForeground(), 0);
+            int w = getWidth(), h = getHeight();
+            boolean on = isEnabled(), hot = on && getModel().isRollover();
+            if (hot) p.round(0, 0, w, h, 14, white(16));
+            face(p, icon, getText(), value, w, h, on, on && turns && isSelected(), turns ? 58 : 34);
+            if (turns) toggle(p, w - 50, h / 2.0 - 11, knob, on);
+            else p.icon(Icon.NEXT, w - 20, h / 2.0, 16, white(!on ? 60 : hot ? 255 : 150));
+            if (isFocusOwner()) p.ring(0, 0, w, h, 14, 1, white(200));
             p.done();
         }
+    }
+
+    /** The left part of a setting: its icon in a soft square, and two lines. {@code taken} is what its switch or buttons need on the right. */
+    static void face(Pen p, Icon icon, String name, String value, int w, int h, boolean on, boolean strong, int taken) {
+        boolean tight = w < 205;
+        double y = h / 2.0, s = tight ? 30 : 36, x = tight ? 4 : 8, tx = x + s + (tight ? 9 : 10), most = w - taken - tx;
+        p.round(x, y - s / 2, s, s, s * 0.3, white(on ? 22 : 12));
+        if (strong) p.lit(x, y - s / 2, s, s, s * 0.3, 0.9f, 0);
+        p.icon(icon, x + s / 2, y, s / 2, strong ? INK : white(on ? 235 : 90));
+        p.text(p.trim(name, MEDIUM, 14f, most), MEDIUM, 14f, tx, y - 2, on ? TEXT : white(110), 0);
+        p.text(p.trim(value, BODY, 12.5f, most), BODY, 12.5f, tx, y + 14.5, white(on ? 170 : 90), 0);
+    }
+
+    /** The on/off switch; {@code t} is how far it is on. */
+    private static void toggle(Pen p, double x, double y, float t, boolean on) {
+        p.round(x, y, 40, 22, 11, white(on ? 40 : 20));
+        if (t > 0) p.round(x, y, 40, 22, 11, p.sunrise(x, 40, on ? t : 0.35f * t));
+        p.round(x + 3 + 18 * t, y + 3, 16, 16, 8, white(on ? 255 : 120));
     }
 
     /** A question with two answers in a small window of our own. True for {@code yes}; {@code usual} says whether that is what most people want. */
@@ -331,23 +371,23 @@ final class Look {
             @Override
             protected void paintComponent(Graphics g0) {
                 Pen p = new Pen(g0);
-                p.g.setColor(new Color(0x10142A));
+                p.g.setColor(new Color(0x12162C));
                 p.g.fillRect(0, 0, p.px(getWidth()), p.px(getHeight()));
-                for (int i = 0; i < lines.length; i++) p.text(lines[i], BODY, 14.5f, 24, 38 + i * 22, i == 0 ? TEXT : MUTED, 0);
+                for (int i = 0; i < lines.length; i++) p.text(lines[i], i == 0 ? MEDIUM : BODY, i == 0 ? 14.5f : 14f, 24, 40 + i * 23, i == 0 ? TEXT : MUTED, 0);
                 p.done();
             }
         };
         int wide = 0;
-        for (String l : lines) wide = Math.max(wide, wide(over, BODY, 14.5f, l));
+        for (String l : lines) wide = Math.max(wide, wide(over, MEDIUM, 14.5f, l));
         Btn a = new Btn(yes, null, false, () -> {
             said[0] = true;
             w.dispose();
         }), b = new Btn(no, null, false, w::dispose), first = usual ? a : b;
         first.usual = true;
         Dimension x = a.getPreferredSize(), y = b.getPreferredSize();
-        int fullW = Math.max(wide, x.width + y.width + 10) + 48, fullH = lines.length * 22 + 36 + 62;
-        a.setBounds(fullW - 24 - x.width, fullH - 24 - 36, x.width, 36);
-        b.setBounds(fullW - 24 - x.width - 10 - y.width, fullH - 24 - 36, y.width, 36);
+        int fullW = Math.max(wide, x.width + y.width + 10) + 48, fullH = lines.length * 23 + 36 + 68;
+        a.setBounds(fullW - 24 - x.width, fullH - 24 - x.height, x.width, x.height);
+        b.setBounds(fullW - 24 - x.width - 10 - y.width, fullH - 24 - y.height, y.width, y.height);
         all.add(a);
         all.add(b);
         all.setPreferredSize(new Dimension(fullW, fullH));
@@ -384,8 +424,14 @@ final class Look {
         private int beat;
 
         // painted once for the size of the window, in real pixels
-        private BufferedImage back, clouds, mirrored, front;
+        private BufferedImage back, clouds, mirrored, front, soft;
         private int s, x, y, madeW, madeH, madeStand, madeFloor;
+
+        /** A pane of dark glass: where it is, and how round its corners are. */
+        record Glass(Rectangle at, int round) { }
+
+        private List<Glass> glass = List.of();
+        private final Map<Glass, BufferedImage> panes = new HashMap<>();
 
         Air() {
             super(new BorderLayout());
@@ -406,6 +452,14 @@ final class Look {
             floorY = floor;
             sunX = sun;
             this.tall = tall;
+        }
+
+        /** Which panes lie on the landscape now. What is behind them shows through, but soft. */
+        void glass(List<Glass> now) {
+            if (now.equals(glass)) return;
+            glass = List.copyOf(now);
+            panes.keySet().retainAll(glass);
+            repaint();
         }
 
         private static BufferedImage sheet(int w, int h, boolean solid) { return new BufferedImage(Math.max(1, w), Math.max(1, h), solid ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB_PRE); }
@@ -448,6 +502,84 @@ final class Look {
                 g.fillRect(0, ny + NEAR_H * s, w, h);
             }
             g.dispose();
+            blurred();
+        }
+
+        private static final int COARSE = 8, AIR = 28;
+
+        /** The whole view very small and soft, for the glass. */
+        private void blurred() {
+            panes.clear();
+            BufferedImage all = sheet(madeW, madeH, true);
+            Graphics2D g = pen(all);
+            g.drawImage(back, 0, 0, null);
+            northernLights(g, 0);
+            g.drawImage(clouds, x, y, null);
+            g.drawImage(mirrored, x, y + (HORIZON + 2) * s, null);
+            g.drawImage(front, 0, 0, null);
+            g.dispose();
+            for (int n = 2; n <= COARSE; n *= 2) {
+                BufferedImage half = sheet((madeW + n - 1) / n, (madeH + n - 1) / n, true);
+                g = half.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g.drawImage(all, 0, 0, half.getWidth(), half.getHeight(), null);
+                g.dispose();
+                all = half;
+            }
+            soft = all;
+            int[] p = ((DataBufferInt) soft.getRaster().getDataBuffer()).getData(), q = new int[p.length];
+            for (int i = 0; i < 3; i++) {
+                smear(p, q, soft.getWidth(), soft.getHeight(), 1, soft.getWidth());
+                smear(q, p, soft.getHeight(), soft.getWidth(), soft.getWidth(), 1);
+            }
+        }
+
+        /** Every pixel becomes the average of its neighbors along one direction. */
+        private static void smear(int[] from, int[] to, int n, int rows, int step, int row) {
+            int r = 2;
+            for (int j = 0; j < rows; j++) {
+                for (int i = 0; i < n; i++) {
+                    int a = 0, b = 0, c = 0;
+                    for (int q = -r; q <= r; q++) {
+                        int v = from[j * row + Math.clamp(i + q, 0, n - 1) * step];
+                        a += v >> 16 & 255;
+                        b += v >> 8 & 255;
+                        c += v & 255;
+                    }
+                    int w = 2 * r + 1;
+                    to[j * row + i * step] = a / w << 16 | b / w << 8 | c / w;
+                }
+            }
+        }
+
+        private BufferedImage pane(Glass q, Pen p) {
+            int x0 = p.px(q.at.x), y0 = p.px(q.at.y), w = p.px(q.at.x + q.at.width) - x0, h = p.px(q.at.y + q.at.height) - y0, m = p.px(AIR);
+            double r = Math.min(q.round * p.k, Math.min(w, h) / 2.0);
+            BufferedImage out = sheet(w + 2 * m, h + 2 * m, false), body = sheet(w, h, true);
+            int[] o = ((DataBufferInt) out.getRaster().getDataBuffer()).getData();
+            double drop = 6 * p.k, wide = 13 * p.k;
+            for (int j = 0; j < out.getHeight(); j++) for (int i = 0; i < out.getWidth(); i++) { // its shadow
+                double qx = Math.abs(i + 0.5 - m - w / 2.0) - (w / 2.0 - r), qy = Math.abs(j + 0.5 - m - drop - h / 2.0) - (h / 2.0 - r);
+                double far = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+                if (far > 0) o[j * out.getWidth() + i] = (int) (92 * Math.exp(-(far / wide) * (far / wide)) * Math.min(1, (m - far) / m)) << 24;
+                else o[j * out.getWidth() + i] = 92 << 24;
+            }
+            Graphics2D g = body.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(soft, -x0, -y0, soft.getWidth() * COARSE, soft.getHeight() * COARSE, null);
+            g.setColor(night(176));
+            g.fillRect(0, 0, w, h);
+            g.setPaint(new GradientPaint(0, 0, white(14), 0, Math.min(h, p.px(160)), white(0)));
+            g.fillRect(0, 0, w, h);
+            g.dispose();
+            Pen t = new Pen(out.createGraphics());
+            t.g.setPaint(new TexturePaint(body, new Rectangle(m, m, w, h)));
+            t.g.fill(new RoundRectangle2D.Double(m, m, w, h, 2 * r, 2 * r));
+            t.g.setPaint(new GradientPaint(0, m, white(62), 0, m + h, white(30)));
+            t.g.setStroke(new BasicStroke(p.thin));
+            t.g.draw(new RoundRectangle2D.Double(m + p.thin / 2.0, m + p.thin / 2.0, w - p.thin, h - p.thin, 2 * r - p.thin, 2 * r - p.thin));
+            t.done();
+            return out;
         }
 
         private static Graphics2D pen(BufferedImage of) {
@@ -505,6 +637,7 @@ final class Look {
                 g.fillRect(madeStand - 6 * n, madeFloor - n / 3, 12 * n, n * 2 / 3);
                 you.draw(g, madeStand, madeFloor, n, 0.38 + 0.12 * Math.sin(time * 0.6));
             }
+            for (Glass q : glass) g.drawImage(panes.computeIfAbsent(q, z -> pane(z, p)), p.px(q.at.x) - p.px(AIR), p.px(q.at.y) - p.px(AIR), null);
             p.done();
         }
 

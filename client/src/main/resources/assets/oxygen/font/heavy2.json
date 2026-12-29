@@ -1,1 +1,1 @@
-{"providers": [{"type": "ttf", "file": "oxygen:pixel.ttf", "size": 10.0, "oversample": 2.0, "shift": [0.0, 0.0]}, {"type": "reference", "id": "minecraft:default"}]}
+{"providers": [{"type": "ttf", "file": "oxygen:medium.ttf", "size": 8.4, "oversample": 2.0, "shift": [0.0, 0.0]}, {"type": "reference", "id": "minecraft:default"}]}
