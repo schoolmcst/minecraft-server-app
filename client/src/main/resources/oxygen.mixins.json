@@ -6,6 +6,7 @@
 		"AvatarRendererMixin",
 		"CameraMixin",
 		"ChatMixin",
+		"ClientPlayerMixin",
 		"ClockMixin",
 		"FontAccessor",
 		"GuiGraphicsMixin",

@@ -1,8 +1,10 @@
 package io.github.schoolmcst.oxygen.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.sun.net.httpserver.HttpServer;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.cosmetics.Person;
+import io.github.schoolmcst.oxygen.cosmetics.Skins;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudEditor;
@@ -29,8 +31,13 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
@@ -83,6 +90,64 @@ public class ScreensTest implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new AssertionError("The launcher gets no skin", e);
 		}
+	}
+
+	/** Gets a skin by name, tries it on, wears it, with a stand-in for Minecraft's servers. */
+	private void skins() {
+		List<String> sent = Collections.synchronizedList(new ArrayList<>());
+		HttpServer web;
+		try {
+			web = HttpServer.create(new InetSocketAddress("localhost", 25580), 0);
+			web.createContext("/", x -> {
+				String path = x.getRequestURI().getPath();
+				byte[] got = x.getRequestBody().readAllBytes(), say = new byte[0];
+				int code = 200;
+				if (path.startsWith("/users/profiles/minecraft/")) {
+					String name = path.substring(path.lastIndexOf('/') + 1);
+					if (name.equals("Nobody")) code = 404;
+					else say = ("{\"id\":\"" + name + "\",\"name\":\"" + name + "\"}").getBytes(StandardCharsets.UTF_8);
+				} else if (path.startsWith("/session/minecraft/profile/")) {
+					String skin = "{\"textures\":{\"SKIN\":{\"url\":\"http://localhost:25580/texture/" + path.substring(path.lastIndexOf('/') + 1) + "\"}}}";
+					say = ("{\"properties\":[{\"name\":\"textures\",\"value\":\"" + Base64.getEncoder().encodeToString(skin.getBytes(StandardCharsets.UTF_8)) + "\"}]}").getBytes(StandardCharsets.UTF_8);
+				} else if (path.startsWith("/texture/")) {
+					try (InputStream in = ScreensTest.class.getResourceAsStream("/skins/" + path.substring(9).toLowerCase(Locale.ROOT) + ".png")) {
+						say = in.readAllBytes();
+					}
+				} else if (path.equals("/minecraft/profile/skins")) {
+					sent.add(x.getRequestMethod() + " " + x.getRequestHeaders().getFirst("Authorization") + " " + x.getRequestHeaders().getFirst("Content-Type").split(";")[0] + " " + new String(got, StandardCharsets.ISO_8859_1).split("\r\n\r\n|\r\n--")[1]
+							+ " " + new String(got, StandardCharsets.ISO_8859_1).contains("PNG"));
+				}
+				x.sendResponseHeaders(code, say.length == 0 ? -1 : say.length);
+				if (say.length > 0) x.getResponseBody().write(say);
+				x.close();
+			});
+			web.start();
+			System.setProperty("oxygen.skins", "http://localhost:25580");
+		} catch (IOException e) {
+			throw new AssertionError("No stand-in for the skin server", e);
+		}
+		c.runOnClient(mc -> Skins.get("Juno"));
+		c.waitFor(mc -> !Skins.busy, 200);
+		c.runOnClient(mc -> Skins.get("Maple"));
+		c.waitFor(mc -> !Skins.busy, 200);
+		c.runOnClient(mc -> Skins.get("Nobody"));
+		c.waitFor(mc -> !Skins.busy, 200);
+		if (!c.computeOnClient(mc -> "Nobody is called Nobody.".equals(Skins.said()))) throw new AssertionError("A name that nobody has");
+		press("w:SKINS");
+		c.waitFor(mc -> Skins.all.size() >= 5, 200); // two of them and the three that come along
+		c.waitTicks(60);
+		press("skinadd");
+		shot("skins-get");
+		c.runOnClient(mc -> mc.gui.screen().onClose());
+		c.waitTicks(3);
+		press("skinJuno");
+		shot("skins-try");
+		press("wearit");
+		c.waitFor(mc -> !Skins.busy && Skins.worn() != null, 200);
+		shot("skins-worn");
+		System.out.println("OXYGEN test: sent " + sent);
+		if (sent.size() != 1 || !sent.get(0).matches("POST Bearer \\S+ multipart/form-data (classic|slim) true")) throw new AssertionError("The skin was sent like this: " + sent);
+		web.stop(0);
 	}
 
 	/** The world list with a few copies of the world that was just played. */
@@ -181,15 +246,18 @@ public class ScreensTest implements FabricClientGameTest {
 		open("menu-crosshair", t -> new ClientMenu(t, ClientMenu.Page.CROSSHAIR));
 		set("wear.cape", "aurora");
 		open("menu-cosmetics", t -> new ClientMenu(t, ClientMenu.Page.COSMETICS));
-		press("w:1");
+		press("w:HATS");
 		c.waitTicks(3); // a page has to be there before something on it can be pressed
 		press("hatcrown");
 		shot("menu-hats");
-		press("w:2");
+		press("w:PETS");
 		c.waitTicks(3);
 		press("petglub");
 		shot("menu-pets");
-		press("w:0");
+		press("w:WINGS");
+		shot("menu-wings");
+		skins();
+		press("w:CAPES");
 		set("wear.hat", "");
 		set("wear.pet", "");
 		open("menu-look", t -> new ClientMenu(t, ClientMenu.Page.LOOK));

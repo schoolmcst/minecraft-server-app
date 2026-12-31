@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.PlayerSkin;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -36,8 +37,13 @@ public final class Person {
 	private static final long START = System.nanoTime();
 	private static Supplier<PlayerSkin> skin;
 	private static boolean kept;
+	/** One to look at before you wear it. */
+	public static Skins.Skin trying;
 
-	private static PlayerSkin skin(Minecraft mc) {
+	private static PlayerSkin skin(Minecraft mc) { return trying != null ? Skins.on(trying, real(mc)) : Skins.yours(real(mc)); }
+
+	/** What Minecraft's server says you wear. */
+	private static PlayerSkin real(Minecraft mc) {
 		if (skin == null) {
 			PlayerSkin first = DefaultPlayerSkin.get(mc.getUser().getProfileId());
 			skin = () -> first;
@@ -61,15 +67,24 @@ public final class Person {
 			int at = args.indexOf("--assetsDir");
 			if (at < 0 || at + 1 >= args.size()) return;
 			name = name.substring(name.lastIndexOf('/') + 1);
-			Path from = Path.of(args.get(at + 1), "skins", name.length() > 2 ? name.substring(0, 2) : "xx", name), to = Config.home().resolve("oxygen");
-			if (!Files.exists(from)) return;
-			Files.createDirectories(to);
-			Files.copy(from, to.resolve(slim ? "you-slim.png" : "you.png"), StandardCopyOption.REPLACE_EXISTING);
-			Files.deleteIfExists(to.resolve(slim ? "you.png" : "you-slim.png"));
+			Path from = Path.of(args.get(at + 1), "skins", name.length() > 2 ? name.substring(0, 2) : "xx", name);
+			if (Files.exists(from)) keep(from, slim);
 		} catch (Exception e) {
 			Oxygen.LOG.debug("The launcher gets no skin", e);
 		}
 	}
+
+	static void keep(Path skin, boolean slim) throws IOException {
+		Path to = Config.home().resolve("oxygen");
+		Files.createDirectories(to);
+		Files.copy(skin, to.resolve(slim ? "you-slim.png" : "you.png"), StandardCopyOption.REPLACE_EXISTING);
+		Files.deleteIfExists(to.resolve(slim ? "you.png" : "you-slim.png"));
+	}
+
+	/** The picture of the skin that you wear right now. */
+	public static Identifier picture() { return Skins.yours(real(Minecraft.getInstance())).body().texturePath(); }
+
+	public static boolean slim() { return Skins.yours(real(Minecraft.getInstance())).model() == PlayerModelType.SLIM; }
 
 	/** Your face, with whatever your skin wears on its head. */
 	public static void face(Ui ui, float cx, float cy, float size) {

@@ -1,9 +1,11 @@
 package io.github.schoolmcst.oxygen.menu;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
 import io.github.schoolmcst.oxygen.cosmetics.Person;
+import io.github.schoolmcst.oxygen.cosmetics.Skins;
 import io.github.schoolmcst.oxygen.cosmetics.Wear;
 import io.github.schoolmcst.oxygen.features.Crosshair;
 import io.github.schoolmcst.oxygen.features.Feature;
@@ -19,14 +21,19 @@ import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.ui.Ui;
 import io.github.schoolmcst.oxygen.worlds.PacksScreen;
 import io.github.schoolmcst.oxygen.worlds.ShaderScreen;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -45,13 +52,18 @@ public final class ClientMenu extends OxScreen {
 		}
 	}
 
+	/** What hangs in the wardrobe. */
+	private enum Rail { SKINS, CAPES, HATS, PETS, WINGS, TRAILS }
+
 	private static Page lastPage = Page.FEATURES;
 	private static Feature.Group group;
-	private static int wardrobe;
+	private static Rail rail = Rail.CAPES;
 
 	private Page page;
 	private Feature open;
-	private EditBox search;
+	private EditBox search, player;
+	private boolean adding;
+	private Skins.Skin leaving;
 	private float turn = 25;
 	private boolean turning;
 	private int px, py, pw, ph, cx, cy, cw, ch;
@@ -82,18 +94,31 @@ public final class ClientMenu extends OxScreen {
 		search.setValue(was);
 		search.setResponder(s -> ui.resetScroll("features"));
 		addRenderableWidget(search);
+		String who = player == null ? "" : player.getValue();
+		player = box(width / 2 - 92, height / 2 - 23, 176, "Name of a player", 16);
+		player.setValue(who);
+		addRenderableWidget(player);
 	}
 
 	private void show(Page p) {
 		page = lastPage = p;
 		open = null;
+		adding = false;
+		Person.trying = null;
 		setFocused(null);
+	}
+
+	@Override
+	public void removed() {
+		Person.trying = null;
+		super.removed();
 	}
 
 	@Override
 	protected void paint(Ui ui) {
 		layout();
 		search.setVisible(page == Page.FEATURES && open == null);
+		player.setVisible(adding);
 		ui.page(px, py, pw, ph);
 
 		// ---- the bar
@@ -268,18 +293,17 @@ public final class ClientMenu extends OxScreen {
 	// ---------------------------------------------------------------- cosmetics
 
 	private void cosmetics(Ui ui) {
-		String[] tabs = {"Capes", "Hats", "Pets", "Halo and wings", "Trails"};
 		int x = cx;
-		for (int i = 0; i < tabs.length; i++) {
-			int k = i;
-			x += ui.chip("w:" + i, tabs[i], wardrobe == i, x, cy + 2, () -> {
-				wardrobe = k;
-				ui.resetScroll("wear");
-			}) + 2;
-		}
+		for (Rail r : Rail.values()) x += ui.chip("w:" + r, r.name().charAt(0) + r.name().substring(1).toLowerCase(Locale.ROOT), rail == r, x, cy + 2, () -> {
+			rail = r;
+			leaving = null;
+			Person.trying = null;
+			ui.resetScroll("wear");
+		}) + 2;
 		int pv = Math.min(118, cw / 3), gw = cw - pv - 8, ly = cy + 25, lh = ch - 25;
 		int off = ui.startScroll("wear", cx, ly, gw, lh + FOOT), y = ly - off, total;
-		if (wardrobe == 0) {
+		if (rail == Rail.SKINS) total = skins(ui, y, gw);
+		else if (rail == Rail.CAPES) {
 			int cols = Math.max(3, gw / 56), w = (gw - 6 - (cols - 1) * 5) / cols, h = 78;
 			for (int i = 0; i < Cosmetics.CAPES.size(); i++) {
 				Cosmetics.Cape c = Cosmetics.CAPES.get(i);
@@ -289,19 +313,19 @@ public final class ClientMenu extends OxScreen {
 				cape(ui, c, bx + (w - iw) / 2, by + 7, iw, ih);
 			}
 			total = (Cosmetics.CAPES.size() + cols - 1) / cols * (h + 5) - 5;
-		} else if (wardrobe < 3) {
-			List<Wear.Thing> all = wardrobe == 1 ? Wear.HATS : Wear.PETS;
+		} else if (rail == Rail.HATS || rail == Rail.PETS) {
+			List<Wear.Thing> all = rail == Rail.HATS ? Wear.HATS : Wear.PETS;
 			int cols = Math.max(3, gw / 72), w = (gw - 6 - (cols - 1) * 5) / cols, h = 68, side = 42;
 			for (int i = 0; i < all.size(); i++) {
 				Wear.Thing t = all.get(i);
 				int bx = cx + (i % cols) * (w + 5), by = y + (i / cols) * (h + 5);
-				item(ui, wardrobe == 1 ? "hat" : "pet", t.id(), t.name(), bx, by, w, h);
+				item(ui, rail == Rail.HATS ? "hat" : "pet", t.id(), t.name(), bx, by, w, h);
 				ui.image(Wear.SHEET, bx + (w - side) / 2, by + 6, side, side, t.place() * Wear.PICTURE, 0, Wear.PICTURE, Wear.PICTURE, Wear.PICTURE * Wear.pictures(), Wear.PICTURE, 0xFFFFFFFF);
 			}
 			total = (all.size() + cols - 1) / cols * (h + 5) - 5;
 		} else {
 			int cols = gw >= 200 ? 2 : 1, w = (gw - 5 - (cols - 1) * 4) / cols, h = 26, n = 0;
-			if (wardrobe == 4) for (Cosmetics.Trail t : Cosmetics.TRAILS) line(ui, "trail", t.id(), t.name(), t.color(), cx + (n % cols) * (w + 4), y + (n++ / cols) * (h + 4), w, h);
+			if (rail == Rail.TRAILS) for (Cosmetics.Trail t : Cosmetics.TRAILS) line(ui, "trail", t.id(), t.name(), t.color(), cx + (n % cols) * (w + 4), y + (n++ / cols) * (h + 4), w, h);
 			else for (Cosmetics.Extra e : Cosmetics.EXTRAS) line(ui, "extra", e.id(), e.name(), e.color(), cx + (n % cols) * (w + 4), y + (n++ / cols) * (h + 4), w, h);
 			total = (n + cols - 1) / cols * (h + 4) - 4;
 		}
@@ -311,9 +335,142 @@ public final class ClientMenu extends OxScreen {
 		ui.slab(vx, ly, pv, lh, Skin.white(0.055f));
 		ui.frame(vx, ly, pv, lh, Skin.white(0.07f));
 		if (!turning) turn += 0.35f;
-		person(ui, vx + 1, ly + 1, pv - 2, lh - 26);
-		ui.center(Skin.small("Drag to turn"), vx + pv / 2, ly + lh - 26, Skin.MUTED);
-		ui.center(Skin.small("Only you see these"), vx + pv / 2, ly + lh - 15, Skin.MUTED);
+		boolean trying = rail == Rail.SKINS && Person.trying != null;
+		person(ui, vx + 1, ly + 1, pv - 2, lh - (trying ? 48 : 26));
+		if (trying) {
+			Skins.Skin s = Person.trying;
+			boolean slim = s.slim();
+			ui.small("Thin arms", vx + 9, ly + lh - 42, Skin.MUTED);
+			ui.toggle("thin", slim, vx + pv - 28, ly + lh - 44);
+			ui.zone("thinz", vx + 4, ly + lh - 47, pv - 8, 17, () -> s.slim(!slim));
+			ui.button("wearit", Skins.busy ? "One moment…" : "Wear it", vx + 6, ly + lh - 26, pv - 12, 20, Ui.Kind.PRIMARY, !Skins.busy, () -> Skins.wear(s));
+		} else {
+			ui.center(Skin.small("Drag to turn"), vx + pv / 2, ly + lh - 26, Skin.MUTED);
+			ui.center(Skin.small(rail == Rail.SKINS ? "Everybody sees this" : "Only you see these"), vx + pv / 2, ly + lh - 15, Skin.MUTED);
+		}
+		String said = rail == Rail.SKINS ? Skins.said() : null;
+		if (said != null) {
+			int nw = Math.min(pw - 20, ui.width(Skin.body(said)) + 24);
+			ui.slab(width / 2f - nw / 2f, py + ph - 27, nw, 19, 0xF5151A30);
+			ui.lit(width / 2f - nw / 2f, py + ph - 27, nw, 19, 0.25f, 1f);
+			ui.center(Skin.body(ui.trim(said, nw - 16)), width / 2, py + ph - 21, Skin.TEXT);
+		}
+	}
+
+	/** Your skins as tiles: a click tries one on. The first tile gets new ones, the second is what you wear. */
+	private int skins(Ui ui, int y, int gw) {
+		Skins.look();
+		int cols = Math.max(3, gw / 56), w = (gw - 6 - (cols - 1) * 5) / cols, h = 86, n = 0;
+		ui.card("skinadd", cx, y, w, h);
+		ui.sign(Sign.PLUS, cx + w / 2f, y + 36, 18, Skin.TEXT);
+		ui.center(Skin.small("Get one"), cx + w / 2, y + h - 14, Skin.MUTED);
+		ui.focus("skinadd", cx, y, w, h);
+		ui.zone("skinadd", cx, y, w, h, () -> {
+			adding = true;
+			setFocused(player);
+		});
+		n++;
+		int bx = cx + w + 5;
+		skin(ui, "now", "Now", Person.picture(), Person.slim(), Person.trying == null, bx, y, w, h, () -> Person.trying = null);
+		for (Skins.Skin s : Skins.all) {
+			n++;
+			int sx = cx + n % cols * (w + 5), sy = y + n / cols * (h + 5);
+			boolean hot = ui.hover(sx, sy, w, h);
+			skin(ui, s.name, s.name, s.picture, s.slim(), Person.trying == s, sx, sy, w, h, () -> Person.trying = s);
+			if (!hot && !ui.focused("del" + s.name)) continue;
+			ui.button("del" + s.name, Sign.TRASH, null, sx + w - 18, sy + 3, 15, 15, Ui.Kind.DANGER, true, () -> leaving = s);
+		}
+		return (n + cols) / cols * (h + 5) - 5;
+	}
+
+	private void skin(Ui ui, String id, String name, Identifier picture, boolean slim, boolean on, int x, int y, int w, int h, Runnable act) {
+		ui.card("skin" + id, x, y, w, h);
+		if (on) ui.lit(x, y, w, h, 0.30f, 1f);
+		doll(ui, picture, slim, x + w / 2 - 16, y + 6);
+		ui.center(Skin.small(ui.trimSmall(name, w - 6)), x + w / 2, y + h - 14, on ? Skin.TEXT : Skin.MUTED);
+		ui.focus("skin" + id, x, y, w, h);
+		ui.zone("skin" + id, x, y, w, h, act);
+	}
+
+	/** Where the parts of a body are, seen from the front: on the doll, on the picture, how large, and where the picture has what lies over them. */
+	private static final int[][] PARTS = {{4, 0, 8, 8, 8, 8, 40, 8}, {4, 8, 20, 20, 8, 12, 20, 36}, {0, 8, 44, 20, 4, 12, 44, 36}, {12, 8, 36, 52, 4, 12, 52, 52}, {4, 20, 4, 20, 4, 12, 4, 36}, {8, 20, 20, 52, 4, 12, 4, 52}};
+
+	/** A skin as a flat doll, 32 by 64. */
+	private static void doll(Ui ui, Identifier picture, boolean slim, int x, int y) {
+		for (int layer = 0; layer < 2; layer++) for (int[] p : PARTS) {
+			boolean arm = p[4] == 4 && p[1] == 8;
+			int w = arm && slim ? 3 : p[4], dx = arm && slim && p[0] == 0 ? 1 : p[0];
+			ui.image(picture, x + dx * 2, y + p[1] * 2, w * 2, p[5] * 2, layer == 0 ? p[2] : p[6], layer == 0 ? p[3] : p[7], w, p[5], 64, 64, 0xFFFFFFFF);
+		}
+	}
+
+	/** Lies over the page: where a new skin comes from, or whether one may go. */
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		if (!adding && leaving == null) {
+			super.extractRenderState(g);
+			return;
+		}
+		ui.begin(g);
+		paint(ui);
+		ui.block();
+		g.nextStratum();
+		int w = 236, h = adding ? 122 : 92, x = (width - w) / 2, y = height / 2 - (adding ? 64 : 50);
+		ui.dialog(x, y, w, h);
+		if (adding) {
+			ui.text(Skin.title("Get a skin"), x + 15, y + 14, Skin.TEXT);
+			ui.field(player, x + 14, y + 34, w - 28, 19);
+			ui.wrap("Gets what this player wears. You can also drop a skin file onto the game.", x + 16, y + 60, w - 32, Skin.MUTED, 2);
+			ui.button("cancel", "Close", x + 14, y + h - 33, 50, 19, Ui.Kind.GLASS, true, this::done);
+			ui.button("folder", Sign.FOLDER, "Folder", x + 69, y + h - 33, 66, 19, Ui.Kind.GLASS, true, () -> Util.getPlatform().openPath(Skins.folder()));
+			ui.button("get", Skins.busy ? "One moment…" : "Get it", x + w - 94, y + h - 33, 80, 19, Ui.Kind.PRIMARY, !Skins.busy && !player.getValue().isBlank(), this::fetch);
+			player.extractRenderState(g);
+		} else {
+			Skins.Skin s = leaving;
+			ui.text(Skin.title("Remove this skin?"), x + 15, y + 14, Skin.TEXT);
+			ui.text(ui.trim(s.name + " leaves your list.", w - 30), x + 15, y + 33, Skin.MUTED);
+			ui.button("keep", "Keep it", x + 14, y + h - 33, 66, 19, Ui.Kind.GLASS, true, () -> leaving = null);
+			ui.button("remove", Sign.TRASH, "Remove", x + w - 88, y + h - 33, 74, 19, Ui.Kind.DANGER, true, () -> {
+				if (Person.trying == s) Person.trying = null;
+				Skins.remove(s);
+				leaving = null;
+			});
+		}
+		ui.end(width, height);
+	}
+
+	private void fetch() {
+		Skins.get(player.getValue());
+		player.setValue("");
+		done();
+	}
+
+	private void done() {
+		adding = false;
+		setFocused(null);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent e) {
+		if (adding && getFocused() == player && (e.key() == InputConstants.KEY_RETURN || e.key() == InputConstants.KEY_NUMPADENTER) && !player.getValue().isBlank()) {
+			fetch();
+			return true;
+		}
+		return super.keyPressed(e);
+	}
+
+	@Override
+	public void onClose() {
+		if (adding) done();
+		else if (leaving != null) leaving = null;
+		else super.onClose();
+	}
+
+	@Override
+	public void onFilesDrop(List<Path> files) {
+		show(Page.COSMETICS);
+		rail = Rail.SKINS;
+		Skins.add(files);
 	}
 
 	private static void cape(Ui ui, Cosmetics.Cape c, int x, int y, int w, int h) {
@@ -344,7 +501,7 @@ public final class ClientMenu extends OxScreen {
 
 	/** Your own character, turning slowly. */
 	private void person(Ui ui, int x, int y, int w, int h) {
-		if (minecraft.player == null) {
+		if (minecraft.player == null || rail == Rail.SKINS) {
 			float tall = Math.min(h * 0.74f, w * 1.25f);
 			ui.g.enableScissor(x, y, x + w, y + h);
 			Person.draw(ui.g, x + w / 2f, y + h / 2f + tall * 0.54f, tall, turn, 0, 0);
@@ -430,7 +587,7 @@ public final class ClientMenu extends OxScreen {
 
 	private boolean overPerson(double x, double y) {
 		int pv = Math.min(118, cw / 3), vx = cx + cw - pv;
-		return page == Page.COSMETICS && x >= vx && x < vx + pv && y >= cy + 25 && y < cy + ch;
+		return page == Page.COSMETICS && !adding && leaving == null && !(Person.trying != null && y >= cy + ch - 48) && x >= vx && x < vx + pv && y >= cy + 25 && y < cy + ch;
 	}
 
 	@Override
