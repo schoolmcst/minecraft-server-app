@@ -17,7 +17,7 @@ import java.util.List;
  * Moves for your character. Each is a function of time that says where every part of the body is; nothing is recorded or copied from anywhere.
  * They are on your own screen, like the trails.
  */
-public record Dance(String id, String name, float seconds, Move move) {
+public record Dance(String id, String name, float seconds, float view, Move move) {
 	/** Goes along with a character that is about to be drawn. */
 	public static final RenderStateDataKey<Step> KEY = RenderStateDataKey.create(() -> "OXYGEN dance");
 
@@ -79,22 +79,22 @@ public record Dance(String id, String name, float seconds, Move move) {
 		return values[Math.floorMod(i - 1, values.length)] + (values[Math.floorMod(i, values.length)] - values[Math.floorMod(i - 1, values.length)]) * soft((t - i) * 4);
 	}
 
-	/** Those with {@code seconds} end by themselves, the others go on until you move. */
+	/** Those with {@code seconds} end by themselves, the others go on until you move. {@code view} is from where a picture of it is seen best, in degrees. */
 	public static final List<Dance> ALL = List.of(
-			new Dance("wave", "Wave", 2.6f, (t, b) -> {
+			new Dance("wave", "Wave", 2.6f, 0, (t, b) -> {
 				Body.set(b.right, 0, 0, 152 + 20 * s(t * 2.3));
 				Body.set(b.left, 0, 0, 10);
 				b.tilt = 5;
 				b.head[2] = 7 * s(t * 1.15);
 			}),
-			new Dance("clap", "Clap", 0, (t, b) -> {
+			new Dance("clap", "Clap", 0, 0, (t, b) -> {
 				float in = 0.5f + 0.5f * s(t * 2.6);
 				b.arms(-82 - 6 * in, 10 + 24 * in, 0);
 				b.y = 0.03f * up(t * 2.6);
 				b.head[0] = -6 + 5 * s(t * 1.3);
 				b.tilt = 4 * s(t * 0.65);
 			}),
-			new Dance("cheer", "Cheer", 0, (t, b) -> {
+			new Dance("cheer", "Cheer", 0, 0, (t, b) -> {
 				float jump = up(t * 1.7);
 				b.y = 0.24f * jump;
 				b.arms(-8, 0, 158 + 14 * s(t * 3.4));
@@ -103,7 +103,7 @@ public record Dance(String id, String name, float seconds, Move move) {
 				b.head[0] = -12;
 				b.turn = 10 * s(t * 0.425);
 			}),
-			new Dance("groove", "Groove", 0, (t, b) -> {
+			new Dance("groove", "Groove", 0, 0, (t, b) -> {
 				double p = t * 0.95;
 				b.x = 0.07f * s(p);
 				b.y = 0.035f * up(p * 4);
@@ -116,7 +116,7 @@ public record Dance(String id, String name, float seconds, Move move) {
 				b.head[0] = 7 * s(p * 2 + 0.2);
 				b.head[2] = 6 * s(p);
 			}),
-			new Dance("robot", "Robot", 0, (t, b) -> {
+			new Dance("robot", "Robot", 0, 0, (t, b) -> {
 				double p = t * 2.2;
 				Body.set(b.right, jerk(p, -90, -90, 0, -172, -90, 0, 0, -45), 0, jerk(p, 4, 4, 88, 4, 4, 88, 4, 4));
 				Body.set(b.left, jerk(p, 0, -90, 0, 0, -90, -172, -45, 0), 0, jerk(p, 4, 4, 88, 88, 4, 4, 4, 4));
@@ -125,7 +125,7 @@ public record Dance(String id, String name, float seconds, Move move) {
 				b.head[1] = jerk(p, 0, 34, 0, -34, 0, 34, -34, 0);
 				b.y = 0.02f * up(p * 2);
 			}),
-			new Dance("spin", "Spin", 2.4f, (t, b) -> {
+			new Dance("spin", "Spin", 2.4f, 0, (t, b) -> {
 				float in = soft(t / 0.35) * soft((2.4 - t) / 0.35);
 				b.turn = 1080 * soft(t / 2.4);
 				b.arms(0, 0, 4 + 84 * in);
@@ -133,7 +133,7 @@ public record Dance(String id, String name, float seconds, Move move) {
 				b.y = 0.05f * in;
 				b.head[0] = -8 * in;
 			}),
-			new Dance("sit", "Sit", 0, (t, b) -> {
+			new Dance("sit", "Sit", 0, 30, (t, b) -> {
 				b.y = -0.62f;
 				b.lean = 6;
 				b.legs(-86, -9, 0);
@@ -141,14 +141,14 @@ public record Dance(String id, String name, float seconds, Move move) {
 				b.head[0] = 3 * s(t * 0.2);
 				b.head[2] = 5 * s(t * 0.13);
 			}),
-			new Dance("bow", "Bow", 2.4f, (t, b) -> {
+			new Dance("bow", "Bow", 2.4f, 42, (t, b) -> {
 				float in = soft(t / 0.6) * soft((2.4 - t) / 0.6);
 				b.bend = 54 * in;
 				Body.set(b.right, -64 * in, 42 * in, 4);
 				Body.set(b.left, 34 * in, 0, 4 + 8 * in);
 				b.head[0] = 12 * in;
 			}),
-			new Dance("ripple", "Ripple", 0, (t, b) -> {
+			new Dance("ripple", "Ripple", 0, 0, (t, b) -> {
 				double p = t * 0.8;
 				Body.set(b.right, 0, 0, 88 + 26 * s(p));
 				Body.set(b.left, 0, 0, 88 - 26 * s(p - 0.12));
@@ -157,7 +157,7 @@ public record Dance(String id, String name, float seconds, Move move) {
 				b.head[2] = -10 * s(p - 0.06);
 				b.rightLeg[2] = b.leftLeg[2] = 5;
 			}),
-			new Dance("guitar", "Air guitar", 0, (t, b) -> {
+			new Dance("guitar", "Air guitar", 0, 0, (t, b) -> {
 				Body.set(b.left, -74, -34, 46);
 				Body.set(b.right, -34 + 20 * s(t * 3.2), 34, 6);
 				b.bend = -9 + 12 * up(t * 1.6);
@@ -167,7 +167,7 @@ public record Dance(String id, String name, float seconds, Move move) {
 				Body.set(b.leftLeg, -10, 0, 14);
 				b.y = -0.03f;
 			}),
-			new Dance("floor", "Floor spin", 0, (t, b) -> {
+			new Dance("floor", "Floor spin", 0, 18, (t, b) -> {
 				b.lean = 76;
 				b.y = 0.26f;
 				b.z = -1.05f;
@@ -177,13 +177,13 @@ public record Dance(String id, String name, float seconds, Move move) {
 				b.arms(-20, 0, 64);
 				b.head[0] = 34;
 			}),
-			new Dance("jacks", "Star jumps", 0, (t, b) -> {
+			new Dance("jacks", "Star jumps", 0, 0, (t, b) -> {
 				float out = 0.5f - 0.5f * (float) Math.cos(t * 1.5 * 2 * Math.PI);
 				b.y = 0.17f * up(t * 3);
 				b.arms(0, 0, 8 + 158 * out);
 				b.legs(0, 0, 2 + 22 * out);
 			}),
-			new Dance("pushups", "Push-ups", 0, (t, b) -> {
+			new Dance("pushups", "Push-ups", 0, 64, (t, b) -> {
 				float high = 0.5f + 0.5f * s(t * 0.75), a = 9 + 17 * high;
 				b.lean = a - 90;
 				b.y = 0.10f;
@@ -191,7 +191,7 @@ public record Dance(String id, String name, float seconds, Move move) {
 				b.arms(a - 90, 0, 6 + 62 * (1 - high));
 				b.head[0] = -26;
 			}),
-			new Dance("waddle", "Waddle", 0, (t, b) -> {
+			new Dance("waddle", "Waddle", 0, 0, (t, b) -> {
 				double p = t * 1.5;
 				b.roll = 10 * s(p);
 				b.y = 0.05f * up(p * 2);
@@ -201,7 +201,7 @@ public record Dance(String id, String name, float seconds, Move move) {
 				b.head[2] = -8 * s(p);
 				b.turn = 14 * s(p / 4);
 			}),
-			new Dance("zombie", "Zombie", 0, (t, b) -> {
+			new Dance("zombie", "Zombie", 0, 34, (t, b) -> {
 				double p = t * 0.7;
 				Body.set(b.right, -92 + 7 * s(p * 2), 4, 0);
 				Body.set(b.left, -84 - 7 * s(p * 2 + 0.2), 4, 0);
@@ -211,7 +211,7 @@ public record Dance(String id, String name, float seconds, Move move) {
 				b.leftLeg[0] = -20 * s(p);
 				Body.set(b.head, 6, 10 * s(p / 2), 16);
 			}),
-			new Dance("stars", "Stargaze", 0, (t, b) -> {
+			new Dance("stars", "Stargaze", 0, 64, (t, b) -> {
 				b.lean = 90;
 				b.y = 0.13f;
 				b.z = -0.9f;

@@ -251,11 +251,12 @@ public class ScreensTest implements FabricClientGameTest {
 
 	/** Dark spots, things that lie on the ground, TNT, what is in a box, and little health. */
 	private void more(TestSingleplayerContext world) {
+		c.waitTicks(5); // it has just been moved
 		c.runOnClient(mc -> {
 			for (Feature f : Features.ALL) if (List.of("light", "tnt", "flat", "details", "lowhealth").contains(f.id)) f.set(true);
 			mc.player.setXRot(24);
 		});
-		for (String cmd : new String[]{"setblock ~2 ~ ~5 minecraft:torch", "fill ~-6 ~3 ~2 ~-2 ~3 ~6 minecraft:oak_planks",
+		for (String cmd : new String[]{"setblock ~11 ~ ~7 minecraft:torch", "fill ~-7 ~2 ~3 ~-2 ~2 ~8 minecraft:oak_planks",
 				"summon minecraft:item ~1.4 ~0.4 ~3 {Item:{id:\"minecraft:diamond\",count:5}}", "summon minecraft:item ~0.4 ~0.4 ~3.4 {Item:{id:\"minecraft:grass_block\",count:3}}",
 				"summon minecraft:item ~-0.7 ~0.4 ~3 {Item:{id:\"minecraft:iron_pickaxe\",count:1}}", "summon minecraft:tnt ~2.5 ~ ~4 {fuse:70}"})
 			world.getServer().runCommand("execute as @p at @s run " + cmd);
@@ -268,7 +269,7 @@ public class ScreensTest implements FabricClientGameTest {
 		c.runOnClient(mc -> mc.player.setXRot(0));
 		StringBuilder in = new StringBuilder();
 		String[] what = {"diamond", "torch", "oak_log", "cooked_beef", "golden_apple", "ender_pearl", "iron_ingot", "bread", "stone", "water_bucket", "bow", "arrow"};
-		for (int i = 0; i < what.length; i++) in.append(i == 0 ? "" : ",").append("{slot:").append(i * 2).append(",item:{id:\"minecraft:").append(what[i]).append("\",count:").append(i % 4 == 1 ? 32 : 1).append("}}");
+		for (int i = 0; i < what.length; i++) in.append(i == 0 ? "" : ",").append("{slot:").append(i * 2).append(",item:{id:\"minecraft:").append(what[i]).append("\",count:").append(i % 4 == 1 ? 16 : 1).append("}}");
 		world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:purple_shulker_box[minecraft:container=[" + in + "]]");
 		c.waitTicks(4);
 		c.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
@@ -276,7 +277,7 @@ public class ScreensTest implements FabricClientGameTest {
 		c.getInput().setCursorPos((125 + 8 + 18 + 8) * 3, (37 + 142 + 8) * 3);
 		c.waitTicks(4);
 		shot("details-box");
-		c.getInput().setCursorPos((125 + 8 + 8) * 3, (37 + 142 + 8) * 3);
+		c.getInput().setCursorPos((125 + 8 + 8) * 3, (37 + 8 + 8) * 3); // the helmet has been used
 		c.waitTicks(4);
 		shot("details-tool");
 		c.runOnClient(mc -> {
@@ -520,6 +521,7 @@ public class ScreensTest implements FabricClientGameTest {
 			c.runOnClient(mc -> Features.OUTLINE.set(false));
 			c.runOnClient(mc -> Features.NO_BOARD.set(false));
 
+			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~2 minecraft:air");
 			// a friend with OXYGEN on the same server
 			c.runOnClient(mc -> {
 				AbstractClientPlayer robin = new RemotePlayer(mc.level, new GameProfile(UUID.fromString("7a51c2a5-0000-4000-8000-000000000001"), "Robin")) {

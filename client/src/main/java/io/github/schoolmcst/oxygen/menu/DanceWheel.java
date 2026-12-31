@@ -43,11 +43,12 @@ public final class DanceWheel extends OxScreen {
 			ui.frame(x, y, side, side, Skin.white(0.10f));
 			if (on) ui.lit(x, y, side, side, 0.34f, 1f);
 			ui.g.enableScissor(x + 1, y + 1, x + side - 1, y + side - 14);
-			Person.draw(ui.g, x + side / 2f, y + side - 17, side * 0.58f, 0, 0, 0, d);
+			Person.draw(ui.g, x + side / 2f, y + side - 17, side * 0.58f, d.view(), 0, 0, d);
 			ui.g.disableScissor();
 			ui.center(Skin.small(ui.trimSmall(d.name(), side - 4)), x + side / 2, y + side - 13, on ? Skin.TEXT : Skin.MUTED);
 		}
 		int mid = width / 2, my = height / 2;
+		ui.slab(x0 + side + GAP, y0 + side + GAP, side, side, 0xB0121528);
 		ui.center(Skin.heavy(pick == null ? "Pick one" : pick.name()), mid, my - 12, Skin.TEXT);
 		ui.center(Skin.small("Scroll for more"), mid, my + 2, Skin.MUTED);
 		for (int i = 0; i < pages(); i++) ui.slab(mid - pages() * 4 + i * 8 + 2, my + 15, 4, 4, 2, Skin.white(i == page ? 0.95f : 0.30f));

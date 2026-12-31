@@ -415,7 +415,7 @@ public final class ClientMenu extends OxScreen {
 			if (ty + h < top || ty > top + high + FOOT) continue;
 			ui.card("dance" + d.id(), x, ty, w, h);
 			if (dancing == d) ui.lit(x, ty, w, h, 0.30f, 1f);
-			Person.draw(ui.g, x + w / 2f, ty + h - 18, 42, 0, 0, 0, d);
+			Person.draw(ui.g, x + w / 2f, ty + h - 18, 42, d.view(), 0, 0, d);
 			ui.center(Skin.small(ui.trimSmall(d.name(), w - 6)), x + w / 2, ty + h - 13, dancing == d ? Skin.TEXT : Skin.MUTED);
 			ui.focus("dance" + d.id(), x, ty, w, h);
 			ui.zone("dance" + d.id(), x, ty, w, h, () -> dancing = dancing == d ? null : d);
@@ -494,7 +494,7 @@ public final class ClientMenu extends OxScreen {
 		ui.block();
 		g.nextStratum();
 		boolean on = asking && Look.mine().equals(Skins.shown());
-		int w = asking ? 250 : 236, h = adding ? 122 : asking ? on ? 104 : 142 : 92, x = (width - w) / 2, y = height / 2 - h / 2 - 4;
+		int w = asking ? 250 : 236, h = adding ? 122 : asking ? on ? 104 : 126 : 92, x = (width - w) / 2, y = height / 2 - h / 2 - 4;
 		ui.dialog(x, y, w, h);
 		if (asking) {
 			ui.text(Skin.title(on ? "Friends see it" : "Show friends?"), x + 15, y + 14, Skin.TEXT);
