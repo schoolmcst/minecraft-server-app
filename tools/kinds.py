@@ -3,8 +3,9 @@
 Minecraft Launcher does that, and has to get to its main menu.
       kinds.py <folder with the release> <folder for pictures> <what>...
 What is loader:version (forge:1.20.1, neoforge:26.4.1, vanilla:1.21.11, fabric:1.20.1, oxygen:26.4.1), pack:<name at Modrinth>, or
-broken:loader:version, where a mod is missing and the launcher has to notice, or look: pictures of every page of the launcher."""
-import glob, http.server, json, os, re, shutil, subprocess, sys, threading, time, zipfile
+broken:loader:version, where a mod is missing and the launcher has to notice, join:loader:version, which goes straight onto a server,
+looks:loader:version, with a shader and a texture pack, or look: pictures of every page of the launcher."""
+import glob, http.server, io, json, os, re, shutil, socket, struct, subprocess, sys, threading, time, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import runtime
@@ -185,6 +186,128 @@ def launcher(*args):
                            *args], capture_output=True, text=True, encoding='utf-8', errors='replace')
 
 
+class Server:
+    """A stand-in for a Minecraft server: it answers the question of the server list, and writes down who comes to play."""
+    def __init__(self, port, name, protocol, people=()):
+        self.came, self.asked = [], 0
+        self.says = {'version': {'name': name, 'protocol': protocol}, 'players': {'max': 20, 'online': len(people), 'sample': [{'name': n, 'id': f'11111111-1111-1111-1111-11111111111{i}'} for i, n in enumerate(people)]}, 'description': {'text': 'A server for tests'}}
+        self.s = socket.create_server(('127.0.0.1', port))
+        threading.Thread(target=self.serve, daemon=True).start()
+
+    def serve(self):
+        while True:
+            try:
+                c, _ = self.s.accept()
+            except OSError:
+                return
+            threading.Thread(target=self.one, args=(c,), daemon=True).start()
+
+    @staticmethod
+    def number(f):
+        v = 0
+        for i in range(5):
+            b = f.read(1)[0]
+            v |= (b & 127) << 7 * i
+            if not b & 128:
+                return v
+
+    @staticmethod
+    def packed(v):
+        out = b''
+        while v > 127:
+            out += bytes([v & 127 | 128])
+            v >>= 7
+        return out + bytes([v])
+
+    def one(self, c):
+        try:
+            f = c.makefile('rb')
+            text = lambda d: d.read(self.number(d)).decode()
+            packet = lambda: io.BytesIO(f.read(self.number(f)))
+            send = lambda b: c.sendall(self.packed(len(b)) + b)
+            say = lambda o: send(b'\0' + self.packed(len(json.dumps(o))) + json.dumps(o).encode())
+            d = packet()
+            self.number(d)
+            protocol, host = self.number(d), text(d)
+            d.read(2)
+            if self.number(d) == 1:
+                self.asked += 1
+                packet()
+                say(self.says)
+                d = packet()
+                send(d.getvalue())
+            else:
+                d = packet()
+                self.number(d)
+                self.came.append((protocol, text(d), host))
+                say({'text': 'You were here'})
+                time.sleep(1)
+        except (OSError, IndexError):
+            pass
+        c.close()
+
+
+def numbers():
+    return {l.split()[0]: int(l.split()[1]) for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'res', 'protocols.txt')) if l[0] != '#'}
+
+
+def straight(kind, v):
+    """Straight onto a server: the game has to knock there by itself, with the right version."""
+    print(f'\n===== join:{kind}:{v}')
+    server = Server(25590, 'Paper ' + v, numbers()[v], ('Maple', '.Juno'))
+    try:
+        print(launcher('--prepare', v, '--with', kind, '--ask', 'localhost:25590').stdout[-600:])
+        r = launcher('--prepare', v, '--with', kind, '--on', 'localhost:25590')
+        print(r.stdout[-600:], r.stderr[-1500:])
+        all = json.load(open(os.path.join(MC, 'launcher_profiles.json'), encoding='utf-8'))['profiles']
+        cmd, place = command(max(all.values(), key=lambda p: p.get('lastUsed', '')))
+        print('says', cmd[-8:])
+        log = os.path.join(PICS, f'join-{kind}-{v}.log')
+        p = subprocess.Popen(cmd, cwd=place, stdout=open(log, 'wb'), stderr=subprocess.STDOUT)
+        end = time.time() + 420
+        while p.poll() is None and time.time() < end and not server.came:
+            time.sleep(1)
+        time.sleep(5)
+        code = p.poll()
+        picture(f'join-{kind}-{v}')
+        p.kill()
+        p.wait()
+        print('came:', server.came, 'asked:', server.asked)
+        print('\n'.join(l[:230] for l in open(log, encoding='utf-8', errors='replace').read().splitlines() if re.search(r'Connecting to|ignored arg|Disconnect|/FATAL', l)))
+        if not server.came:
+            print(open(log, encoding='utf-8', errors='replace').read()[-3500:])
+            return f'nobody came to the server ({code})'
+        return None if server.came[0][:2] == (numbers()[v], 'Player0') else 'somebody else came to the server'
+    finally:
+        server.s.close()
+
+
+def looks(kind, v):
+    """With a shader and a texture pack from Modrinth switched on in the launcher, the game has to load both."""
+    print(f'\n===== looks:{kind}:{v}')
+    r = launcher('--prepare', v, '--with', kind, '--shader', 'complementary-reimagined', '--texture', 'fresh-animations')
+    print(r.stdout[-1500:], r.stderr[-1500:])
+    if r.returncode:
+        return 'the launcher could not get them'
+    all = json.load(open(os.path.join(MC, 'launcher_profiles.json'), encoding='utf-8'))['profiles']
+    cmd, place = command(max(all.values(), key=lambda p: p.get('lastUsed', '')))
+    log = os.path.join(PICS, f'looks-{kind}-{v}.log')
+    p = subprocess.Popen(cmd, cwd=place, stdout=open(log, 'wb'), stderr=subprocess.STDOUT)
+    end, text = time.time() + 420, ''
+    while p.poll() is None and time.time() < end and not re.search(READY, text):
+        time.sleep(2)
+        text = open(log, encoding='utf-8', errors='replace').read()
+    time.sleep(15)
+    picture(f'looks-{kind}-{v}')
+    p.kill()
+    p.wait()
+    text = open(log, encoding='utf-8', errors='replace').read()
+    print('\n'.join(l[:400] for l in text.splitlines() if re.search(r'[Ss]haderpack|[Ss]hader pack|Reloading ResourceManager|resource pack', l)))
+    if not re.search(r'(?i)shader ?pack: ?ComplementaryReimagined', text):
+        return 'the shader is not on'
+    return None if re.search(r'Reloading ResourceManager.*FreshAnimations', text) else 'the texture pack is not on'
+
+
 def broken(kind, v):
     """A mod that can't work because another one is missing: does the launcher say so in plain words?"""
     print(f'\n===== broken:{kind}:{v}')
@@ -222,6 +345,10 @@ def look():
     print('\n===== look')
     told = os.path.join(WORK, 'told.txt')
     print(launcher('--prepare', '26.4.1', '--with', 'fabric').stdout[-300:])  # so that there are some mods to see
+    friends, big = Server(25591, 'Paper 26.4.1', numbers()['26.4.1'], ('Maple', '.Juno')), Server(25592, 'Paper 1.21.11', numbers()['1.21.11'])
+    text = lambda x: struct.pack('>H', len(x.encode())) + x.encode()
+    with open(os.path.join(MC, 'servers.dat'), 'wb') as f:
+        f.write(b'\x0a\0\0\x09' + text('servers') + b'\x0a' + struct.pack('>i', 3) + b''.join(b'\x08' + text('name') + text(n) + b'\x08' + text('ip') + text(ip) + b'\0' for n, ip in (('Friends', 'localhost:25591'), ('Building club', 'localhost:25592'), ('Hypixel', 'hypixel.net'))) + b'\0')
     large = [] if WIN else ['-Dsun.java2d.uiScale.enabled=true', '-Dsun.java2d.uiScale=2']  # sharp pictures
     p = subprocess.Popen(['java', *large, '-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8094/', '-Doxygen.noupdate=true', '-Doxygen.tell=' + told, '-jar', os.path.join(DIST, 'oxygen-launcher.jar')],
                          stdout=open(os.path.join(PICS, 'look.log'), 'wb'), stderr=subprocess.STDOUT)
@@ -233,7 +360,8 @@ def look():
     try:
         w.picture('look-main')
         for steps, name, secs in ((['Modpacks'], 'packs', 9), (['Adventure'], 'packs-adventure', 9), (['Close', 'Forge', 'Change version'], 'versions-forge', 1), (['Vanilla', 'Snapshots'], 'versions-snapshots', 1),
-                                  (['Close', 'Fabric', 'Mods', 'Popular'], 'mods', 9), (['Magic'], 'mods-magic', 9), (['Yours'], 'mods-yours', 3), (['Close', 'Worlds'], 'worlds', 1), (['Close', 'Screenshots'], 'photos', 2), (['Close', 'NeoForge'], 'neoforge', 1)):
+                                  (['Close', 'Fabric', 'Mods', 'Popular'], 'mods', 9), (['Magic'], 'mods-magic', 9), (['Yours'], 'mods-yours', 3), (['Close', 'Shaders'], 'shaders', 9), (['Textures'], 'textures', 9),
+                                  (['Close', 'All servers'], 'servers', 4), (['Close', 'Worlds'], 'worlds', 1), (['Close', 'Pictures'], 'photos', 2), (['Close', 'NeoForge'], 'neoforge', 1)):
             for x in steps:
                 w.press(told, x)
             time.sleep(secs)
@@ -270,8 +398,8 @@ def play(what):
     if what == 'look':
         return look()
     kind, v = what.split(':', 1)
-    if kind == 'broken':
-        return broken(*v.split(':'))
+    if kind in ('broken', 'join', 'looks'):
+        return {'broken': broken, 'join': straight, 'looks': looks}[kind](*v.split(':'))
     name = what.replace(':', '-')
     print(f'\n===== {what}')
     start = time.time()

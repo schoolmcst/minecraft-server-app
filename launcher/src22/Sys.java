@@ -382,4 +382,39 @@ final class Sys {
         }
         for (MemorySegment k : kids) walk(k, depth + 1, things, objects);
     }
+
+    // ------------------------------------------------------------------ the internet
+
+    /** Where a service of this name is ("SRV record"), as host:port; null when nobody says. Windows asks the name server that it always asks. */
+    static String service(String name) {
+        if (!Kit.WINDOWS) return null;
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment out = a.allocate(8, 8);
+            int r = (int) find("dnsapi", "DnsQuery_W", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_SHORT, JAVA_INT, ADDRESS, ADDRESS, ADDRESS)).invokeExact(text(a, name), (short) 33, 0, NULL, out, NULL);
+            MemorySegment first = out.get(ADDRESS, 0);
+            if (r != 0 || first.equals(NULL)) return null;
+            String got = null;
+            for (MemorySegment at = first; got == null && !at.equals(NULL); ) {
+                MemorySegment one = at.reinterpret(48); // where the next one is, its name, kind, length, flags, two numbers; then for this kind: its host, priority, weight, port
+                if (one.get(JAVA_SHORT, 16) == 33) got = until0(one.get(ADDRESS, 32)) + ":" + (one.get(JAVA_SHORT, 44) & 0xffff);
+                at = one.get(ADDRESS, 0);
+            }
+            find("dnsapi", "DnsFree", FunctionDescriptor.ofVoid(ADDRESS, JAVA_INT)).invokeExact(first, 1);
+            return got;
+        } catch (Throwable t) {
+            System.err.println("service: " + t);
+            return null;
+        }
+    }
+
+    private static String until0(MemorySegment p) {
+        MemorySegment all = p.reinterpret(600);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 300; i++) {
+            char c = all.getAtIndex(JAVA_CHAR, i);
+            if (c == 0) break;
+            b.append(c);
+        }
+        return b.toString();
+    }
 }

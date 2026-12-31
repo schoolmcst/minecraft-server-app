@@ -1,5 +1,5 @@
-// The launcher's one window: you on the bank of the lake, Play below you, what to play with below that, and the settings, your mods, worlds
-// and screenshots on a bar at the bottom.
+// The launcher's one window: you on the bank of the lake, Play below you with your last world and your server on its two sides, what to
+// play with below that, and the settings, your mods, shaders, worlds and screenshots on a bar at the bottom.
 
 import java.awt.*;
 import java.awt.event.*;
@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.List;
 import javax.swing.*;
+import javax.swing.Timer;
 
 final class Window extends JFrame {
     private Catalog catalog;
@@ -17,20 +18,29 @@ final class Window extends JFrame {
     private final Versions versions = new Versions(all, this::version, this::back);
     private final PackPage packs = new PackPage(all, this::pack, this::take, this::back);
     private final ModPage modPage = new ModPage(all, this::back);
-    private final WorldPage worldPage = new WorldPage(all, this::back);
+    private final LooksPage looksPage = new LooksPage(all, this::boosted, this::back);
+    private final WorldPage worldPage = new WorldPage(all, this::enter, this::back);
+    private final ServerPage serverPage = new ServerPage(all, this::join, this::back);
     private final PhotoPage photoPage = new PhotoPage(all, this::back);
+    private final YearPage yearPage = new YearPage(all, this::back);
     private final Look.Btn play = new Look.Btn("Play", null, true, this::play);
     private final Map<Loader, Look.Pick> with = new EnumMap<>(Loader.class);
     private final Look.Pick modpacks = new Look.Pick(Look.Icon.LAYERS, "Modpacks", this::modpacks);
     private final Look.Drop change = new Look.Drop("Change version", this::pick);
+    private Worlds.World latest; // the one that was played last, and the server
+    private Servers.Server home;
+    private final Look.Go world = new Look.Go(Look.Icon.GLOBE, () -> enter(latest)), server = new Look.Go(Look.Icon.RACK, () -> { if (home != null) join(home); else open(serverPage); });
+    private final Look.Tiny worldsAll = new Look.Tiny(Look.Icon.NEXT, "All worlds", () -> open(worldPage)), serversAll = new Look.Tiny(Look.Icon.NEXT, "All servers", () -> open(serverPage));
+    private final Timer friends = new Timer(40_000, e -> friends());
+    private boolean told; // who is playing, once each time OXYGEN opens
     private final Look.Btn account = new Look.Btn("Sign in", null, false, this::account);
     private final Look.Btn fix = new Look.Btn("", null, false, this::fix); // under what there is to say, when one click can mend it
     private Runnable cure;
     private final Look.Btn copy = new Look.Btn("Copy code", null, false, () -> copy(true)), page = new Look.Btn("Open page", null, false, this::browse), stop = new Look.Btn("Cancel", null, false, () -> stopped = true);
     private final Look.Btn less = new Look.Btn("", Look.Icon.MINUS, false, () -> memory(-1)), more = new Look.Btn("", Look.Icon.PLUS, false, () -> memory(1));
     private final Look.Cell boost = new Look.Cell(Look.Icon.BOLT, "FPS boost", true, !"no".equals(Kit.get("boost", "yes")), this::boost);
-    private final Look.Cell mods = new Look.Cell(Look.Icon.PUZZLE, "Mods", false, false, () -> open(modPage)), worlds = new Look.Cell(Look.Icon.GLOBE, "Worlds", false, false, () -> open(worldPage)),
-            photos = new Look.Cell(Look.Icon.PHOTO, "Screenshots", false, false, () -> open(photoPage));
+    private final Look.Cell mods = new Look.Cell(Look.Icon.PUZZLE, "Mods", false, false, () -> open(modPage)), looks = new Look.Cell(Look.Icon.SPARKLE, "Shaders", false, false, () -> open(looksPage)), worlds = new Look.Cell(Look.Icon.GLOBE, "Worlds", false, false, () -> open(worldPage)),
+            photos = new Look.Cell(Look.Icon.PHOTO, "Pictures", false, false, () -> open(photoPage));
     private final Hero hero = new Hero();
     private String line = "Loading the version list…"; // what there is to say; null for nothing
     private double share = -1;
@@ -67,6 +77,7 @@ final class Window extends JFrame {
         });
         able(false);
         settings();
+        friends.start();
     }
 
     /** What can be pressed while nothing is being started. */
@@ -75,7 +86,7 @@ final class Window extends JFrame {
         change.setEnabled(yes);
         modpacks.setEnabled(yes);
         for (Look.Pick p : with.values()) p.setEnabled(yes);
-        for (JComponent c : List.of(mods, worlds, photos, boost, less, more)) c.setEnabled(yes);
+        for (JComponent c : List.of(mods, looks, worlds, photos, boost, less, more, world, server, worldsAll, serversAll)) c.setEnabled(yes);
     }
 
     // ------------------------------------------------------------------ what to play
@@ -141,8 +152,27 @@ final class Window extends JFrame {
         }
         getRootPane().setDefaultButton(null);
         if (p == modPage) modPage.open(this, chosen, "");
+        else if (p == looksPage) looksPage.open(this, chosen);
         else if (p == worldPage) worldPage.open(this, chosen);
+        else if (p == serverPage) serverPage.open(this, catalog, chosen, home == null);
+        else if (p == yearPage) yearPage.open(this);
         else photoPage.open(this);
+    }
+
+    /** Around New Year it says once that there is something to look back at. A click on yourself shows it at any time. */
+    private void year() {
+        java.time.LocalDate d = java.time.LocalDate.now();
+        int y = YearPage.current();
+        if (d.getMonthValue() != 1 && (d.getMonthValue() != 12 || d.getDayOfMonth() < 20) || String.valueOf(y).equals(Kit.get("year", null))) return;
+        Thread.ofVirtual().start(() -> {
+            if (!Year.any(y)) return;
+            SwingUtilities.invokeLater(() -> {
+                if (busy || line != null || getGlassPane().isVisible()) return;
+                Kit.set("year", String.valueOf(y));
+                line = (d.getDayOfYear() == 1 ? "Happy New Year! " : "") + "Your " + y + " in Minecraft is ready.";
+                offer("Show me", () -> open(yearPage));
+            });
+        });
     }
 
     /** A page was closed. */
@@ -175,8 +205,14 @@ final class Window extends JFrame {
     }
 
     private void choose(Setup s, String hello) {
-        chosen = s;
         Kit.set("loader", s.pack != null ? "pack" : s.loader.id());
+        show(s, hello);
+    }
+
+    private void show(Setup s, String hello) {
+        chosen = s;
+        latest = null;
+        home = null;
         play.below = s.below();
         play.repaint();
         change.setText(s.pack != null ? "Change modpack" : "Change version");
@@ -230,7 +266,7 @@ final class Window extends JFrame {
 
     /** A mod, a modpack, a resource pack, a shader pack or a world: each goes to where it belongs. */
     private void take(Path f) {
-        for (Page p : new Page[]{versions, packs, modPage, worldPage, photoPage}) p.close();
+        for (Page p : new Page[]{versions, packs, modPage, looksPage, worldPage, serverPage, photoPage, yearPage}) p.close();
         Setup s = chosen;
         new Thread(() -> {
             try {
@@ -262,6 +298,13 @@ final class Window extends JFrame {
         settings();
     }
 
+    /** A shader was picked: what shows it comes with the FPS boost. */
+    private void boosted() {
+        if (boost.isSelected() || chosen.pack != null || Looks.shader(chosen) == null) return;
+        boost.setSelected(true);
+        boost();
+    }
+
     private void settings() {
         boost.value = !boost.isSelected() ? "Off" : chosen != null && chosen.loader == Loader.VANILLA ? "Faster Java" : "On";
         hero.arrange();
@@ -276,14 +319,100 @@ final class Window extends JFrame {
             int m = s.mods() == null ? 0 : Mods.own(s), w = Worlds.count(s), p = PhotoPage.count();
             if (s.pack != null && m == 0) m = s.pack.mods;
             int all = m;
+            String shader = s.mods() == null ? "Textures" : Objects.requireNonNullElse(Looks.shaderName(s), "Off");
+            Worlds.World last = Jump.worlds(s.game.id) ? Worlds.all(s).stream().filter(Worlds.World::enters).findFirst().orElse(null) : null;
+            Servers.Server there = Servers.last(s, Servers.all(s));
             SwingUtilities.invokeLater(() -> {
                 if (mine != counting) return;
+                boolean other = there != null && (home == null || !home.ip.equals(there.ip));
+                latest = last;
+                home = there;
+                cards();
+                if (other) friends();
                 mods.value = s.mods() == null ? "None in Vanilla" : all == 0 ? "Add some" : all + " in here";
+                looks.value = shader;
                 worlds.value = w == 0 ? "None yet" : w == 1 ? "1 world" : w + " worlds";
                 photos.value = p == 0 ? "None yet" : String.valueOf(p);
                 hero.repaint();
             });
         }, "count").start();
+    }
+
+    // ------------------------------------------------------------------ straight to where you played last
+
+    /** What the two cards next to Play say. */
+    private void cards() {
+        if (chosen == null) return;
+        if (latest != null) world.show(latest.name, ago(latest.played) + (latest.game != null && !latest.game.equals(chosen.game.id) ? "  ·  " + latest.game : ""), null, latest.icon());
+        if (home != null) server.show(home.name, home.asked ? home.who() : "Asking…", ServerPage.dot(home), home.icon == null ? null : "base64:" + home.icon);
+        else server.show("Add your server", "Then it's one click away", null, null);
+        hero.arrange();
+    }
+
+    /** Just now, 35 minutes ago, 3 hours ago, yesterday, Saturday, Dec 3, or with the year. */
+    static String ago(long when) {
+        java.time.ZonedDateTime t = java.time.Instant.ofEpochMilli(when).atZone(java.time.ZoneId.systemDefault()), now = java.time.ZonedDateTime.now();
+        long min = java.time.Duration.between(t, now).toMinutes(), days = java.time.temporal.ChronoUnit.DAYS.between(t.toLocalDate(), now.toLocalDate());
+        if (min < 2) return "Just now";
+        if (min < 60) return min + " minutes ago";
+        if (days == 0) return min < 120 ? "1 hour ago" : min / 60 + " hours ago";
+        if (days == 1) return "Yesterday";
+        return java.time.format.DateTimeFormatter.ofPattern(days < 7 ? "EEEE" : t.getYear() == now.getYear() || days < 200 ? "MMM d" : "MMM d, yyyy", Locale.ENGLISH).format(t);
+    }
+
+    /** Looks who is on that server, and says it once if somebody is. */
+    private void friends() {
+        Servers.Server v = home;
+        Setup s = chosen;
+        if (v == null || s == null || busy || v.asked && !isActive()) return;
+        Thread.ofVirtual().start(() -> {
+            Servers.ask(v, s.game.id);
+            SwingUtilities.invokeLater(() -> {
+                if (v != home) return;
+                cards();
+                if (told || busy || line != null || !news.isEmpty() || hero.getParent() == null || getGlassPane().isVisible() || v.now == null || v.now.names().isEmpty() || !v.who().contains(v.now.names().get(0))) return;
+                told = true;
+                line = v.who() + " " + v.name + " right now."; // "Alex and Sam are on" that server
+                offer(v.now.names().size() == 1 ? "Join " + v.now.names().get(0) : "Join them", () -> join(v));
+            });
+        });
+    }
+
+    /** Onto a server with one click, with the Minecraft version that it wants. */
+    private void join(Servers.Server v) {
+        if (busy || chosen == null || v == null) return;
+        if (!v.asked) { // somebody is quicker than the answer
+            work(true);
+            say("Asking " + v.name, 0, false);
+            Setup s = chosen;
+            Thread.ofVirtual().start(() -> {
+                Servers.ask(v, s.game.id);
+                SwingUtilities.invokeLater(() -> {
+                    work(false);
+                    join(v);
+                });
+            });
+            return;
+        }
+        Servers.played(v);
+        go(Servers.fit(catalog, chosen, v.now).to(new Jump(true, v.ip, v.name)), null);
+    }
+
+    /** Into a world with one click. A world from a newer Minecraft starts with that one; one from an older Minecraft gets a backup first, because it changes for good. */
+    private void enter(Worlds.World w) {
+        if (busy || chosen == null || w == null) return;
+        if (Worlds.open(w.at)) {
+            say(w.name + " is open in Minecraft already.", -1, true);
+            return;
+        }
+        Setup s = chosen;
+        Catalog.Version of = w.game == null || s.apart() ? null : catalog.find(w.game);
+        int then = catalog.versions.indexOf(of), now = catalog.versions.indexOf(s.game); // the newest one is the first
+        if (of != null && then < now) for (Loader l : List.of(s.loader, Loader.OXYGEN, Loader.FABRIC, Loader.VANILLA)) if (of.with(l)) {
+            s = new Setup(of, l);
+            break;
+        }
+        go(s.to(new Jump(false, w.at.getFileName().toString(), w.name)), of != null && then > now ? w : null);
     }
 
     // ------------------------------------------------------------------ what is in the window
@@ -307,6 +436,11 @@ final class Window extends JFrame {
 
                 @Override
                 public void mousePressed(MouseEvent e) { // a click takes the message away
+                    if (you(e.getPoint())) {
+                        setCursor(null);
+                        Window.this.open(yearPage);
+                        return;
+                    }
                     if (!on(e)) return;
                     line = null;
                     cure = null;
@@ -315,16 +449,23 @@ final class Window extends JFrame {
                 }
 
                 @Override
-                public void mouseMoved(MouseEvent e) { setCursor(on(e) ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : null); }
+                public void mouseMoved(MouseEvent e) { setCursor(on(e) || you(e.getPoint()) ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : null); }
             };
             addMouseListener(m);
             addMouseMotionListener(m);
+            ToolTipManager.sharedInstance().registerComponent(this);
         }
 
+        /** Whether that is on yourself. */
+        private boolean you(Point p) { return share < 0 && code == null && chosen != null && !talk.contains(p) && Math.abs(p.x - getWidth() / 2) < Math.min(tall(), 210) * 0.24 && p.y < floor() && p.y > floor() - Math.min(tall(), 210) * 0.95; }
+
+        @Override
+        public String getToolTipText(MouseEvent e) { return you(e.getPoint()) ? "Your year in Minecraft" : null; }
+
         void fill() {
-            add(play);
+            for (JComponent c : List.of(play, worldsAll, serversAll, world, server)) add(c); // the first ones are on top
             with.values().forEach(this::add);
-            for (JComponent c : List.of(modpacks, change, boost, less, more, mods, worlds, photos)) add(c);
+            for (JComponent c : List.of(modpacks, change, boost, less, more, mods, looks, worlds, photos)) add(c);
             for (JComponent c : List.of(copy, page, stop, account, fix)) {
                 c.setVisible(false);
                 add(c);
@@ -350,14 +491,14 @@ final class Window extends JFrame {
 
         /** Puts everything into its place, and the glass under it. */
         void arrange() {
-            int all = getWidth(), mid = all / 2, w = Math.min(all, 990), left = mid - w / 2, y = bar();
+            int all = getWidth(), mid = all / 2, w = Math.min(all, 1180), left = mid - w / 2, y = bar();
             if (all < 100) return;
             glass.clear();
             Dimension d = account.getPreferredSize();
             account.setBounds(all - d.width, 2, d.width, d.height);
 
             // the bar
-            int[] part = {204, 222, 176, 176, 196};
+            int[] part = {206, 232, 146, 158, 146, 146};
             int whole = 0, x = left, done = 0;
             for (int p : part) whole += p;
             Rectangle[] r = new Rectangle[part.length];
@@ -371,14 +512,26 @@ final class Window extends JFrame {
             more.setBounds(memory.x + memory.width - 8 - 32, y + (BAR - 32) / 2, 32, 32);
             less.setBounds(memory.x + memory.width - 8 - 32 - 6 - 32, y + (BAR - 32) / 2, 32, 32);
             mods.setBounds(r[2]);
-            worlds.setBounds(r[3]);
-            photos.setBounds(r[4]);
+            looks.setBounds(r[3]);
+            worlds.setBounds(r[4]);
+            photos.setBounds(r[5]);
             pane(new Rectangle(left, y, w, BAR), 20);
 
             // Play, what to play with, and the version; while something is being started, how far it is
             boolean works = share >= 0;
             y = floor() + 14;
             play.setBounds(mid - PLAY_W / 2, y, PLAY_W, PLAY_H);
+            int side = Math.min(272, mid - PLAY_W / 2 - 14);
+            boolean beside = code == null && !works && side >= 190 && chosen != null;
+            world.setBounds(mid - PLAY_W / 2 - 12 - side, y, side, Look.Go.H);
+            server.setBounds(mid + PLAY_W / 2 + 12, y, side, Look.Go.H);
+            worldsAll.setBounds(world.getX() + side - 38, y + 17, 30, 30);
+            serversAll.setBounds(server.getX() + side - 38, y + 17, 30, 30);
+            world.setVisible(beside && latest != null);
+            server.setVisible(beside);
+            worldsAll.setVisible(world.isVisible());
+            serversAll.setVisible(server.isVisible());
+            for (JComponent c : List.of(world, server)) if (c.isVisible()) pane(c.getBounds(), 16);
             y += PLAY_H + NEXT;
             List<Look.Pick> row = new ArrayList<>(with.values());
             row.add(modpacks);
@@ -478,7 +631,7 @@ final class Window extends JFrame {
                 for (int i = 0; i < Math.min(9, said.size()); i++) p.text(said.get(i), Look.BODY, SAY, talk.x + 20, talk.y + 26 + i * 20, bad ? Look.WARN : Look.white(236), 0);
                 if (chosen != null) p.icon(Look.Icon.CROSS, talk.x + talk.width - 17, talk.y + 19, 12, Look.white(130));
             }
-            for (JComponent c : List.of(boost, mods, worlds)) p.down(c.getX() + c.getWidth() + 6, bar() + 16, BAR - 32, Look.white(30));
+            for (JComponent c : List.of(boost, mods, looks, worlds)) p.down(c.getX() + c.getWidth() + 6, bar() + 16, BAR - 32, Look.white(30));
             p.down(memory.x + memory.width + 6, bar() + 16, BAR - 32, Look.white(30));
             p.move(memory.x, memory.y);
             Look.face(p, Look.Icon.CHIP, "Memory", gb() == 0 ? "Automatic" : gb() + " GB", memory.width, memory.height, less.isEnabled(), false, 80);
@@ -517,6 +670,7 @@ final class Window extends JFrame {
                     if (p != null && c.find(p.mc) != null) {
                         choose(new Setup(c.find(p.mc), p.loader, p), null);
                         before(chosen);
+                        year();
                         return;
                     }
                     Loader l = Loader.of(Kit.get("loader", null), null);
@@ -529,6 +683,7 @@ final class Window extends JFrame {
                     if (v == null) return;
                     choose(new Setup(v, l), c.reached ? null : "OXYGEN's own files can't be reached right now, so its menus are missing. Try again in a few minutes.");
                     before(chosen);
+                    year();
                 });
                 Pack.all(); // large packs of the CurseForge app take a moment the first time; later the page is there at once
             } catch (Exception e) {
@@ -562,18 +717,21 @@ final class Window extends JFrame {
     /** Remembers when it was started, so that a crash can be explained, also the next time OXYGEN opens. */
     private static long started(Setup s) {
         long now = System.currentTimeMillis() - 2000;
-        Kit.set("started", now + " " + s.key());
+        Kit.set("started", now + " " + s.key() + (s.pack == null ? " " + s.loader.id() + " " + s.game.id : ""));
         return now;
     }
 
     /** Whether the last game crashed after OXYGEN was gone already. Says it once. */
     private void before(Setup s) {
-        String[] last = Kit.get("started", "").split(" ", 2);
-        if (last.length < 2 || !last[1].equals(s.key())) return;
+        String[] last = Kit.get("started", "").split(" ");
+        if (last.length < 2) return;
+        Catalog.Version v = last.length < 4 ? null : catalog.find(last[3]); // it may have been the version that a server wanted
+        Setup was = last[1].equals(s.key()) ? s : v == null ? null : new Setup(v, Loader.of(last[2], Loader.VANILLA));
+        if (was == null) return;
         new Thread(() -> {
-            Crash.Found f = Crash.look(s, Long.parseLong(last[0]), Crash.Sure.NO);
+            Crash.Found f = Crash.look(was, Long.parseLong(last[0]), Crash.Sure.NO);
             try {
-                if (f != null && !f.mark().equals(Kit.get("crash", null))) crashed(s, f);
+                if (f != null && !f.mark().equals(Kit.get("crash", null))) crashed(was, f);
             } catch (InterruptedException ignored) { }
         }, "crash").start();
     }
@@ -594,7 +752,13 @@ final class Window extends JFrame {
         }
         say(f.said(), -1, true);
         SwingUtilities.invokeLater(() -> {
-            if (busy || !s.equals(chosen)) return;
+            if (busy) return;
+            if (!s.equals(chosen)) { // it was the version that a server or a world wanted
+                show(new Setup(s.game, s.loader, s.pack), null);
+                line = f.said();
+                bad = true;
+                hero.arrange();
+            }
             if (!f.off().isEmpty() && f.off().stream().anyMatch(m -> !m.ours)) offer(f.off().size() == 1 ? "Switch it off" : "Switch them off", () -> {
                 try {
                     for (Mods.Mod m : f.off()) Mods.turn(m, false);
@@ -629,14 +793,37 @@ final class Window extends JFrame {
         if (what != null) what.run();
     }
 
-    private void play() {
-        if (busy || chosen == null) return;
-        if (SignIn.possible() && !unlisted) direct();
-        else official();
+    private void play() { if (chosen != null) go(chosen, null); }
+
+    /** Starts this, after a copy of {@code first} if there is one to make. */
+    private void go(Setup s, Worlds.World first) {
+        if (busy) return;
+        if (first != null) {
+            work(true);
+            new Thread(() -> {
+                boolean done = false;
+                try {
+                    Worlds.save(s, first, d -> say("Making a backup of " + first.name + " first", d, false));
+                    done = true;
+                } catch (IOException e) {
+                    say(trouble(e), -1, true);
+                }
+                boolean ok = done;
+                SwingUtilities.invokeLater(() -> {
+                    work(false);
+                    if (ok) go(s, null);
+                });
+            }, "backup").start();
+            return;
+        }
+        play.below = s.jump != null && s.game != chosen.game ? s.jump.name() + ", " + s.game.id : s.jump != null ? s.jump.name() : s.below();
+        if (SignIn.possible() && !unlisted) direct(s);
+        else official(s);
     }
 
     private void work(boolean on) {
         busy = on;
+        if (!on && chosen != null) play.below = chosen.below();
         all.calm(on);
         able(!on && chosen != null);
         account.setEnabled(!on);
@@ -644,8 +831,7 @@ final class Window extends JFrame {
     }
 
     /** Starts the game itself, once the player is signed in. The Minecraft Launcher stays closed. */
-    private void direct() {
-        Setup s = chosen;
+    private void direct(Setup s) {
         boolean fast = boost.isSelected();
         work(true);
         new Thread(() -> {
@@ -663,11 +849,11 @@ final class Window extends JFrame {
             } catch (SignIn.Refused e) {
                 if (e.why == SignIn.Why.NOT_LISTED) {
                     unlisted = true;
-                    next = this::official;
+                    next = () -> official(s);
                 } else say(e.getMessage(), -1, true);
             } catch (Exception e) {
                 e.printStackTrace();
-                if (offline(e)) next = this::official; // it can start games it already has without the internet
+                if (offline(e)) next = () -> official(s); // it can start games it already has without the internet
                 else say(trouble(e), -1, true);
             }
             Runnable then = next;
@@ -788,6 +974,7 @@ final class Window extends JFrame {
             if (!there && (Sys.able() ? Sys.window(p.pid()) != 0 : ear.opened())) {
                 there = true;
                 SwingUtilities.invokeLater(() -> setVisible(false));
+                Prepare.forget(s);
             }
             if (there) n++;
         }
@@ -821,6 +1008,7 @@ final class Window extends JFrame {
     private void follow(Hands hands, Hands.End e, Setup s, long since) throws InterruptedException {
         SwingUtilities.invokeLater(() -> setVisible(false));
         Sys.front(e.window());
+        Prepare.forget(s);
         for (int i = 0; i < 40; i++) {
             Thread.sleep(250);
             if (e.game().isAlive()) continue;
@@ -858,7 +1046,7 @@ final class Window extends JFrame {
     }
 
     /** The way that always works: the Minecraft Launcher starts the game, with the account that is signed in there. */
-    private void official() {
+    private void official(Setup s) {
         if (!Official.everOpened()) {
             say("Open the Minecraft Launcher once and sign in, then press Play here again.", -1, true);
             Official.open();
@@ -868,7 +1056,6 @@ final class Window extends JFrame {
         if (!open.isEmpty() && (!Sys.able() || Hands.open())) { // without a window there is nothing to interrupt
             if (!Look.ask(this, "The Minecraft Launcher is open. It only notices OXYGEN when it starts, so it has to close first.\nA game that is already running keeps running.", "Close it for me", "Cancel", true)) return;
         }
-        Setup s = chosen;
         boolean fast = boost.isSelected();
         work(true);
         new Thread(() -> {

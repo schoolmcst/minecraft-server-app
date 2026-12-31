@@ -6,20 +6,27 @@ final class Setup {
     final Catalog.Version game;
     final Loader loader;
     final Pack pack; // null for a plain version
+    final Jump jump; // where to go once the game is there; null for its main menu
 
-    Setup(Catalog.Version game, Loader loader, Pack pack) {
+    private Setup(Catalog.Version game, Loader loader, Pack pack, Jump jump) {
         this.game = game;
         this.loader = loader;
         this.pack = pack;
+        this.jump = jump;
     }
 
-    Setup(Catalog.Version game, Loader loader) { this(game, loader, null); }
+    Setup(Catalog.Version game, Loader loader, Pack pack) { this(game, loader, pack, null); }
+
+    Setup(Catalog.Version game, Loader loader) { this(game, loader, null, null); }
+
+    /** The same, and then straight to there. */
+    Setup to(Jump j) { return new Setup(game, loader, pack, j); }
 
     /** Its short name for files and lists. */
     String key() { return pack != null ? "pack-" + pack.id : loader == Loader.OXYGEN ? game.id : game.id + "-" + loader.id(); }
 
-    /** The version file that starts it. Vanilla is started from Mojang's own. */
-    String file() { return pack == null && loader == Loader.VANILLA ? game.id : "oxygen-" + key(); }
+    /** The version file that starts it. Vanilla is started from Mojang's own, which can't be told where to go. */
+    String file() { return pack == null && loader == Loader.VANILLA && jump == null ? game.id : "oxygen-" + key(); }
 
     /** What it is called in the Minecraft Launcher's list. No name there may begin like another one, up to the space after it. */
     String entry() { return "OXYGEN " + (pack != null ? pack.plain() : loader == Loader.OXYGEN ? game.id : loader.label + " " + game.id); }

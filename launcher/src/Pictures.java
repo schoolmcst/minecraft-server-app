@@ -58,7 +58,7 @@ final class Pictures {
             try {
                 out = fit(read(from, w), w, h, round);
             } catch (Exception | LinkageError e) {
-                System.err.println("picture " + from + ": " + e);
+                System.err.println("picture " + from.substring(0, Math.min(200, from.length())) + ": " + e);
             }
             BufferedImage done = out;
             SwingUtilities.invokeLater(() -> {
@@ -82,7 +82,8 @@ final class Pictures {
             try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(from.substring(4, cut)); var in = z.getInputStream(Objects.requireNonNull(z.getEntry(from.substring(cut + 1))))) {
                 b = in.readNBytes(8 << 20);
             }
-        } else if (!from.startsWith("http")) b = Files.readAllBytes(Path.of(from));
+        } else if (from.startsWith("base64:")) b = Base64.getDecoder().decode(from.substring(7));
+        else if (!from.startsWith("http")) b = Files.readAllBytes(Path.of(from));
         else {
             Path f = Kit.HOME.resolve("cache").resolve("pictures").resolve(HexFormat.of().formatHex(sha(from)).substring(0, 32));
             if (Files.exists(f)) b = Files.readAllBytes(f);

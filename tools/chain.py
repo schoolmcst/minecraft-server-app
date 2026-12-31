@@ -134,7 +134,7 @@ def command(vid, extra=()):
     print(len(cp), 'libraries, assets', index, *(a for a in jvm if a.startswith('-XX')))
     return [java_of(game['javaVersion']['component']), *extra, *jvm, '-Drenderpearl.vulkan.allowcpudevice=true', '-Doxygen.clicks=true', '-Xmx3G', '-cp', os.pathsep.join(cp), own['mainClass'],
             '--username', 'Player0', '--version', vid, '--gameDir', MC, '--assetsDir', assets, '--assetIndex', index, '--uuid', '0' * 32, '--accessToken', '0',
-            '--userType', 'legacy', '--versionType', 'release', '--width', '854' if WIN else '1280', '--height', '480' if WIN else '720']
+            *given(own['arguments'].get('game', [])), '--userType', 'legacy', '--versionType', 'release', '--width', '854' if WIN else '1280', '--height', '480' if WIN else '720']
 
 
 def native_crash(name, folder):
@@ -463,6 +463,43 @@ g.win.picture('switched')
 if not re.search('Saving worlds', g.text()):
     fail('the world was not saved before joining')
 print('went from a world of their own straight to a server')
+
+
+def launcher(*args):
+    r = subprocess.run(['java', '-Dstdout.encoding=UTF-8', '-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8098/', '-Doxygen.noupdate=true', '-jar', os.path.join(DIST, 'oxygen-launcher.jar'), '--prepare', GAME, *args],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    print(r.stdout[-1500:], r.stderr[-1500:])
+    return r.stdout
+
+
+part('Straight onto a server and into a world from the launcher')
+if not re.search(r'status 2 of \d+ .*Player0', launcher('--ask', 'localhost:25599')):
+    fail('the launcher does not see who is on a real server')
+g.p.kill()
+g.p.wait()
+h.times('Player0 left the game', 3, 60)
+launcher('--on', 'localhost:25599')
+straight = Game('straight', command('oxygen-' + GAME))
+h.times('Player0 joined the game', 4, 300)
+time.sleep(6)
+straight.win.find()
+straight.win.picture('straight-server')
+straight.p.kill()
+straight.p.wait()
+launcher('--into', 'New World')
+straight = Game('into', command('oxygen-' + GAME))
+straight.wait('Starting integrated minecraft server', 300)
+straight.wait('Player0 joined the game', 120)
+time.sleep(6)
+straight.win.find()
+straight.win.picture('straight-world')
+straight.p.kill()
+straight.p.wait()
+logs = os.path.join(MC, 'logs')
+print(sorted(os.listdir(logs)))
+said = launcher('--year', time.strftime('%Y'))
+if not re.search(r"year Player0 \| \d+ s .*New World \d+", said) or not re.search(r'world New World \| New World \| \w+ \| ' + re.escape(GAME), said):
+    fail('the launcher does not understand the logs or the worlds of the real game')
 open(os.path.join(WORK, 'stop'), 'w').close()
 kill()
 print('\nall fine')

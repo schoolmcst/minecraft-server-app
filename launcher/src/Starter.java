@@ -50,7 +50,7 @@ public class Starter {
             }
         }
         int i = Math.max(a.indexOf("--prepare"), a.indexOf("--play"));
-        if (i >= 0) { // without a window, for the automatic tests:  --prepare 26.4.1 [--with forge | --pack <name at Modrinth>] [--no-boost]
+        if (i >= 0) { // without a window, for the automatic tests:  --prepare 26.4.1 [--with forge | --pack <name at Modrinth>] [--on <server> | --into <world>] [--shader <name at Modrinth>] [--texture ...] [--no-boost]
             hand(a, a.get(i + 1), a.contains("--play"));
             return;
         }
@@ -86,6 +86,28 @@ public class Starter {
                 before[0] = t;
             }
         };
+        if (a.contains("--on")) s = s.to(new Jump(true, a.get(a.indexOf("--on") + 1), "a server"));
+        if (a.contains("--into")) s = s.to(new Jump(false, a.get(a.indexOf("--into") + 1), "a world"));
+        for (Looks.Kind k : Looks.Kind.values()) {
+            int at = a.indexOf(k == Looks.Kind.SHADER ? "--shader" : "--texture");
+            if (at < 0) continue;
+            String slug = a.get(at + 1);
+            Looks.get(s, k, Modrinth.search(k.type, slug.replace('-', ' '), null, null, mc, 0).hits().stream().filter(x -> x.slug().equals(slug)).findFirst().orElseThrow(), d -> { });
+            for (Looks.Item x : Looks.in(s, k)) System.out.println("look " + x.name + " | " + x.file.getFileName() + " | " + (x.on ? "on" : "off") + " | " + x.picture);
+        }
+        if (a.contains("--ask")) { // what a server says about itself
+            String to = a.get(a.indexOf("--ask") + 1);
+            System.out.println("service " + Ping.service("_minecraft._tcp." + Ping.Place.of(to).host()));
+            Ping.Status x = Ping.ask(to, Servers.protocol(mc));
+            System.out.println("status " + x.online() + " of " + x.max() + " " + x.names() + " | " + x.version() + " | " + x.protocol() + " | " + x.said() + " | " + (x.icon() == null ? "no picture" : "a picture") + " | " + x.ms() + " ms | starts " + Servers.fit(c, s, x).key());
+            return;
+        }
+        if (a.contains("--year")) { // what the logs and worlds on this computer say
+            Year y = Year.look(Integer.parseInt(a.get(a.indexOf("--year") + 1)), d -> { });
+            System.out.println("year " + y.player + " | " + y.seconds + " s | " + y.days + " days | best " + y.best + " | " + y.places.stream().map(q -> q.name() + " " + q.seconds()).toList() + " | deaths " + y.deaths + " " + y.killer + " | advancements " + y.advancements + " | walked " + y.walked + " | mined " + y.mined + " " + y.block + " | pictures " + y.pictures);
+            for (Worlds.World w : Worlds.all(s)) System.out.println("world " + w.at.getFileName() + " | " + w.name + " | " + w.mode + " | " + w.game + " | " + Window.ago(w.played));
+            return;
+        }
         if (a.contains("--why")) { // what the crash helper says about a start since that moment
             Crash.Found f = Crash.look(s, Long.parseLong(a.get(a.indexOf("--why") + 1)), Crash.Sure.CLOSED);
             for (Mods.Mod m : Mods.in(s)) System.out.println("mod " + m.plain() + " " + m.ids + (m.on ? "" : " off"));

@@ -87,8 +87,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
-      few: '["forge:1.20.1 vanilla:1.21.11 pack:fabulously-optimized broken:fabric:1.20.1", "look neoforge:1.21.1 forge:1.8.9 fabric:1.20.1 broken:forge:1.20.1"]'
-      many: '["look"]'
+      few: '["forge:1.20.1 join:vanilla:1.21.11 pack:fabulously-optimized broken:fabric:1.20.1", "look neoforge:1.21.1 join:forge:1.12.2 looks:fabric:1.21.11 broken:forge:1.20.1"]'
+      many: '["look join:vanilla:26.4.1 join:forge:1.20.1 join:vanilla:1.8.9", "looks:fabric:26.4.1 looks:forge:1.20.1 looks:neoforge:1.21.1 join:neoforge:1.21.1 join:fabric:1.21.11 join:forge:1.12.2 join:forge:26.4.1"]'
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5

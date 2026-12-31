@@ -21,13 +21,14 @@ final class Prepare {
             s.pack.install((t, d) -> tell.accept(t, d * 0.6));
             Catalog.Version v = cat.find(s.pack.mc);
             if (v == null) throw new IOException(s.pack.name + " is for Minecraft " + s.pack.mc + ", and Mojang's list doesn't have that.");
-            s = new Setup(v, s.pack.loader, s.pack);
+            s = new Setup(v, s.pack.loader, s.pack).to(s.jump);
             from = 0.6;
         }
         double start = from, rest = 1 - from;
         BiConsumer<String, Double> now = (t, d) -> tell.accept(t, start + rest * d);
         if (s.loader == Loader.VANILLA) {
             now.accept("Plain Minecraft " + s.game.id, 1.0);
+            if (s.jump != null) write(s, vanilla(s));
             return s;
         }
         Files.createDirectories(s.place().resolve("config")); // some mods write their settings into it before anything has made it
@@ -138,6 +139,49 @@ final class Prepare {
 
     private static final String QUILT = System.getProperty("oxygen.quilt", "https://meta.quiltmc.org/v3/versions");
 
+    /** Mojang's own version under another name, with nothing changed in it. */
+    private static Map<String, Object> vanilla(Setup s) throws IOException, InterruptedException {
+        Object game = s.game.game();
+        if (game == null) throw new IOException("Mojang's file about " + s.game.id + " can't be read right now. Try again in a minute.");
+        Map<String, Object> p = new LinkedHashMap<>();
+        for (String k : List.of("type", "time", "releaseTime", "mainClass")) if (Kit.Json.str(game, k) != null) p.put(k, Kit.Json.str(game, k));
+        return p;
+    }
+
+    /** What to say on its start goes behind everything else that is in the version file. */
+    @SuppressWarnings("unchecked")
+    private static void jump(Setup s, Map<String, Object> p) throws InterruptedException {
+        List<String> say = s.jump.args(s.game.id);
+        String old = Kit.Json.str(p, "minecraftArguments"); // up to 1.12 it was one long line, and the last file that has it counts
+        if (old == null) old = Kit.Json.str(s.game.game(), "minecraftArguments");
+        if (old != null) {
+            p.put("minecraftArguments", old + " " + String.join(" ", say));
+            return;
+        }
+        Map<String, Object> args = p.get("arguments") instanceof Map<?, ?> m ? new LinkedHashMap<>((Map<String, Object>) m) : new LinkedHashMap<>();
+        List<Object> game = new ArrayList<>(args.get("game") instanceof List<?> l ? l : List.of());
+        game.addAll(say);
+        args.put("game", game);
+        p.put("arguments", args);
+    }
+
+    /** Once the game is there the version file forgets where it went, so that it starts normally from the Minecraft Launcher, too. */
+    @SuppressWarnings("unchecked")
+    static void forget(Setup s) {
+        if (s.jump == null) return;
+        Path f = Kit.MINECRAFT.resolve("versions").resolve(s.file()).resolve(s.file() + ".json");
+        List<String> said = s.jump.args(s.game.id);
+        try {
+            if (!(Kit.Json.parse(Files.readString(f)) instanceof Map<?, ?> m)) return;
+            Map<String, Object> p = (Map<String, Object>) m;
+            String old = Kit.Json.str(p, "minecraftArguments"), line = " " + String.join(" ", said);
+            if (old != null && old.endsWith(line)) p.put("minecraftArguments", old.substring(0, old.length() - line.length()));
+            if (Kit.Json.get(p, "arguments", "game") instanceof List<?> l && l.size() >= said.size() && l.subList(l.size() - said.size(), l.size()).equals(said))
+                ((Map<String, Object>) p.get("arguments")).put("game", new ArrayList<>(l.subList(0, l.size() - said.size())));
+            Files.writeString(f, Kit.Json.write(p, ""));
+        } catch (IOException ignored) { } // then the next start from OXYGEN writes it anew
+    }
+
     /** The version file the Minecraft Launcher reads: the one of the mod loader under our name, plus the place of the mods. */
     @SuppressWarnings("unchecked")
     private static void write(Setup s, Map<String, Object> version) throws IOException, InterruptedException {
@@ -154,12 +198,13 @@ final class Prepare {
             args.putIfAbsent("game", new ArrayList<>());
             p.put("arguments", args);
         }
+        if (s.jump != null) jump(s, p);
         Path dir = Kit.MINECRAFT.resolve("versions").resolve(id);
         Files.createDirectories(dir);
         Files.writeString(dir.resolve(id + ".json"), Kit.Json.write(p, ""));
         // The Minecraft Launcher wants a file of this name to exist, and puts the real game there. Old Forge can't start without that one.
         Path jar = dir.resolve(id + ".jar");
-        if (s.loader.fabric()) {
+        if (s.loader.fabric() || s.loader == Loader.VANILLA) {
             if (!Files.exists(jar)) Files.createFile(jar);
         } else {
             Path client = Game.client(s.game);

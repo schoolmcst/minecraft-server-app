@@ -7,15 +7,15 @@ import java.util.*;
 final class Modrinth {
     private Modrinth() { }
 
-    /** A mod or a modpack as the search shows it. */
-    record Hit(String id, String slug, String title, String author, String text, long downloads, String icon, List<String> loaders, List<String> versions) { }
+    /** A mod or a modpack as the search shows it. {@code picture} is a large one, if there is any. */
+    record Hit(String id, String slug, String title, String author, String text, long downloads, String icon, List<String> loaders, List<String> versions, String picture) { }
 
     record Found(List<Hit> hits, int all) { }
 
     /** A file to download, and how to know that it is the right one. */
     record Need(String project, String name, String url, String kind, String sum, long size) { }
 
-    /** {@code type} is "mod" or "modpack". Without a loader or a version it looks through everything. */
+    /** {@code type} is "mod", "modpack", "shader" or "resourcepack". Without a loader or a version it looks through everything. */
     static Found search(String type, String q, String category, Loader l, String mc, int from) throws IOException, InterruptedException {
         StringBuilder f = new StringBuilder("[[\"project_type:" + type + "\"]");
         if (l != null) f.append(",[\"categories:").append(l.mods()).append(l == Loader.QUILT ? "\",\"categories:fabric" : "").append("\"]");
@@ -23,6 +23,8 @@ final class Modrinth {
         if (category != null) f.append(",[\"categories:").append(category).append("\"]");
         f.append(",[\"client_side:required\",\"client_side:optional\",\"client_side:unknown\"]");
         if (type.equals("mod") && category == null && q.isBlank()) f.append(",[\"categories!=library\"]"); // those come by themselves when a mod needs them
+        if (type.equals("shader")) f.append(",[\"categories:iris\"]");
+        if (type.equals("resourcepack") && q.isBlank()) f.append(",[\"categories!=locale\"]"); // translations
         Object r = Kit.Json.parse(Kit.text(Catalog.MODRINTH + "/search?limit=30&offset=" + from + "&index=" + (q.isBlank() ? "downloads" : "relevance") + "&query=" + Kit.enc(q) + "&facets=" + Kit.enc(f + "]")));
         List<Hit> out = new ArrayList<>();
         for (Object h : Kit.Json.list(r, "hits")) {
@@ -30,7 +32,8 @@ final class Modrinth {
             for (Object c : Kit.Json.list(h, "categories")) if (Loader.of(c.toString(), null) != null) loaders.add(c.toString());
             for (Object v : Kit.Json.list(h, "versions")) versions.add(v.toString());
             out.add(new Hit(Kit.Json.str(h, "project_id"), Kit.Json.str(h, "slug"), Kit.Json.str(h, "title"), Kit.Json.str(h, "author"), Kit.Json.str(h, "description"),
-                    Kit.Json.get(h, "downloads") instanceof Number n ? n.longValue() : 0, Kit.Json.str(h, "icon_url"), loaders, versions));
+                    Kit.Json.get(h, "downloads") instanceof Number n ? n.longValue() : 0, Kit.Json.str(h, "icon_url"), loaders, versions,
+                    Kit.Json.str(h, "featured_gallery") != null ? Kit.Json.str(h, "featured_gallery") : Kit.Json.list(h, "gallery").isEmpty() ? null : Kit.Json.list(h, "gallery").get(0).toString()));
         }
         return new Found(out, Kit.Json.get(r, "total_hits") instanceof Number n ? n.intValue() : out.size());
     }
@@ -45,9 +48,12 @@ final class Modrinth {
     static boolean there(String project, Collection<String> have) { return have.contains(project) || inside(project, have); }
 
     /** All versions of a mod for this loader and this Minecraft, the newest first. */
-    static List<?> versions(String project, Loader l, String mc) throws IOException, InterruptedException {
-        String kinds = l == Loader.QUILT ? "[\"quilt\",\"fabric\"]" : "[\"" + l.mods() + "\"]";
-        return Kit.Json.list(Kit.cached("files-" + project + "-" + l.mods() + "-" + mc, Catalog.MODRINTH + "/project/" + Kit.enc(project) + "/version?loaders=" + Kit.enc(kinds) + "&game_versions=" + Kit.enc("[\"" + mc + "\"]")));
+    static List<?> versions(String project, Loader l, String mc) throws IOException, InterruptedException { return versions(project, l.mods(), mc); }
+
+    /** The same for shaders ("iris") and texture packs ("minecraft"). */
+    static List<?> versions(String project, String loader, String mc) throws IOException, InterruptedException {
+        String kinds = loader.equals("quilt") ? "[\"quilt\",\"fabric\"]" : "[\"" + loader + "\"]";
+        return Kit.Json.list(Kit.cached("files-" + project + "-" + loader + "-" + mc, Catalog.MODRINTH + "/project/" + Kit.enc(project) + "/version?loaders=" + Kit.enc(kinds) + "&game_versions=" + Kit.enc("[\"" + mc + "\"]")));
     }
 
     /** All versions of a modpack, the newest first. */

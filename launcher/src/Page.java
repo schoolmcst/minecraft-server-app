@@ -106,10 +106,15 @@ abstract class Page extends JPanel {
     static final class Search extends JTextField {
         private final Runnable away;
         private final String hint;
+        private final Look.Icon icon;
         private boolean over;
 
         /** {@code changed} after every letter, {@code away} for the Escape key when it is already empty. */
-        Search(String hint, Runnable changed, Runnable away) {
+        Search(String hint, Runnable changed, Runnable away) { this(Look.Icon.SEARCH, hint, changed, away); }
+
+        /** The same kind of box for something else to type in. */
+        Search(Look.Icon icon, String hint, Runnable changed, Runnable away) {
+            this.icon = icon;
             this.hint = hint;
             this.away = away;
             setOpaque(false);
@@ -175,7 +180,7 @@ abstract class Page extends JPanel {
             boolean typing = isFocusOwner();
             p.round(0, 0, w, h, h / 2.0, Look.white(typing ? 30 : 22));
             if (typing) p.lit(0, 0, w, h, h / 2.0, 0.10f, 1f);
-            p.icon(Look.Icon.SEARCH, 22, h / 2.0, 17, Look.white(typing ? 255 : 170));
+            p.icon(icon, 22, h / 2.0, 17, Look.white(typing ? 255 : 170));
             if (getText().isEmpty()) p.text(hint, Look.BODY, 14.5f, 45, h / 2.0 + 5, Look.white(typing ? 110 : 160), 0);
             else p.icon(Look.Icon.CROSS, w - 21, h / 2.0, 14, Look.white(over ? 255 : 150));
             p.done();
@@ -360,6 +365,7 @@ abstract class Page extends JPanel {
         final Scroll scroll;
         private final int high;
         private int hot = -1;
+        private boolean typing = true; // the ring around a tile is for the keyboard
         private Point mouse = new Point(-1, -1); // from the corner of the tile it is over
 
         Grid(String name, int high) {
@@ -374,7 +380,14 @@ abstract class Page extends JPanel {
             getAccessibleContext().setAccessibleName(name);
             for (int k : new int[]{KeyEvent.VK_ENTER, KeyEvent.VK_SPACE})
                 registerKeyboardAction(e -> { if (getSelectedValue() != null) press(getSelectedValue(), new Point(-1, -1), 0); }, KeyStroke.getKeyStroke(k, 0), WHEN_FOCUSED);
+            addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) { typing = true; }
+            });
             MouseAdapter m = new MouseAdapter() {
+                @Override
+                public void mousePressed(MouseEvent e) { typing = false; }
+
                 @Override
                 public void mouseReleased(MouseEvent e) {
                     int i = at(e.getPoint());
@@ -460,7 +473,7 @@ abstract class Page extends JPanel {
             public Component getListCellRendererComponent(JList<?> l, Object value, int i, boolean sel, boolean focus) {
                 it = (T) value;
                 over = i == hot;
-                keys = focus;
+                keys = focus && typing;
                 setText(name(it));
                 return this;
             }

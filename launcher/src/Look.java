@@ -32,7 +32,7 @@ final class Look {
     /** The icons the launcher uses, by their name in tools/icons.py. */
     enum Icon {
         PLAY(3), GLOBE(4), PLUS(7), MINUS(8), NEXT(10), SEARCH(11), REFRESH(12), TRASH(13), FOLDER(14), CHECK(15), CROSS(16), CUBE(19), CHIP(36), BOLT(43),
-        BUBBLES(44), SPOOL(45), ANVIL(46), HAMMER(47), LAYERS(48), PUZZLE(49), PHOTO(50), SAVE(51), COPY(52);
+        BUBBLES(44), SPOOL(45), ANVIL(46), HAMMER(47), LAYERS(48), PUZZLE(49), PHOTO(50), SAVE(51), COPY(52), RACK(35), BRUSH(42), PICKAXE(0), CLOCK(32), SUN(33), BOOT(37), HEART(64), STAR(73), SPARKLE(53), BARS(54), USER(55), SHARE(72);
 
         final int place;
 
@@ -500,6 +500,74 @@ final class Look {
         }
     }
 
+    /** A way straight into something, next to Play: its picture, its name and how it is there. It lies on a pane of glass. */
+    static final class Go extends JButton {
+        static final int H = 64;
+        private final Icon instead;
+        String photo, below = ""; // the picture of a world or a server
+        Color dot;                // in front of what is below the name; null for none
+
+        Go(Icon instead, Runnable act) {
+            super("");
+            this.instead = instead;
+            plain(this);
+            addActionListener(e -> act.run());
+        }
+
+        void show(String name, String below, Color dot, String photo) {
+            setText(name);
+            this.below = below;
+            this.dot = dot;
+            this.photo = photo;
+            getAccessibleContext().setAccessibleDescription(below);
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Pen p = new Pen(g0);
+            int w = getWidth();
+            boolean on = isEnabled(), hot = on && getModel().isRollover();
+            if (hot) p.lit(0, 0, w, H, 16, 0.38f, 1f);
+            p.photo(photo, 10, 10, 44, instead, this::repaint);
+            if (hot) {
+                p.round(10, 10, 44, 44, 10, new Color(8, 8, 20, 150));
+                p.icon(Icon.PLAY, 33, 32, 20, TEXT);
+            }
+            double room = w - 64 - 40;
+            p.text(p.trim(getText(), MEDIUM, 14.5f, room), MEDIUM, 14.5f, 64, 29, on ? TEXT : white(110), 0);
+            if (dot != null) p.round(64, 40, 7, 7, 3.5, on ? dot : white(60));
+            p.text(p.trim(below, BODY, 12.5f, room - (dot == null ? 0 : 13)), BODY, 12.5f, dot == null ? 64 : 77, 47.5, white(on ? 185 : 90), 0);
+            if (keys(this) && !hot) p.ring(0, 0, w, H, 16, 2, white(200));
+            p.done();
+        }
+    }
+
+    /** Only an icon that lights up under the mouse, for the end of something else. */
+    static final class Tiny extends JButton {
+        private final Icon icon;
+
+        Tiny(Icon icon, String name, Runnable act) {
+            super("");
+            this.icon = icon;
+            plain(this);
+            setToolTipText(name);
+            getAccessibleContext().setAccessibleName(name);
+            addActionListener(e -> act.run());
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Pen p = new Pen(g0);
+            int w = getWidth(), h = getHeight();
+            boolean on = isEnabled(), hot = on && getModel().isRollover();
+            if (hot) p.round(0, 0, w, h, Math.min(w, h) / 2.0, white(46));
+            p.icon(icon, w / 2.0, h / 2.0, 15, white(!on ? 60 : hot ? 255 : 160));
+            if (keys(this) && !hot) p.ring(0, 0, w, h, Math.min(w, h) / 2.0, 2, white(200));
+            p.done();
+        }
+    }
+
     /** One setting on the bar at the bottom: an icon, its name, and how it is set. As a switch it goes on and off, otherwise it opens something. */
     static class Cell extends JToggleButton {
         private final Icon icon;
@@ -536,9 +604,10 @@ final class Look {
             int w = getWidth(), h = getHeight();
             boolean on = isEnabled(), hot = on && getModel().isRollover();
             if (hot) p.round(0, 0, w, h, 14, white(16));
-            face(p, icon, getText(), value, w, h, on, on && turns && isSelected(), turns ? 58 : 34);
+            boolean arrow = !turns && w >= 172; // on a narrow bar the words need the room
+            face(p, icon, getText(), value, w, h, on, on && turns && isSelected(), turns ? 58 : arrow ? 34 : 4);
             if (turns) toggle(p, w - 50, h / 2.0 - 11, knob, on);
-            else p.icon(Icon.NEXT, w - 20, h / 2.0, 16, white(!on ? 60 : hot ? 255 : 150));
+            else if (arrow) p.icon(Icon.NEXT, w - 20, h / 2.0, 16, white(!on ? 60 : hot ? 255 : 150));
             if (keys(this)) p.ring(0, 0, w, h, 14, 1, white(200));
             p.done();
         }
@@ -614,10 +683,11 @@ final class Look {
         private static final String[] LIGHTS = {"dawn", "day", "dusk", "night"};
         /** How strong the two curtains of northern lights are in each light; Sky.java in the game has the same numbers. */
         private static final float[][] NORTH = {{0.78f, 0.30f}, {0, 0}, {0.36f, 0.10f}, {0.95f, 0.85f}};
-        private final int light = Math.clamp(Integer.getInteger("oxygen.light", 0), 0, 3);
+        private final boolean party = party();
+        private final int light = party ? 3 : light();
         private final BufferedImage strips = image("aurora.png"), bubble = image("bubbles.png");
         private final float[][] b = new float[8][];
-        private final long start = System.nanoTime();
+        private final long start = System.nanoTime() - 1_000_000_000L;
         private final You you = You.find();
         private int standX = 500, floorY = 330, sunX = 430, tall = 200; // in Swing's pixels, set by whoever puts something onto the bank
         private boolean calm, asleep;
@@ -633,14 +703,35 @@ final class Look {
         private List<Glass> glass = List.of();
         private final Map<Glass, BufferedImage> panes = new HashMap<>();
 
-        Air() {
+        Air() { this(false); }
+
+        /** A still one is only painted into a picture. */
+        Air(boolean still) {
             super(new BorderLayout());
             Random r = new Random(8); // oxygen's number in the periodic table
             for (int i = 0; i < b.length; i++) b[i] = new float[]{(i + r.nextFloat()) / b.length, 14 + r.nextFloat() * 14, r.nextFloat() * 1000};
-            new Timer(75, e -> {
+            if (!still) new Timer(party ? 50 : 75, e -> {
                 java.awt.Window w = SwingUtilities.getWindowAncestor(this);
                 if (!asleep && isShowing() && w != null && w.isActive() && (!calm || ++beat % 3 == 0)) repaint(); // it rests while another window is in front
             }).start();
+        }
+
+        /** The last day of the year and the first one. */
+        static boolean party() {
+            String s = System.getProperty("oxygen.party");
+            java.time.LocalDate d = java.time.LocalDate.now();
+            return s != null ? s.equals("true") : d.getMonthValue() == 12 && d.getDayOfMonth() == 31 || d.getDayOfYear() == 1;
+        }
+
+        /** The time of day that is chosen for OXYGEN's menus in the game. */
+        private static int light() {
+            Integer i = Integer.getInteger("oxygen.light");
+            if (i == null) try {
+                i = Kit.Json.get(Kit.Json.parse(java.nio.file.Files.readString(Kit.MINECRAFT.resolve("config").resolve("oxygen.json"))), "look.sky") instanceof Number n ? n.intValue() : 0;
+            } catch (IOException | RuntimeException e) {
+                i = 0;
+            }
+            return i >= 0 && i < LIGHTS.length ? i : 0;
         }
 
         /** Moves less while there is real work to do. */
@@ -829,6 +920,61 @@ final class Look {
             g.setComposite(AlphaComposite.SrcOver);
         }
 
+        private static final Color[] SPARKS = {GOLD, CORAL, ROSE, MINT, new Color(0x7CD7FF), new Color(0xC7A6FF), new Color(0xFFF3D0)};
+        private static final float EVERY = 0.5f;
+
+        /** For New Year: a light goes up from the lake, flies apart into bright streaks, and they sink and go out. All of it follows from the time, so nothing is kept. */
+        private void fireworks(Graphics2D g, float time) {
+            int now = (int) (time / EVERY), water = y + (HORIZON + 2) * s;
+            for (int i = now; i > now - 8 && i >= 0; i--) {
+                Random r = new Random(i * 7919L + 17);
+                r.nextInt();
+                float age = time - i * EVERY, up = 0.7f + 0.4f * r.nextFloat(), side = 0.03f + 0.35f * r.nextFloat();
+                float cx = madeW * (i % 5 == 4 ? 0.40f + 0.2f * r.nextFloat() : i % 2 == 0 ? side : 1 - side), cy = water * (0.13f + 0.45f * r.nextFloat()), size = (40 + 38 * r.nextFloat()) * s;
+                Color a = SPARKS[r.nextInt(SPARKS.length)], b = SPARKS[r.nextInt(SPARKS.length)];
+                if (age < up) {
+                    float e = 1 - (1 - age / up) * (1 - age / up);
+                    for (int j = 0; j < 8; j++) spark(g, cx + (j % 3 == 1 ? s : 0), water - (water - cy) * e + 3 * j * s, j < 3 ? 2 * s : s, SPARKS[6], 1 - j / 8f, water);
+                    continue;
+                }
+                float t = (age - up) / 2.6f;
+                if (t > 1) continue;
+                float glow = 0.42f * (1 - t) * (1 - t);
+                for (int half = 0; half < 2; half++) { // it lights up the sky, and a little the lake
+                    float gy = half == 0 ? cy : 2 * water - cy, wide = size * 1.8f;
+                    g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, half == 0 ? glow : glow * 0.4f));
+                    g.setPaint(new RadialGradientPaint(cx, gy, wide, new float[]{0, 1}, new Color[]{a, new Color(a.getRed(), a.getGreen(), a.getBlue(), 0)}));
+                    if (half == 0) g.fillRect((int) (cx - wide), (int) (gy - wide), (int) (2 * wide), (int) Math.min(2 * wide, water - gy + wide));
+                    else g.fillRect((int) (cx - wide), water, (int) (2 * wide), (int) Math.max(0, gy + wide - water));
+                }
+                if (t < 0.05f) spark(g, cx - 4 * s, cy - 4 * s, 8 * s, Color.WHITE, 0.95f, water);
+                int n = 16 + r.nextInt(7);
+                for (int j = 0; j < 2 * n; j++) { // long streaks, and shorter ones between them
+                    boolean inner = j >= n;
+                    double way = 2 * Math.PI * (j % n + (inner ? 0.5 : 0)) / n;
+                    float far = size * (inner ? 0.62f : 0.88f + 0.12f * r.nextFloat()), shine = t < 0.55f ? 1 : (1 - t) / 0.45f, dx = (float) Math.cos(way), dy = (float) Math.sin(way);
+                    int parts = 9;
+                    for (int q = 0; q < parts; q++) {
+                        float u = Math.max(0, t - q * 0.034f), flown = (float) (1 - Math.pow(1 - u, 2.8)), light = shine * (1 - 0.85f * q / parts);
+                        if (t > 0.5f && ((int) (time * 10) + j + q) % 3 == 0) light *= 0.2f;
+                        spark(g, cx + dx * far * flown, cy + dy * far * flown + 36 * s * u * u, q < 3 && t < 0.7f ? 2 * s : s, q == 0 && t < 0.4f ? Color.WHITE : inner ? b : a, light, water);
+                    }
+                }
+            }
+            g.setComposite(AlphaComposite.SrcOver);
+        }
+
+        /** One square of light, on the squares of the landscape, and the lake shows it weakly. */
+        private void spark(Graphics2D g, float px, float py, int size, Color c, float a, int water) {
+            int qx = Math.floorDiv((int) px - x, s) * s + x, qy = Math.floorDiv((int) py - y, s) * s + y;
+            if (a <= 0.02f || qy + size > water) return;
+            g.setColor(c);
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.min(1, a)));
+            g.fillRect(qx, qy, size, size);
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.min(1, a) * 0.26f));
+            g.fillRect(qx, 2 * water - qy - size, size, size);
+        }
+
         @Override
         protected void paintComponent(Graphics g0) {
             Pen p = new Pen(g0);
@@ -837,6 +983,7 @@ final class Look {
             float time = (System.nanoTime() - start) / 1e9f;
             g.drawImage(back, 0, 0, null);
             northernLights(g, time);
+            if (party) fireworks(g, time);
             int drift = Math.floorMod(Math.round(time * 0.8f * s), W * s);
             for (int i = -1; i < 1; i++) {
                 g.drawImage(clouds, x + drift + i * W * s, y, null);

@@ -64,7 +64,7 @@ final class Game {
         libraries(own);
         libraries(game);
         // Forge knows the game's file by the name of its own version file and keeps away from it
-        String jar = own == null || s.loader.fabric() ? v.id : id;
+        String jar = own == null || s.loader.fabric() || s.loader == Loader.VANILLA ? v.id : id;
         Path client = Kit.MINECRAFT.resolve("versions").resolve(jar).resolve(jar + ".jar");
         want(Kit.Json.get(game, "downloads", "client"), client);
         classpath.put("client", client);

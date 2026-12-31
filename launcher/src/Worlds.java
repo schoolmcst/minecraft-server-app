@@ -25,6 +25,15 @@ final class Worlds {
         boolean copy;
 
         String icon() { return copy ? null : at.resolve("icon.png").toString(); }
+
+        /** Whether its folder can be named on the start of a program: Windows only passes on the letters of its own alphabet. */
+        boolean enters() {
+            try {
+                return !copy && (!Kit.WINDOWS || java.nio.charset.Charset.forName(System.getProperty("native.encoding", "UTF-8")).newEncoder().canEncode(at.getFileName().toString()));
+            } catch (IllegalArgumentException | UnsupportedOperationException e) {
+                return true;
+            }
+        }
     }
 
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
@@ -34,9 +43,11 @@ final class Worlds {
     static Path copies(Setup s) { return s.place().resolve("backups"); }
 
     /** All worlds, the one played last first. */
-    static List<World> all(Setup s) {
+    static List<World> all(Setup s) { return all(s.place()); }
+
+    static List<World> all(Path game) {
         List<World> out = new ArrayList<>();
-        try (Stream<Path> l = Files.list(saves(s))) {
+        try (Stream<Path> l = Files.list(game.resolve("saves"))) {
             for (Path p : l.filter(Files::isDirectory).toList()) {
                 Path f = p.resolve("level.dat");
                 if (!Files.exists(f)) continue;
@@ -189,53 +200,4 @@ final class Worlds {
 
     /** 812 MB, 2.4 GB. */
     static String large(long n) { return n < 0 ? "" : n >= 1L << 30 ? Math.round(n / 107374182.4) / 10.0 + " GB" : Math.max(1, n >> 20) + " MB"; }
-
-    // ------------------------------------------------------------------ Minecraft's own file format, only for reading
-
-    private static final class Nbt {
-        static Map<String, Object> read(Path f) throws IOException {
-            try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Files.newInputStream(f))))) {
-                if (in.readByte() != 10) throw new IOException("not a compound");
-                in.readUTF();
-                return compound(in, 0);
-            }
-        }
-
-        private static Map<String, Object> compound(DataInputStream in, int deep) throws IOException {
-            if (deep > 512) throw new IOException("too deep");
-            Map<String, Object> m = new HashMap<>();
-            for (int t; (t = in.readByte()) != 0; ) {
-                String n = in.readUTF();
-                m.put(n, value(in, t, deep + 1));
-            }
-            return m;
-        }
-
-        private static Object value(DataInputStream in, int type, int deep) throws IOException {
-            return switch (type) {
-                case 1 -> in.readByte();
-                case 2 -> in.readShort();
-                case 3 -> in.readInt();
-                case 4 -> in.readLong();
-                case 5 -> in.readFloat();
-                case 6 -> in.readDouble();
-                case 7 -> skip(in, in.readInt());
-                case 8 -> in.readUTF();
-                case 9 -> {
-                    int t = in.readByte(), n = in.readInt();
-                    for (int i = 0; i < n; i++) value(in, t, deep + 1);
-                    yield null;
-                }
-                case 10 -> compound(in, deep);
-                case 11 -> skip(in, 4L * in.readInt());
-                case 12 -> skip(in, 8L * in.readInt());
-                default -> throw new IOException("unknown kind " + type);
-            };
-        }
-
-        private static Object skip(DataInputStream in, long n) throws IOException {
-            in.skipNBytes(Math.max(0, n));
-            return null;
-        }
-    }
 }

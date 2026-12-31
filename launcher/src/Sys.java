@@ -46,4 +46,7 @@ final class Sys {
      * {@code choose} gets all of them and says which one to press, or -1. Returns the parts; none while the page isn't ready.
      */
     static List<Hands.Thing> read(long window, ToIntFunction<List<Hands.Thing>> choose) { return List.of(); }
+
+    /** Where a service of this name is ("SRV record"), as host:port; null when nobody says. */
+    static String service(String name) { return null; }
 }

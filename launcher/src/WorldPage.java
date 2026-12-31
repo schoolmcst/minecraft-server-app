@@ -17,6 +17,7 @@ final class WorldPage extends Page {
         tab = i;
         look();
     });
+    private final java.util.function.Consumer<Worlds.World> play;
     private final Look.Btn folder = new Look.Btn("", Look.Icon.FOLDER, false, this::folder);
     private Setup setup;
     private int tab;
@@ -30,10 +31,14 @@ final class WorldPage extends Page {
 
         @Override
         void press(Worlds.World it, Point at, double w) {
+            boolean goes = goes(it);
             if (w > 0 && at.x > w - 48) delete(it);
-            else if (w == 0 || at.x > w - 86) {
+            else if (w > 0 && at.x > w - 86 || !goes) {
                 if (it.copy) back(it);
                 else save(it);
+            } else {
+                close();
+                play.accept(it);
             }
         }
 
@@ -41,23 +46,29 @@ final class WorldPage extends Page {
         void tile(Look.Pen p, Worlds.World it, double w, double h, Point at, boolean keys) {
             p.tile(w, h, at != null, false, keys);
             p.photo(it.icon(), 14, 14, 60, it.copy ? Look.Icon.SAVE : Look.Icon.GLOBE, this::repaint);
-            double room = w - 90 - 100;
+            boolean goes = goes(it);
+            double room = w - 90 - (goes ? 134 : 100);
             p.text(p.trim(it.name, Look.MEDIUM, 15.5f, room), Look.MEDIUM, 15.5f, 90, 33, Look.TEXT, 0);
             p.text(p.trim(DAY.format(Instant.ofEpochMilli(it.played).atZone(ZoneId.systemDefault())), Look.BODY, 12.5f, room), Look.BODY, 12.5f, 90, 53, Look.white(165), 0);
             p.text(p.trim(String.join("  ·  ", java.util.stream.Stream.of(it.mode, it.game == null ? "" : it.game, Worlds.large(it.size)).filter(x -> !x.isEmpty()).toList()), Look.BODY, 12.5f, room), Look.BODY, 12.5f, 90, 71, Look.white(165), 0);
             Double far = busy.get(it.at);
             if (far != null) p.pie(w - 68, h / 2, 13, far);
             else p.dot(it.copy ? Look.Icon.REFRESH : Look.Icon.SAVE, w - 68, h / 2, at, at != null && at.x > w - 86 && at.x <= w - 48);
+            if (goes) p.dot(Look.Icon.PLAY, w - 106, h / 2, at, at != null && at.x <= w - 86);
             p.dot(Look.Icon.TRASH, w - 30, h / 2, at, false);
         }
     };
 
-    WorldPage(Look.Air air, Runnable closed) {
+    WorldPage(Look.Air air, java.util.function.Consumer<Worlds.World> play, Runnable closed) {
         super(air, "Worlds", closed);
+        this.play = play;
         folder.setToolTipText("Open the folder");
         folder.getAccessibleContext().setAccessibleName("Open the folder");
         for (JComponent c : List.of(tabs, folder, list.scroll)) add(c);
     }
+
+    /** Whether a click can go straight into it. */
+    private boolean goes(Worlds.World w) { return !w.copy && w.enters() && Jump.worlds(setup.game.id); }
 
     void open(Window over, Setup s) {
         setup = s;
@@ -81,7 +92,7 @@ final class WorldPage extends Page {
     @Override
     void draw(Look.Pen p, Rectangle r) {
         p.along(r.x + 1, r.y + HEAD - 1, r.width - 2, Look.white(26));
-        p.text(p.trim(said != null ? said : tab == 0 ? "The arrow makes a copy you can come back to." : "The arrow brings it back as a world of its own.", Look.BODY, 13f, r.width - 2 * PAD - tabs.getWidth() - 80), Look.BODY, 13f, tabs.getX() + tabs.getWidth() + 18, r.y + 98,
+        p.text(p.trim(said != null ? said : tab == 0 ? Jump.worlds(setup.game.id) ? "Click a world to play it. The arrow makes a copy." : "The arrow makes a copy you can come back to." : "The arrow brings it back as a world of its own.", Look.BODY, 13f, r.width - 2 * PAD - tabs.getWidth() - 80), Look.BODY, 13f, tabs.getX() + tabs.getWidth() + 18, r.y + 98,
                 bad ? Look.WARN : Look.white(said != null ? 230 : 150), 0);
         if (list.model.isEmpty()) p.lines(note, Look.BODY, 14.5f, r.x + r.width / 2.0, r.y + HEAD + 80, 460, 22, 5, Look.white(195), 0.5);
     }

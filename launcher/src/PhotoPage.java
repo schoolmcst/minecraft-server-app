@@ -77,7 +77,7 @@ final class PhotoPage extends Page {
     private static String label(Photo i) { return DAY.format(Instant.ofEpochMilli(i.taken).atZone(ZoneId.systemDefault())) + (i.from == null ? "" : "  ·  " + i.from); }
 
     /** The folders the game takes pictures into, and what they belong to. */
-    private static Map<Path, String> places() {
+    static Map<Path, String> places() {
         Map<Path, String> out = new LinkedHashMap<>();
         out.put(Kit.MINECRAFT, null);
         for (Path home : List.of(Prepare.folder("."), Kit.MINECRAFT.resolve("oxygen-worlds"))) {
@@ -115,14 +115,20 @@ final class PhotoPage extends Page {
         } catch (IOException | RuntimeException ignored) { }
     }
 
-    /** Puts it into the clipboard, to paste it into a chat. */
     private void copy(Photo i) {
         try {
-            BufferedImage b = javax.imageio.ImageIO.read(i.file.toFile()), flat = new BufferedImage(b.getWidth(), b.getHeight(), BufferedImage.TYPE_INT_RGB);
+            copy(javax.imageio.ImageIO.read(i.file.toFile()));
+        } catch (IOException ignored) { }
+    }
+
+    /** Puts a picture into the clipboard, to paste it into a chat. Returns whether that worked. */
+    static boolean copy(BufferedImage b) {
+        try {
+            BufferedImage flat = new BufferedImage(b.getWidth(), b.getHeight(), BufferedImage.TYPE_INT_RGB);
             Graphics2D g = flat.createGraphics();
             g.drawImage(b, 0, 0, null);
             g.dispose();
-            getToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.Transferable() {
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.Transferable() {
                 @Override
                 public java.awt.datatransfer.DataFlavor[] getTransferDataFlavors() { return new java.awt.datatransfer.DataFlavor[]{java.awt.datatransfer.DataFlavor.imageFlavor}; }
 
@@ -132,7 +138,10 @@ final class PhotoPage extends Page {
                 @Override
                 public Object getTransferData(java.awt.datatransfer.DataFlavor f) { return flat; }
             }, null);
-        } catch (IOException | RuntimeException ignored) { } // another program is using the clipboard
+            return true;
+        } catch (RuntimeException e) { // another program is using the clipboard
+            return false;
+        }
     }
 
     private void delete(Photo i) {

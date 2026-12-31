@@ -37,7 +37,7 @@ final class Hands {
     private static final String KIND = System.getProperty("oxygen.window", "MCLWindow"), TITLE = "Minecraft Launcher";
 
     /** The way a page names OXYGEN's entry: its name, then the version file. For Mojang's own versions nobody has seen yet what stands there. */
-    static String entry(Setup s) { return s.entry() + " " + (s.loader == Loader.VANILLA ? "" : s.file()); }
+    static String entry(Setup s) { return s.entry() + " " + (s.file().equals(s.game.id) ? "" : s.file()); }
 
     /** Finds out where in the Minecraft Launcher this is, and what to press to get to Play. */
     static Step look(List<Thing> page, String entry) {
