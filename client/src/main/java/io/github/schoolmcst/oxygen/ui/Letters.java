@@ -47,7 +47,7 @@ public final class Letters {
 	public static boolean inside() { return inside; }
 
 	/** The lettering tool to use in place of this one. */
-	public static Font of(Font f) { return inside && !paused && f == Minecraft.getInstance().font ? Skin.menus() : f; }
+	public static Font of(Font f) { return (inside || Glass.card()) && !paused && f == Minecraft.getInstance().font ? Skin.menus() : f; }
 
 	/** Bold words get letters that were drawn bold. The game would take the thin ones twice, a little apart. */
 	public static FormattedCharSequence bold(FormattedCharSequence s) {

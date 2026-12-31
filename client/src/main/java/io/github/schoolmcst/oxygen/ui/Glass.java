@@ -35,6 +35,7 @@ import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -43,7 +44,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Inventories in dark glass (tools/glass.py). The game draws them as always and only gets other pictures, so slots and buttons stay where they are.
+ * Inventories, the hotbar and the messages at the corner in dark glass (tools/glass.py). The game draws them as always and only gets other pictures, so slots and buttons stay where they are.
  * Where a server or a resource pack brings a picture of its own for one, that one stays as it is.
  */
 public final class Glass {
@@ -68,21 +69,31 @@ public final class Glass {
 	private static int wide, high;
 
 	private static final Map<Identifier, Identifier> BACKS = new HashMap<>(); // what to show for a picture of the game, as far as it was asked for
+	private static final Map<String, Boolean> PLAIN = new HashMap<>(); // whether a part of the hotbar is the game's own
 	private static Object looked; // the resources that this was found out from
-	private static boolean inside;
+	private static long checked;
+	private static boolean inside, toasts, card;
 
 	public static boolean on() { return Config.bool("look.glass", false); }
+
+	/** Forgets what it found out about the game's pictures when there are other resource packs now. */
+	private static void look() {
+		if (PARTS.isEmpty()) read();
+		long time = Util.getMillis();
+		if (time - checked < 400) return;
+		checked = time;
+		Object now = Minecraft.getInstance().getResourceManager().listPacks().toList();
+		if (now.equals(looked)) return;
+		looked = now;
+		BACKS.clear();
+		PLAIN.clear();
+	}
 
 	/** From here to {@link #leave} this screen is being drawn. */
 	public static void enter(Object screen) {
 		String kind = on() ? KINDS.get(screen.getClass()) : null;
 		if (kind == null) return;
-		Object now = Minecraft.getInstance().getResourceManager().listPacks().toList();
-		if (!now.equals(looked)) {
-			looked = now;
-			BACKS.clear();
-		}
-		if (PARTS.isEmpty()) read();
+		look();
 		Identifier theirs = Identifier.withDefaultNamespace("textures/gui/container/" + kind + ".png");
 		inside = !back(theirs).equals(theirs);
 	}
@@ -90,6 +101,15 @@ public final class Glass {
 	public static void leave() { inside = false; }
 
 	public static boolean inside() { return inside; }
+
+	/** The game starts or ends to draw its messages at the corner. */
+	public static void toasts(boolean now) {
+		toasts = now && on();
+		card = false;
+	}
+
+	/** Whether what is written now stands on one of those messages, in glass. */
+	public static boolean card() { return card; }
 
 	/** The picture to show in place of this one. */
 	public static Identifier swap(Identifier picture) { return inside ? back(picture) : picture; }
@@ -101,9 +121,10 @@ public final class Glass {
 		String at = p.getPath();
 		if (!p.getNamespace().equals("minecraft") || !at.startsWith("textures/gui/")) return p;
 		Identifier ours = Oxygen.id("textures/glass/" + at.substring("textures/gui/".length()).replace("container/", ""));
-		var all = Minecraft.getInstance().getResourceManager();
-		return all.getResource(ours).isPresent() && all.getResource(p).map(r -> r.sourcePackId().equals("vanilla")).orElse(false) ? ours : p;
+		return Minecraft.getInstance().getResourceManager().getResource(ours).isPresent() && plain(p) ? ours : p;
 	}
+
+	private static boolean plain(Identifier p) { return Minecraft.getInstance().getResourceManager().getResource(p).map(r -> r.sourcePackId().equals("vanilla")).orElse(false); }
 
 	// ---------------------------------------------------------------- what is drawn on top
 
@@ -128,8 +149,16 @@ public final class Glass {
 	}
 
 	private static Piece[] pieces(Identifier theirs) {
-		if (!inside || !theirs.getNamespace().equals("minecraft")) return null;
 		String name = theirs.getPath();
+		if (!theirs.getNamespace().equals("minecraft")) return null;
+		if (name.startsWith("hud/") && on() || toasts && name.startsWith("toast/")) {
+			look();
+			if (!PARTS.containsKey(name)) return null;
+			boolean ours = PLAIN.computeIfAbsent(name, n -> plain(Identifier.withDefaultNamespace("textures/gui/sprites/" + n + ".png")));
+			if (toasts) card = ours; // the back of a message comes first, then what is written on it
+			return ours ? PARTS.get(name) : null;
+		}
+		if (!inside) return null;
 		return PARTS.get(name.startsWith("container/creative_inventory/tab_") ? name.substring(0, name.length() - 2) : name); // those are all the same here, wherever they stand
 	}
 
@@ -166,10 +195,11 @@ public final class Glass {
 
 	// ---------------------------------------------------------------- lettering
 
-	private static final int DARK = 0x404040, WORDS = 0x685E4A, DIM_WORDS = 0x342F25;
+	private static final int DARK = 0x404040, WORDS = 0x685E4A, DIM_WORDS = 0x342F25, PURPLE = 0x500050;
 
 	/** The game writes dark on light gray. */
 	public static int ink(int color) {
+		if (card) return (color & 0xFFFFFF) == 0 ? 0xFFE4E8F6 : (color & 0xFFFFFF) == PURPLE ? Skin.mix(Skin.accent(), 0xFFFFFFFF, 0.35f) : color;
 		if (!inside) return color;
 		return switch (color & 0xFFFFFF) {
 			case DARK -> 0xFFE4E8F6;

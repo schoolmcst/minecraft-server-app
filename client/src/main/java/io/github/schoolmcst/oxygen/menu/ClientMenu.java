@@ -664,7 +664,7 @@ public final class ClientMenu extends OxScreen {
 		y = option(ui, new Option.Pick("look.sky", "Time of day in the menus", Sky.TIMES, 0), y);
 		y = option(ui, new Option.Color("look.accent", "Accent color", 0), y);
 		if (NewYear.near()) y = option(ui, new Option.Flip("look.newyear", "New Year at midnight", true), y);
-		y = option(ui, new Option.Flip("look.glass", "Inventories in dark glass", false), y);
+		y = option(ui, new Option.Flip("look.glass", "Inventories and hotbar in dark glass", false), y);
 		y = option(ui, new Option.Flip("look.others", "Capes, hats and pets of other players", true), y);
 		y = option(ui, new Option.Flip("look.title", "OXYGEN main menu", true), y);
 		y = option(ui, new Option.Flip("look.pause", "OXYGEN pause menu", true), y);

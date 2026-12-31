@@ -33,6 +33,7 @@
 		"TextCollectorMixin",
 		"TitleScreenMixin",
 		"TntMixin",
+		"ToastManagerMixin",
 		"WeatherMixin"
 	],
 	"injectors": { "defaultRequire": 1 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inventories in dark glass, drawn from the places of their slots, four times as fine as the game's own pictures.
+"""Inventories, the hotbar and the messages at the corner in dark glass, drawn from the places of their slots, four times as fine as the game's own pictures.
       textures/glass/<name>.png      the back of one kind of inventory, laid out like the game's own picture of it
       textures/glass/parts.png       everything that is drawn on top: buttons, tabs, what shows how far something is
       glass.json                     where each part is on that sheet
@@ -31,6 +31,7 @@ def deep(x0, y0, x1, y1, r=4): return pane(x0, y0, x1, y1, r, '#080A16', .59)
 def slot(x, y): return pane(x - .5, y - .5, x + 16.5, y + 16.5, 3)
 def large(x, y): return pane(x - 4.5, y - 4.5, x + 20.5, y + 20.5, 5)
 def rows(x, y, across, down): return ''.join(slot(x + 18 * i, y + 18 * j) for j in range(down) for i in range(across))
+def rows20(x, y, n): return ''.join(slot(x + 20 * i, y) for i in range(n))
 def yours(y, x=8): return rows(x, y, 9, 3) + rows(x, y + 58, 9, 1)
 
 
@@ -68,9 +69,9 @@ def steps(x, y, n):
     """A small pyramid of so many layers, for the beacon; {x} is its middle and {y} where it stands."""
     s = ''
     for i in range(n):
-        half = 3 + 2.5 * (n - 1 - i)
-        s += pane(x - half, y - 4 * (i + 1) + .4, x + half, y - 4 * i, .9, '#fff', .3 if i < n - 1 or n == 1 else .3, .3, .4)
-    return s + pane(x - 1.6, y - 4 * n - 3.4, x + 1.6, y - 4 * n - .2, .7, '#9FEAFF', .85, .9, .4)
+        half = 4.5 + 3 * (n - 1 - i)
+        s += pane(x - half, y - 4.4 * (i + 1) + .5, x + half, y - 4.4 * i, 1.1, GREEN, .5, .4, .4)
+    return s + pane(x - 1.9, y - 4.4 * n - 3.8, x + 1.9, y - 4.4 * n - .1, .9, '#9FEAFF', .9, .9, .4)
 
 
 # ---------------------------------------------------------------- the backs
@@ -91,7 +92,7 @@ BACKS = {
     'anvil': lambda: panel(176, 166) + sign('hammer', 31, 22, 26, a=.4, w=1.5) + slot(27, 47) + plus(59.5, 55) + slot(76, 47) + arrow(102, 48) + slot(134, 47) + yours(84),
     'smithing': lambda: panel(176, 166) + sign('hammer', 23, 23, 26, a=.4, w=1.5) + rows(8, 48, 3, 1) + arrow(68, 49) + slot(98, 48) + deep(121, 10, 168, 78) + yours(84),
     'grindstone': lambda: panel(176, 166) + deep(43, 13, 71, 62) + slot(49, 19) + slot(49, 40) + arrow(95, 34) + slot(129, 34) + yours(84),
-    'cartography_table': lambda: panel(176, 166) + slot(15, 15) + plus(23, 42) + slot(15, 52) + arrow(38, 34) + deep(64, 10, 136, 82) + slot(145, 39) + yours(84),
+    'cartography_table': lambda: panel(176, 166) + slot(15, 15) + plus(23, 42) + slot(15, 52) + arrow(38, 34) + deep(64, 10, 136, 82) + large(145, 39) + yours(84),
     'loom': lambda: panel(176, 166) + slot(13, 26) + slot(33, 26) + slot(23, 45) + deep(58.5, 11.5, 117.5, 70.5, 3.5) + deep(118.5, 11.5, 132.5, 70.5, 3.5) + deep(139, 6, 163, 50, 3.5) + large(143, 57) + yours(84),
     'stonecutter': lambda: panel(176, 166) + slot(20, 33) + deep(50.5, 12.5, 117.5, 69.5, 3.5) + deep(118.5, 12.5, 132.5, 69.5, 3.5) + large(143, 33) + yours(84),
     'enchanting_table': lambda: panel(176, 166) + slot(15, 47) + slot(35, 47) + deep(58.5, 12.5, 169.5, 72.5, 5) + yours(84),
@@ -100,7 +101,7 @@ BACKS = {
     'beacon': lambda: panel(230, 219) + deep(8, 19, 116, 97, 5) + deep(120, 19, 222, 97, 5) + steps(24, 42, 1) + steps(24, 67, 2) + steps(24, 92, 3) + steps(167, 43, 4) + slot(136, 110) + yours(137, 36),
     'villager': lambda: panel(276, 166) + deep(4, 17, 93.5, 159, 3.5) + deep(93.5, 17, 100.5, 159, 2.5) + slot(136, 37) + slot(162, 37) + arrow(186, 38) + large(220, 37) + yours(84, 108),
     'horse': horse, 'nautilus': horse,
-    'crafter': lambda: panel(176, 166) + rows(26, 17, 3, 3) + arrow(108, 36, 20, 14) + large(134, 35) + yours(84),
+    'crafter': lambda: panel(176, 166) + rows(26, 17, 3, 3) + arrow(112, 36, 17, 14) + large(134, 35) + yours(84),
     'creative_inventory/tab_items': lambda: panel(195, 136) + rows(9, 18, 9, 5) + rows(9, 112, 9, 1) + deep(174, 17, 188, 129, 3.5),
     'creative_inventory/tab_item_search': lambda: panel(195, 136) + deep(80, 4, 170, 16, 3) + rows(9, 18, 9, 5) + rows(9, 112, 9, 1) + deep(174, 17, 188, 129, 3.5),
     'creative_inventory/tab_inventory': lambda: panel(195, 136) + slot(54, 6) + slot(54, 33) + slot(108, 6) + slot(108, 33) + slot(35, 20) + deep(73, 6, 105, 49) + rows(9, 54, 9, 3) + rows(9, 112, 9, 1) + slot(173, 112) + sign('cross', 181, 120, 12, RED, .8),
@@ -125,12 +126,12 @@ def tab(w, h, side, a, line):
     return f'<path d="{d}" fill="#13162A" fill-opacity="{a}"/>', f'<path d="{d}" fill="none" stroke="#fff" stroke-opacity="{line}" stroke-width="{.5 if line < 1 else 1}"/>'
 
 
-PARTS = {}  # name: (width, height, border, drawing, drawing in the accent color)
+PARTS = {}  # name: (width, height, border, drawings from the back to the front, each with 1 if it is in the accent color)
 
 
-def part(names, w, h, plain='', accent='', border=0):
+def part(names, w, h, plain='', accent='', over='', border=0):
     for n in names.split():
-        PARTS[n] = (w, h, border, plain, accent)
+        PARTS[n] = (w, h, border, [(d, tinted) for d, tinted in ((plain, 0), (accent, 1), (over, 0)) if d])
 
 
 def parts():
@@ -163,7 +164,7 @@ def parts():
     b = box + 'cartography_table/'
     paper = lambda x0, y0, x1, y1: pane(x0, y0, x1, y1, 2, SAND, 1, .35, .8, '#8A6F45')
     part(b + 'map', 66, 66, paper(0, 0, 66, 66))
-    part(b + 'scaled_map', 66, 66, paper(0, 0, 66, 66))
+    part(b + 'scaled_map', 66, 66, paper(0, 0, 66, 66) + '<g fill="none" stroke="#8A6F45" stroke-opacity=".6"><rect x="5" y="5" width="56" height="56" rx="1.5" stroke-width=".8" stroke-dasharray="2.4 1.8"/><rect x="19" y="19" width="28" height="28" rx="1.5" stroke-width="1"/></g>')
     part(b + 'duplicated_map', 50, 66, paper(0, 0, 50, 66))
     part(b + 'locked', 10, 14, pane(1, 6, 9, 13, 1.6, '#FFC533', 1, .5, .5, '#7A4A00') + stroke('M2.9 6V4.2a2.1 2.1 0 0 1 4.2 0V6', 1.4, '#FFC533', 1))
     b = box + 'crafter/'
@@ -192,6 +193,20 @@ def parts():
         part(b + f'level_{n}', 16, 16, ''.join(gem(x, y, BLUE, .9) for x, y in at))
         part(b + f'level_{n}_disabled', 16, 16, ''.join(gem(x, y, '#fff', .16) for x, y in at))
 
+    b = 'hud/'  # what is at the bottom of the screen while you play
+    part(b + 'hotbar', 182, 22, pane(0, 0, 182, 22, 5, '#0A0D1C', .68, .16) + rows20(3, 3, 9))
+    part(b + 'hotbar_selection', 24, 23, pane(3.5, 3.5, 20.5, 20.5, 3, '#fff', .14, 0), pane(2.6, 2.6, 21.4, 21.4, 4, '#fff', 0, 1, 1))
+    part(b + 'hotbar_offhand_left', 29, 24, pane(0, 1, 22, 23, 5, '#0A0D1C', .68, .16) + slot(3, 4))
+    part(b + 'hotbar_offhand_right', 29, 24, pane(7, 1, 29, 23, 5, '#0A0D1C', .68, .16) + slot(10, 4))
+    for kind, light, full_ in (('experience_bar', '#C2F575', '#7BE05A'), ('jump_bar', '#A8DBFF', '#5AA8FF')):
+        part(b + kind + '_background', 182, 5, bar(182, 5, 'fill="#0A0D1C" fill-opacity=".72" stroke="#fff" stroke-opacity=".16" stroke-width=".5"'))
+        part(b + kind + '_progress', 182, 5, f'<defs><linearGradient id="{kind}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{full_}"/><stop offset="1" stop-color="{light}"/></linearGradient></defs>' + bar(182, 5, f'fill="url(#{kind})"'))
+    part(b + 'jump_bar_cooldown', 182, 5, bar(182, 5, f'fill="{RED}" fill-opacity=".8"'))
+    part(b + 'locator_bar_background', 182, 5, bar(182, 5, 'fill="#0A0D1C" fill-opacity=".72" stroke="#fff" stroke-opacity=".16" stroke-width=".5"'))
+    part(' '.join('toast/' + n for n in ('advancement', 'recipe', 'system', 'tutorial', 'now_playing')), 32, 32, pane(0, 0, 32, 32, 7, '#13162A', .94, .22), border=8)  # messages at the corner
+    part(b + 'effect_background', 24, 24, pane(0, 0, 24, 24, 5, '#0A0D1C', .68, .16))
+    part(b + 'effect_background_ambient', 24, 24, pane(0, 0, 24, 24, 5, '#0A0D1C', .68, .8, .7, '#9FEAFF'))
+
     part(box + 'horse/chest_slots', 90, 54, rows(1, 1, 5, 3))
     part(box + 'inventory/effect_background', 32, 32, pane(0, 0, 32, 32, 6, '#13162A', .925, .18), border=8)
     part(box + 'inventory/effect_background_ambient', 32, 32, pane(0, 0, 32, 32, 6, '#13162A', .925, .8, .7, '#9FEAFF'), border=8)
@@ -213,8 +228,8 @@ def parts():
     for kind, icon in (('filter', 'hammer'), ('furnace_filter', 'flame')):
         part(b + kind + '_disabled', 26, 16, tile(26, 16, 4.5, .1, .18) + sign(icon, 13, 8, 12, a=.75))
         part(b + kind + '_disabled_highlighted', 26, 16, tile(26, 16, 4.5, .18) + sign(icon, 13, 8, 12, a=1), ring(26, 16, 4.5))
-        part(b + kind + '_enabled', 26, 16, tile(26, 16, 4.5, .1) + sign(icon, 13, 8, 12, a=1), full(26, 16, 4.5) + ring(26, 16, 4.5))
-        part(b + kind + '_enabled_highlighted', 26, 16, tile(26, 16, 4.5, .24) + sign(icon, 13, 8, 12, a=1), full(26, 16, 4.5) + ring(26, 16, 4.5))
+        part(b + kind + '_enabled', 26, 16, tile(26, 16, 4.5, .1), full(26, 16, 4.5) + ring(26, 16, 4.5), sign(icon, 13, 8, 12, a=1))
+        part(b + kind + '_enabled_highlighted', 26, 16, tile(26, 16, 4.5, .24), full(26, 16, 4.5) + ring(26, 16, 4.5), sign(icon, 13, 8, 12, a=1))
     for n, d in (('forward', 'M4 4l4.5 4.5L4 13'), ('backward', 'M8 4L3.5 8.5L8 13')):
         part(b + f'page_{n}', 12, 17, stroke(d, a=.75))
         part(b + f'page_{n}_highlighted', 12, 17, '', stroke(d, 2.2, a=1))
@@ -264,10 +279,9 @@ def sheet():
     """Every different drawing once, side by side, and where it is."""
     parts()
     small, places = {}, {}
-    for n, (w, h, border, plain, accent) in PARTS.items():
-        for look, tinted in ((plain, 0), (accent, 1)):
-            if look:
-                small.setdefault((w, h, look), None)
+    for w, h, border, drawings in PARTS.values():
+        for look, tinted in drawings:
+            small.setdefault((w, h, look), None)
     x = y = high = 0
     wide = 256
     for key in sorted(small, key=lambda k: (-k[1], -k[0])):
@@ -280,8 +294,8 @@ def sheet():
     im = Image.new('RGBA', (wide * K, tall * K), (255, 255, 255, 0))
     for (w, h, look), (x, y) in small.items():
         im.paste(picture(w, h, look), (x * K, y * K))
-    for n, (w, h, border, plain, accent) in PARTS.items():
-        places[n] = [[*small[(w, h, look)], w, h, border, tinted] for look, tinted in ((plain, 0), (accent, 1)) if look]
+    for n, (w, h, border, drawings) in PARTS.items():
+        places[n] = [[*small[(w, h, look)], w, h, border, tinted] for look, tinted in drawings]
     return im, {'width': wide, 'height': tall, 'parts': places}
 
 
