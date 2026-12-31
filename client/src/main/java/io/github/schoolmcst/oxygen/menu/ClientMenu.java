@@ -600,10 +600,11 @@ public final class ClientMenu extends OxScreen {
 
 	/** Your own character, turning slowly. */
 	private void person(Ui ui, int x, int y, int w, int h) {
+		boolean hat = !Cosmetics.worn("hat").isEmpty(); // some are as high as the head
 		if (minecraft.player == null || rail == Rail.SKINS || rail == Rail.DANCES) {
-			float tall = Math.min(h * (rail == Rail.DANCES ? 0.62f : 0.74f), w * 1.25f);
+			float tall = Math.min(h * (rail == Rail.DANCES ? 0.62f : hat ? 0.66f : 0.74f), w * 1.25f);
 			ui.g.enableScissor(x, y, x + w, y + h);
-			Person.draw(ui.g, x + w / 2f, y + h / 2f + tall * 0.54f, tall, turn, 0, 0, rail == Rail.DANCES ? dancing : null);
+			Person.draw(ui.g, x + w / 2f, y + h / 2f + tall * 0.54f + (hat ? h * 0.035f : 0), tall, turn, 0, 0, rail == Rail.DANCES ? dancing : null);
 			ui.g.disableScissor();
 			return;
 		}
@@ -618,8 +619,8 @@ public final class ClientMenu extends OxScreen {
 				l.yRot = 0;
 				l.xRot = 0;
 			}
-			float scale = h / 2.35f;
-			ui.g.entity(st, scale, new Vector3f(0, st.boundingBoxHeight / 2f, 0), new Quaternionf().rotateZ((float) Math.PI).rotateX(-0.12f), null, x, y, x + w, y + h);
+			float scale = h / (hat ? 2.75f : 2.35f);
+			ui.g.entity(st, scale, new Vector3f(0, st.boundingBoxHeight / 2f + (hat ? 0.26f : 0), 0), new Quaternionf().rotateZ((float) Math.PI).rotateX(-0.12f), null, x, y, x + w, y + h);
 		});
 	}
 

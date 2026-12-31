@@ -53,6 +53,7 @@ jobs:
           done
       # "[speed]": with the mods that OXYGEN's launcher adds and a few that many people have, because they bring their own menus along
       - name: Pictures
+        env: { LOOK: '1' }
         run: |
           sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null
           ADD=''

@@ -340,6 +340,7 @@ public class ScreensTest implements FabricClientGameTest {
 				{"dispenser", "dispenser{Items:[{Slot:4b,id:\"minecraft:arrow\",count:32}]}"},
 				{"hopper", "hopper"},
 				{"shulker", "purple_shulker_box"},
+				{"heading", "chest{CustomName:[{text:\"Black, \",color:\"black\"},{text:\"dark blue \",color:\"dark_blue\"},{text:\"and red\",color:\"red\"}]}"},
 		};
 		run(world, "clear @p");
 		run(world, "xp set @p 30 levels");
@@ -447,7 +448,7 @@ public class ScreensTest implements FabricClientGameTest {
 	}
 
 	private void picture(String name) {
-		c.takeScreenshot("theirs-" + name);
+		if (System.getenv("LOOK") != null) c.takeScreenshot("theirs-" + name); // for comparing, not in every run
 		c.runOnClient(mc -> Config.set("look.glass", true));
 		c.waitTicks(2);
 		c.takeScreenshot("glass-" + name);
