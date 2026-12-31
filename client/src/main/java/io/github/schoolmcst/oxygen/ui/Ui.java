@@ -158,19 +158,25 @@ public final class Ui {
 		return s >= 100 ? 10 : s >= 40 ? 8 : s >= 24 ? 7 : s * 0.32f;
 	}
 
-	/** From here to {@link #close} one unit is one real pixel, so that every edge lies exactly between two of them. */
+	/**
+	 * From here to {@link #close} one unit is one real pixel, so that every edge lies exactly between two of them. The game sorts what is
+	 * drawn into layers by its place in whole units of the GUI scale, and pieces that are thinner than one of those can end up under
+	 * what they should lie on. So nothing here is thinner than that: see {@link #across}, {@link #litCorners}.
+	 */
 	private void open(float x, float y, float w, float h, float round) {
 		float dots = dots(), k = g.pose().m00() * dots, ox = g.pose().m20() * dots, oy = g.pose().m21() * dots;
 		x0 = Math.round(x * k + ox);
 		y0 = Math.round(y * k + oy);
 		x1 = Math.round((x + w) * k + ox);
 		y1 = Math.round((y + h) * k + oy);
-		r = Math.min(Math.round(round * k), Math.min(x1 - x0, y1 - y0) / 2);
+		int half = Math.min(x1 - x0, y1 - y0) / 2;
+		r = Math.min(Math.round(round * k), half);
+		if (r > 0 && 2 * (half - r) < dots) r = half; // almost a half circle: make it one
 		if (r > 32) r = Math.min(64, r / 2 * 2); // larger ones exist in every second size
-		if (r > 0 && y1 - y0 == 2 * r + 1) y1--; // the game loses a straight part of a single pixel between its layers
-		if (r > 0 && x1 - x0 == 2 * r + 1) x1--;
+		if (r > 0 && y1 - y0 - 2 * r < dots) y1 = y0 + 2 * r;
+		if (r > 0 && x1 - x0 - 2 * r < dots) x1 = x0 + 2 * r;
 		line = Math.clamp(Math.round(k / 2.6f), 1, 3);
-		d = Math.max(1, Math.round(k));
+		d = Math.max((int) Math.ceil(dots), Math.round(k));
 		g.pose().pushMatrix();
 		g.pose().identity().scale(1 / dots, 1 / dots);
 	}
@@ -194,11 +200,28 @@ public final class Ui {
 		if (r > 0 && color >>> 24 != 0) for (int c = 0; c < 4; c++) corner(kind, 0, r, c % 2 == 1, c > 1, color);
 	}
 
+	/** The straight line from one corner to the next. It is cut out of the picture of a corner, which is clear below the line. */
+	private void across(int ax, int bx, boolean low, int color) {
+		if (bx <= ax || color >>> 24 == 0) return;
+		int at = r <= 32 ? r - 1 : 32 + (r - 34) / 2, u = at % 16 * 64 + r - 1, v = (at / 16 * 4 + line) * 64;
+		g.blit(GuiPipeline.TEXTURED, CORNERS, ax, low ? y1 - r : y0, u, low ? v + r : v, bx - ax, r, 1, low ? -r : r, 1024, 768, color);
+	}
+
+	/** The same from an upper corner to a lower one. */
+	private void down(boolean right, int color) {
+		if (y1 - y0 <= 2 * r || color >>> 24 == 0) return;
+		int at = r <= 32 ? r - 1 : 32 + (r - 34) / 2, u = at % 16 * 64, v = (at / 16 * 4 + line) * 64 + r - 1;
+		g.blit(GuiPipeline.TEXTURED, CORNERS, right ? x1 - r : x0, y0 + r, right ? u + r : u, v, r, y1 - y0 - 2 * r, right ? -r : r, 1, 1024, 768, color);
+	}
+
+	/** How many pixels of a row belong together from i on, when it is cut into pieces of about this size. */
+	private static int piece(int i, int all, int size) { return all - i < 2 * size ? all - i : size; }
+
 	/** Corners in the accent colors, in columns that each have their own. */
 	private void litCorners(int kind, float a) {
-		int step = Math.max(1, r / 7), all = Math.max(1, x1 - x0);
-		for (int i = 0; i < r; i += step) {
-			int n = Math.min(step, r - i);
+		int step = Math.max((int) Math.ceil(dots()), r / 7), all = Math.max(1, x1 - x0);
+		for (int i = 0, n; i < r; i += n) {
+			n = piece(i, r, step);
 			float t = (i + n / 2f) / all;
 			for (int c = 0; c < 4; c++) corner(kind, i, n, c % 2 == 1, c > 1, Skin.alpha(Skin.accent(c % 2 == 1 ? 1 - t : t), a));
 		}
@@ -213,6 +236,13 @@ public final class Ui {
 
 	private void edge(int color) {
 		corners(line, color);
+		if (r > 4) {
+			across(x0 + r, x1 - r, false, color);
+			across(x0 + r, x1 - r, true, color);
+			down(false, color);
+			down(true, color);
+			return;
+		}
 		int in = Math.max(r, line);
 		rect(x0 + r, y0, x1 - r, y0 + line, color);
 		rect(x0 + r, y1 - line, x1 - r, y1, color);
@@ -231,6 +261,18 @@ public final class Ui {
 	private void litEdge(float a) {
 		if (a <= 0.004f) return;
 		litCorners(line, a);
+		if (r > 4) {
+			int from = x0 + r, all = x1 - x0 - 2 * r, step = Math.max(8, all / 24);
+			for (int i = 0, n; i < all; i += n) {
+				n = piece(i, all, step);
+				int c = Skin.alpha(Skin.accent((r + i + n / 2f) / (x1 - x0)), a);
+				across(from + i, from + i + n, false, c);
+				across(from + i, from + i + n, true, c);
+			}
+			down(false, Skin.alpha(Skin.accent(0f), a));
+			down(true, Skin.alpha(Skin.accent(1f), a));
+			return;
+		}
 		int in = Math.max(r, line);
 		glow(x0 + r, y0, x1 - r, y0 + line, a);
 		glow(x0 + r, y1 - line, x1 - r, y1, a);
@@ -284,7 +326,8 @@ public final class Ui {
 	/** A thin line from side to side. */
 	public void rule(float x, float y, float w, int color) {
 		open(x, y, w, 1, 0);
-		rect(x0, y0, x1, y0 + line, color);
+		r = 8; // the upper line of something with corners of that size
+		across(x0, x1, false, color);
 		close();
 	}
 
@@ -685,9 +728,9 @@ public final class Ui {
 		r = (x1 - x0) / 2;
 		x1 = x0 + 2 * r;
 		y1 = y0 + 2 * r;
-		int step = Math.max(1, r / 6);
-		for (int i = 0; i < r; i += step) {
-			int n = Math.min(step, r - i);
+		int step = Math.max((int) Math.ceil(dots()), r / 6);
+		for (int i = 0, n; i < r; i += n) {
+			n = piece(i, r, step);
 			float t = (i + n / 2f) / (x1 - x0);
 			for (int c = 0; c < 4; c++) corner(0, i, n, c % 2 == 1, c > 1, Skin.mix(Skin.mix(color, to, c % 2 == 1 ? 1 - t : t), 0xFFFFFFFF, more));
 		}
