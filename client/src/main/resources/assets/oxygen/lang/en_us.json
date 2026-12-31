@@ -3,5 +3,6 @@
 	"key.oxygen.menu": "Open the OXYGEN menu",
 	"key.oxygen.zoom": "Zoom",
 	"key.oxygen.waypoint": "Mark this place",
-	"key.oxygen.watch": "Stopwatch"
+	"key.oxygen.stopwatch": "Stopwatch",
+	"key.oxygen.dance": "Dance (hold)"
 }

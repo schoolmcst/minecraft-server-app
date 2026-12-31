@@ -4,7 +4,7 @@ import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -15,10 +15,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
-/** Everything you can wear. All free, all drawn for OXYGEN. Only you see it for now. */
+/** Everything you can wear. All free, all drawn for OXYGEN. {@link Look} is how friends see it. */
 public final class Cosmetics {
 	private Cosmetics() { }
 
@@ -61,15 +63,14 @@ public final class Cosmetics {
 
 	public static void wear(String slot, String id) { Config.set("wear." + slot, id.equals(worn(slot)) ? "" : id); }
 
-	public static Cape cape() {
-		String id = worn("cape");
+	private static Cape cape(String id) {
 		for (Cape c : CAPES) if (c.id.equals(id)) return c;
 		return null;
 	}
 
-	/** Puts the cape you picked on a character that is about to be drawn. */
-	public static void wearCape(AvatarRenderState who) {
-		Cape c = cape();
+	/** Puts the cape of this look on a character that is about to be drawn. */
+	public static void wearCape(AvatarRenderState who, Look l) {
+		Cape c = cape(l.cape());
 		if (c == null) return;
 		PlayerSkin s = who.skin;
 		ClientAsset.Texture t = new ClientAsset.ResourceTexture(c.texture(), c.texture());
@@ -77,25 +78,30 @@ public final class Cosmetics {
 		who.showCape = true;
 	}
 
-	private static Vec3 before;
+	private static final Map<Integer, Vec3> BEFORE = new HashMap<>();
 	private static int ticks;
 
-	public static void tickTrail(Minecraft mc) {
-		LocalPlayer p = mc.player;
+	/** You and everybody around you. */
+	public static void tickTrails(Minecraft mc) {
 		ClientLevel level = mc.level;
-		if (p == null || level == null || mc.isPaused()) {
-			before = null;
+		if (level == null || mc.player == null || mc.isPaused()) {
+			BEFORE.clear();
 			return;
 		}
+		ticks++;
+		if (ticks % 200 == 0) BEFORE.keySet().removeIf(id -> level.getEntity(id) == null);
+		for (AbstractClientPlayer p : level.players()) trail(level, p, Look.of(p, p.getSkin()).trail());
+	}
+
+	private static void trail(ClientLevel level, AbstractClientPlayer p, String id) {
+		if (id.isEmpty()) return;
 		Vec3 now = p.position();
-		Vec3 was = before;
-		before = now;
+		Vec3 was = BEFORE.put(p.getId(), now);
 		if (was == null || p.isInvisible() || p.isSpectator() || p.isShiftKeyDown()) return;
 		double moved = Math.hypot(now.x - was.x, now.z - was.z);
 		if (moved < 0.05 || moved > 8) return;
-		String id = worn("trail");
 		for (Trail t : TRAILS) {
-			if (!t.id.equals(id) || ++ticks % t.every != 0) continue;
+			if (!t.id.equals(id) || ticks % t.every != 0) continue;
 			RandomSource r = p.getRandom();
 			ParticleOptions what = t.what.get();
 			for (int i = 0; i < (t.every == 1 ? 2 : 1); i++) {

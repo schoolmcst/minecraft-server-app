@@ -83,6 +83,7 @@ public final class Skins {
 	private static long looked, saidAt;
 	private static String said;
 	private static Skin worn;
+	private static Look shown;
 	private static PlayerSkin from, made;
 	private static boolean madeSlim;
 
@@ -242,6 +243,71 @@ public final class Skins {
 		}
 	}
 
+	/** What the skin of your account says you wear, for others with OXYGEN. */
+	public static Look shown() { return shown != null ? shown : Look.of(Person.real(Minecraft.getInstance())); }
+
+	/** Writes your look into the skin that you wear now, or takes it out again, and wears that. Nobody without OXYGEN sees any difference. */
+	public static void share(Look look) {
+		if (busy) return;
+		Minecraft mc = Minecraft.getInstance();
+		String token = mc.getUser().getAccessToken();
+		if (test() == null && token.length() < 100) {
+			say("You're offline, so nobody would see it.");
+			return;
+		}
+		PlayerSkin real = Person.real(mc);
+		Skin now = worn;
+		busy = true;
+		Util.ioPool().execute(() -> {
+			String bad;
+			try {
+				byte[] png = coded(now != null ? Files.readAllBytes(now.file) : picture(mc, real), look);
+				bad = png == null ? "This skin has no free corner for it. Try another one." : send(png, now != null ? now.slim() : real.model() == PlayerModelType.SLIM, token);
+			} catch (IOException e) {
+				Oxygen.LOG.warn("The look could not be sent: {}", e.toString());
+				bad = "Minecraft's skin server can't be reached.";
+			}
+			String why = bad;
+			mc.execute(() -> {
+				busy = false;
+				if (why == null) {
+					shown = look;
+					Config.set("look.share", !look.equals(Look.NONE));
+				}
+				say(why != null ? why : look.equals(Look.NONE) ? "Hidden. Friends see your plain skin when you join again." : "Friends see it when you join again.");
+			});
+		});
+	}
+
+	/** The picture of a skin as a file. */
+	private static byte[] picture(Minecraft mc, PlayerSkin s) throws IOException {
+		if (s.body() instanceof ClientAsset.DownloadedTexture t) {
+			Path f = Person.file(t.texturePath().getPath());
+			if (f != null) return Files.readAllBytes(f);
+			HttpResponse<byte[]> r = ask(HttpRequest.newBuilder(URI.create(t.url().replaceFirst("^http://textures\\.minecraft\\.net/", "https://textures.minecraft.net/"))), HttpResponse.BodyHandlers.ofByteArray());
+			if (r.statusCode() != 200) throw new IOException("answer " + r.statusCode());
+			return r.body();
+		}
+		try (InputStream in = mc.getResourceManager().open(s.body().texturePath())) { // one of the game's own
+			return in.readAllBytes();
+		}
+	}
+
+	/** The same skin with the code for this look in it, or null if there is no room for it. */
+	private static byte[] coded(byte[] png, Look look) throws IOException {
+		NativeImage i = NativeImage.read(png);
+		if (i.getHeight() == 32) i = whole(i);
+		Path f = Files.createTempFile("oxygen", ".png");
+		try (NativeImage skin = i) {
+			if (!fits(skin)) throw new IOException("not a skin");
+			if (!Look.write(skin, look)) return null;
+			skin.writeToFile(f);
+			return Files.readAllBytes(f);
+		} finally {
+			Files.deleteIfExists(f);
+		}
+	}
+
 	/** Puts it on. You see it at once, others when their game asks for your skin the next time. */
 	public static void wear(Skin s) {
 		if (busy) return;
@@ -254,20 +320,26 @@ public final class Skins {
 		}
 		busy = true;
 		boolean slim = s.slim();
+		Look look = Config.bool("look.share", false) ? Look.mine() : Look.NONE;
 		Util.ioPool().execute(() -> {
 			String bad;
+			boolean full = false;
 			try {
-				bad = send(Files.readAllBytes(s.file), slim, token);
+				byte[] png = Files.readAllBytes(s.file), with = look.equals(Look.NONE) ? png : coded(png, look);
+				full = with == null;
+				bad = send(full ? png : with, slim, token);
 				if (bad == null) Person.keep(s.file, slim);
 			} catch (IOException e) {
 				Oxygen.LOG.warn("The skin could not be sent: {}", e.toString());
 				bad = "Minecraft's skin server can't be reached.";
 			}
 			String why = bad;
+			Look there = full ? Look.NONE : look;
 			Minecraft.getInstance().execute(() -> {
 				busy = false;
 				if (why == null) {
 					worn = s;
+					shown = there;
 					if (Person.trying == s) Person.trying = null;
 				}
 				say(why == null ? "Yours now. Others see it when you join again." : why);

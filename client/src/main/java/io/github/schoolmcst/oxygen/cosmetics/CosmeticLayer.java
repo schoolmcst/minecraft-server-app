@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.schoolmcst.oxygen.Oxygen;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -14,7 +13,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
-/** Draws the orbiting atoms, the halo, the wings, hats and pets on your own character, in a world and in the menus. */
+/** Draws the orbiting atoms, the halo, the wings, hats and pets, on you in a world and in the menus, and on others whose skin says so. */
 public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	private static final Identifier WHITE = Oxygen.id("textures/cosmetic/white.png");
 	private static final int BRIGHT = 0xF000F0;
@@ -23,11 +22,10 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 
 	@Override
 	public void submit(PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state, float yRot, float xRot) {
-		Minecraft mc = Minecraft.getInstance();
-		boolean you = state.id == Person.ID || mc.player != null && state.id == mc.player.getId();
-		if (!you || state.isInvisible || state.isSpectator) return;
+		Look look = state.getData(Look.KEY);
+		if (look == null || state.isInvisible || state.isSpectator) return;
 		float t = state.ageInTicks;
-		Wear.Thing hat = Wear.find(Wear.HATS, Cosmetics.worn("hat")), pet = Wear.find(Wear.PETS, Cosmetics.worn("pet"));
+		Wear.Thing hat = Wear.find(Wear.HATS, look.hat()), pet = Wear.find(Wear.PETS, look.pet());
 		if (hat != null) {
 			pose.pushPose();
 			getParentModel().getHead().translateAndRotate(pose);
@@ -42,7 +40,7 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 			Wear.draw(pose, out, pet, t, light);
 			pose.popPose();
 		}
-		String what = Cosmetics.worn("extra");
+		String what = look.extra();
 		if (what.isEmpty()) return;
 		pose.pushPose();
 		switch (what) {

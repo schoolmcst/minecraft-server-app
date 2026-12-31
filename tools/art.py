@@ -626,7 +626,7 @@ def words():
                 json.dump({'providers': [ttf(file, float(px), 1.0)]}, out)
     os.makedirs(os.path.join(A, 'lang'), exist_ok=True)
     with open(os.path.join(A, 'lang', 'en_us.json'), 'w') as o:
-        json.dump({'key.category.oxygen.keys': 'OXYGEN', 'key.oxygen.menu': 'Open the OXYGEN menu', 'key.oxygen.zoom': 'Zoom', 'key.oxygen.waypoint': 'Mark this place', 'key.oxygen.watch': 'Stopwatch'}, o, indent='\t')
+        json.dump({'key.category.oxygen.keys': 'OXYGEN', 'key.oxygen.menu': 'Open the OXYGEN menu', 'key.oxygen.zoom': 'Zoom', 'key.oxygen.waypoint': 'Mark this place', 'key.oxygen.stopwatch': 'Stopwatch', 'key.oxygen.dance': 'Dance (hold)'}, o, indent='\t')
 
 
 def launcher():

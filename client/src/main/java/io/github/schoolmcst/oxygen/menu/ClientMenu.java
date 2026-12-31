@@ -5,6 +5,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
+import io.github.schoolmcst.oxygen.cosmetics.Dance;
+import io.github.schoolmcst.oxygen.cosmetics.Look;
 import io.github.schoolmcst.oxygen.cosmetics.Person;
 import io.github.schoolmcst.oxygen.cosmetics.Skins;
 import io.github.schoolmcst.oxygen.cosmetics.Wear;
@@ -56,7 +58,7 @@ public final class ClientMenu extends OxScreen {
 	}
 
 	/** What hangs in the wardrobe. */
-	private enum Rail { SKINS, CAPES, HATS, PETS, WINGS, TRAILS }
+	private enum Rail { SKINS, CAPES, HATS, PETS, WINGS, TRAILS, DANCES }
 
 	private static Page lastPage = Page.FEATURES;
 	private static Feature.Group group;
@@ -66,7 +68,7 @@ public final class ClientMenu extends OxScreen {
 	private Page page;
 	private Feature open;
 	private EditBox search, player;
-	private boolean adding;
+	private boolean adding, asking;
 	private Skins.Skin leaving;
 	private float turn = 25;
 	private boolean turning;
@@ -339,6 +341,7 @@ public final class ClientMenu extends OxScreen {
 		int pv = Math.min(118, cw / 3), gw = cw - pv - 8, ly = cy + 25, lh = ch - 25;
 		int off = ui.startScroll("wear", cx, ly, gw, lh + FOOT), y = ly - off, total;
 		if (rail == Rail.SKINS) total = skins(ui, y, gw);
+		else if (rail == Rail.DANCES) total = dances(ui, y, gw, ly, lh);
 		else if (rail == Rail.CAPES) {
 			int cols = Math.max(3, gw / 56), w = (gw - 6 - (cols - 1) * 5) / cols, h = 78;
 			for (int i = 0; i < Cosmetics.CAPES.size(); i++) {
@@ -372,7 +375,7 @@ public final class ClientMenu extends OxScreen {
 		ui.frame(vx, ly, pv, lh, Skin.white(0.07f));
 		if (!turning) turn += 0.35f;
 		boolean trying = rail == Rail.SKINS && Person.trying != null;
-		person(ui, vx + 1, ly + 1, pv - 2, lh - (trying ? 48 : 26));
+		person(ui, vx + 1, ly + 1, pv - 2, lh - (trying ? 48 : rail == Rail.SKINS ? 26 : 42));
 		if (trying) {
 			Skins.Skin s = Person.trying;
 			boolean slim = s.slim();
@@ -381,16 +384,55 @@ public final class ClientMenu extends OxScreen {
 			ui.zone("thinz", vx + 4, ly + lh - 47, pv - 8, 17, () -> s.slim(!slim));
 			ui.button("wearit", Skins.busy ? "One moment…" : "Wear it", vx + 6, ly + lh - 26, pv - 12, 20, Ui.Kind.PRIMARY, !Skins.busy, () -> Skins.wear(s));
 		} else {
-			ui.center(Skin.small("Drag to turn"), vx + pv / 2, ly + lh - 26, Skin.MUTED);
-			ui.center(Skin.small(rail == Rail.SKINS ? "Everybody sees this" : "Only you see these"), vx + pv / 2, ly + lh - 15, Skin.MUTED);
+			ui.center(Skin.small("Drag to turn"), vx + pv / 2, ly + lh - (rail == Rail.SKINS ? 26 : 40), Skin.MUTED);
+			if (rail == Rail.SKINS) ui.center(Skin.small("Everybody sees this"), vx + pv / 2, ly + lh - 15, Skin.MUTED);
+			else if (rail == Rail.DANCES) {
+				if (dancing == null || minecraft.player == null) ui.center(Skin.small("Hold " + Oxygen.danceKey.getTranslatedKeyMessage().getString() + " in the game"), vx + pv / 2, ly + lh - 19, Skin.MUTED);
+				else ui.button("dodance", Sign.PLAY, "Dance", vx + 6, ly + lh - 26, pv - 12, 20, Ui.Kind.PRIMARY, true, () -> {
+					Dance d = dancing;
+					onClose();
+					if (minecraft.gui.screen() == null) Dance.play(minecraft, d);
+				});
+			} else friends(ui, vx + 6, ly + lh - 26, pv - 12);
 		}
-		String said = rail == Rail.SKINS ? Skins.said() : null;
+		String said = Skins.said();
 		if (said != null) {
 			int nw = Math.min(gw - 4, ui.width(Skin.body(said)) + 24), mid = cx + gw / 2;
 			ui.slab(mid - nw / 2f, py + ph - 27, nw, 19, 0xF5151A30);
 			ui.lit(mid - nw / 2f, py + ph - 27, nw, 19, 0.25f, 1f);
 			ui.center(Skin.body(ui.trim(said, nw - 16)), mid, py + ph - 21, Skin.TEXT);
 		}
+	}
+
+	private Dance dancing;
+
+	/** Every dance as a tile in which you do it. */
+	private int dances(Ui ui, int y, int gw, int top, int high) {
+		int cols = Math.max(3, gw / 62), w = (gw - 6 - (cols - 1) * 5) / cols, h = 72;
+		for (int i = 0; i < Dance.ALL.size(); i++) {
+			Dance d = Dance.ALL.get(i);
+			int x = cx + i % cols * (w + 5), ty = y + i / cols * (h + 5);
+			if (ty + h < top || ty > top + high + FOOT) continue;
+			ui.card("dance" + d.id(), x, ty, w, h);
+			if (dancing == d) ui.lit(x, ty, w, h, 0.30f, 1f);
+			Person.draw(ui.g, x + w / 2f, ty + h - 18, 42, 0, 0, 0, d);
+			ui.center(Skin.small(ui.trimSmall(d.name(), w - 6)), x + w / 2, ty + h - 13, dancing == d ? Skin.TEXT : Skin.MUTED);
+			ui.focus("dance" + d.id(), x, ty, w, h);
+			ui.zone("dance" + d.id(), x, ty, w, h, () -> dancing = dancing == d ? null : d);
+		}
+		return (Dance.ALL.size() + cols - 1) / cols * (h + 5) - 5;
+	}
+
+	/** Shows your look to friends, or says that they see it already. */
+	private void friends(Ui ui, int x, int y, int w) {
+		Look mine = Look.mine(), shown = Skins.shown();
+		if (Skins.busy) ui.button("share", "One moment…", x, y, w, 20, Ui.Kind.PRIMARY, false, () -> { });
+		else if (!mine.equals(shown)) ui.button("share", Sign.FRIENDS, mine.equals(Look.NONE) ? "Hide it" : "Show friends", x, y, w, 20, Ui.Kind.PRIMARY, true, () -> {
+			if (Config.bool("look.share", false)) Skins.share(mine); // they know what it does by now
+			else asking = true;
+		});
+		else if (!mine.equals(Look.NONE)) ui.button("share", Sign.CHECK, "Friends see it", x, y, w, 20, Ui.Kind.GLASS, true, () -> asking = true);
+		else ui.center(Skin.small("Pick what you like"), x + w / 2, y + 7, Skin.MUTED);
 	}
 
 	/** Your skins as tiles: a click tries one on. The first tile gets new ones, the second is what you wear. */
@@ -443,7 +485,7 @@ public final class ClientMenu extends OxScreen {
 	/** Lies over the page: where a new skin comes from, or whether one may go. */
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g) {
-		if (!adding && leaving == null) {
+		if (!adding && !asking && leaving == null) {
 			super.extractRenderState(g);
 			return;
 		}
@@ -451,8 +493,19 @@ public final class ClientMenu extends OxScreen {
 		paint(ui);
 		ui.block();
 		g.nextStratum();
-		int w = 236, h = adding ? 122 : 92, x = (width - w) / 2, y = height / 2 - (adding ? 64 : 50);
+		boolean on = asking && Look.mine().equals(Skins.shown());
+		int w = asking ? 250 : 236, h = adding ? 122 : asking ? on ? 104 : 142 : 92, x = (width - w) / 2, y = height / 2 - h / 2 - 4;
 		ui.dialog(x, y, w, h);
+		if (asking) {
+			ui.text(Skin.title(on ? "Friends see it" : "Show friends?"), x + 15, y + 14, Skin.TEXT);
+			ui.wrap(on ? "Everybody who plays with OXYGEN sees your look, on every server." : "Everybody who plays with OXYGEN then sees your cape, hat, pet, wings and trail, on every server. For that OXYGEN puts a small code "
+					+ "into a corner of your skin that isn't on your body.", x + 16, y + 35, w - 32, Skin.MUTED, 5);
+			ui.button("notnow", on ? "Good" : "Not now", x + 14, y + h - 33, 70, 19, on ? Ui.Kind.PRIMARY : Ui.Kind.GLASS, true, () -> asking = false);
+			ui.button("showthem", on ? "Hide it again" : "Show them", x + w - 104, y + h - 33, 90, 19, on ? Ui.Kind.GLASS : Ui.Kind.PRIMARY, true, () -> {
+				asking = false;
+				Skins.share(on ? Look.NONE : Look.mine());
+			});
+		} else
 		if (adding) {
 			ui.text(Skin.title("Get a skin"), x + 15, y + 14, Skin.TEXT);
 			ui.field(player, x + 14, y + 34, w - 28, 19);
@@ -498,6 +551,7 @@ public final class ClientMenu extends OxScreen {
 	@Override
 	public void onClose() {
 		if (adding) done();
+		else if (asking) asking = false;
 		else if (leaving != null) leaving = null;
 		else super.onClose();
 	}
@@ -538,10 +592,10 @@ public final class ClientMenu extends OxScreen {
 
 	/** Your own character, turning slowly. */
 	private void person(Ui ui, int x, int y, int w, int h) {
-		if (minecraft.player == null || rail == Rail.SKINS) {
-			float tall = Math.min(h * 0.74f, w * 1.25f);
+		if (minecraft.player == null || rail == Rail.SKINS || rail == Rail.DANCES) {
+			float tall = Math.min(h * (rail == Rail.DANCES ? 0.62f : 0.74f), w * 1.25f);
 			ui.g.enableScissor(x, y, x + w, y + h);
-			Person.draw(ui.g, x + w / 2f, y + h / 2f + tall * 0.54f, tall, turn, 0, 0);
+			Person.draw(ui.g, x + w / 2f, y + h / 2f + tall * 0.54f, tall, turn, 0, 0, rail == Rail.DANCES ? dancing : null);
 			ui.g.disableScissor();
 			return;
 		}
@@ -610,6 +664,7 @@ public final class ClientMenu extends OxScreen {
 		y = option(ui, new Option.Pick("look.sky", "Time of day in the menus", Sky.TIMES, 0), y);
 		y = option(ui, new Option.Color("look.accent", "Accent color", 0), y);
 		if (NewYear.near()) y = option(ui, new Option.Flip("look.newyear", "New Year at midnight", true), y);
+		y = option(ui, new Option.Flip("look.others", "Capes, hats and pets of other players", true), y);
 		y = option(ui, new Option.Flip("look.title", "OXYGEN main menu", true), y);
 		y = option(ui, new Option.Flip("look.pause", "OXYGEN pause menu", true), y);
 		y = option(ui, new Option.Flip("look.worlds", "OXYGEN world list", true), y);
@@ -653,7 +708,7 @@ public final class ClientMenu extends OxScreen {
 
 	private boolean overPerson(double x, double y) {
 		int pv = Math.min(118, cw / 3), vx = cx + cw - pv;
-		return page == Page.COSMETICS && !adding && leaving == null && !(Person.trying != null && y >= cy + ch - 48) && x >= vx && x < vx + pv && y >= cy + 25 && y < cy + ch;
+		return page == Page.COSMETICS && !adding && !asking && leaving == null && y < cy + ch - (Person.trying != null ? 48 : rail == Rail.SKINS ? 0 : 28) && x >= vx && x < vx + pv && y >= cy + 25 && y < cy + ch;
 	}
 
 	@Override

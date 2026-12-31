@@ -3,12 +3,14 @@ package io.github.schoolmcst.oxygen;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.schoolmcst.oxygen.cosmetics.CosmeticLayer;
 import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
+import io.github.schoolmcst.oxygen.cosmetics.Dance;
 import io.github.schoolmcst.oxygen.features.Crosshair;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudLayer;
 import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.features.Waypoints;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
+import io.github.schoolmcst.oxygen.menu.DanceWheel;
 import io.github.schoolmcst.oxygen.menu.PauseButtons;
 import io.github.schoolmcst.oxygen.servers.LastPlayed;
 import io.github.schoolmcst.oxygen.ui.Sky;
@@ -42,6 +44,7 @@ public final class Oxygen implements ClientModInitializer {
 	public static KeyMapping zoomKey;
 	public static KeyMapping waypointKey;
 	public static KeyMapping watchKey;
+	public static KeyMapping danceKey;
 
 	public static Identifier id(String path) { return Identifier.fromNamespaceAndPath(ID, path); }
 
@@ -69,7 +72,8 @@ public final class Oxygen implements ClientModInitializer {
 		zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.zoom", InputConstants.KEY_C, keys));
 		waypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.waypoint", InputConstants.KEY_B, keys));
 
-		watchKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.watch", InputConstants.KEY_K, keys));
+		watchKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.stopwatch", InputConstants.KEY_J, keys)); // not K, which switches shaders in Iris
+		danceKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.dance", InputConstants.KEY_X, keys));
 
 		HudElementRegistry.addLast(id("hud"), HudLayer::draw);
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, Crosshair::replace);
@@ -81,7 +85,9 @@ public final class Oxygen implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			while (menuKey.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.FEATURES));
 			while (waypointKey.consumeClick()) if (mc.player != null) Waypoints.addHere(mc);
-			guard("Trails", () -> Cosmetics.tickTrail(mc));
+			while (danceKey.consumeClick()) if (mc.gui.screen() == null && mc.player != null) mc.gui.setScreen(new DanceWheel());
+			guard("Dancing", () -> Dance.tick(mc));
+			guard("Trails", () -> Cosmetics.tickTrails(mc));
 			guard("New Year", () -> NewYear.tick(mc));
 			guard("Modded world", () -> WorldPacks.tick(mc));
 			if (mc.level != null) guard("Landscape", Sky::rest);

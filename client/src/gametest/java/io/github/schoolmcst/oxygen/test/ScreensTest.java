@@ -5,6 +5,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.sun.net.httpserver.HttpServer;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.cosmetics.Person;
+import io.github.schoolmcst.oxygen.cosmetics.Look;
+import io.github.schoolmcst.oxygen.cosmetics.Dance;
+import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.cosmetics.Skins;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
@@ -38,6 +41,14 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.client.renderer.texture.SkinTextureDownloader;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.status.ServerStatus;
@@ -47,9 +58,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.net.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.concurrent.CompletableFuture;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.time.LocalDateTime;
@@ -157,6 +171,8 @@ public class ScreensTest implements FabricClientGameTest {
 				} else if (path.startsWith("/session/minecraft/profile/")) {
 					String skin = "{\"textures\":{\"SKIN\":{\"url\":\"http://localhost:25580/texture/" + path.substring(path.lastIndexOf('/') + 1) + "\"}}}";
 					say = ("{\"properties\":[{\"name\":\"textures\",\"value\":\"" + Base64.getEncoder().encodeToString(skin.getBytes(StandardCharsets.UTF_8)) + "\"}]}").getBytes(StandardCharsets.UTF_8);
+				} else if (path.equals("/texture/last")) {
+					say = lastSkin;
 				} else if (path.startsWith("/texture/")) {
 					try (InputStream in = ScreensTest.class.getResourceAsStream("/skins/" + path.substring(9).toLowerCase(Locale.ROOT) + ".png")) {
 						say = in.readAllBytes();
@@ -164,6 +180,8 @@ public class ScreensTest implements FabricClientGameTest {
 				} else if (path.equals("/minecraft/profile/skins")) {
 					sent.add(x.getRequestMethod() + " " + x.getRequestHeaders().getFirst("Authorization") + " " + x.getRequestHeaders().getFirst("Content-Type").split(";")[0] + " " + new String(got, StandardCharsets.ISO_8859_1).split("\r\n\r\n|\r\n--")[1]
 							+ " " + new String(got, StandardCharsets.ISO_8859_1).contains("PNG"));
+					String all = new String(got, StandardCharsets.ISO_8859_1);
+					lastSkin = Arrays.copyOfRange(got, all.indexOf("image/png\r\n\r\n") + 13, all.lastIndexOf("\r\n--"));
 				}
 				x.sendResponseHeaders(code, say.length == 0 ? -1 : say.length);
 				if (say.length > 0) x.getResponseBody().write(say);
@@ -195,8 +213,43 @@ public class ScreensTest implements FabricClientGameTest {
 		shot("skins-worn");
 		System.out.println("OXYGEN test: sent " + sent);
 		if (sent.size() != 1 || !sent.get(0).matches("POST Bearer \\S+ multipart/form-data (classic|slim) true")) throw new AssertionError("The skin was sent like this: " + sent);
+
+		// the look goes into the skin, and out of it again in somebody else's game
+		for (String[] w : new String[][]{{"cape", "aurora"}, {"hat", "crown"}, {"pet", "pip"}, {"extra", "glasswings"}, {"trail", "stars"}}) set("wear." + w[0], w[1]);
+		press("w:HATS");
+		shot("look-button");
+		press("share");
+		shot("look-ask");
+		press("showthem");
+		wait(mc -> !Skins.busy);
+		shot("look-shown");
+		Look mine = c.computeOnClient(mc -> Look.mine());
+		CompletableFuture<ClientAsset.Texture> got = c.computeOnClient(mc -> new SkinTextureDownloader(Proxy.NO_PROXY, mc.getTextureManager(), mc)
+				.downloadAndRegisterSkin(Oxygen.id("skins/friend"), mc.gameDirectory.toPath().resolve("friend.png"), "http://localhost:25580/texture/last", true));
+		wait(mc -> got.isDone());
+		friend = new PlayerSkin(got.join(), null, null, PlayerModelType.WIDE, true);
+		if (!c.computeOnClient(mc -> Look.of(friend)).equals(mine)) throw new AssertionError("The look did not come back: " + mine + " -> " + Look.of(friend));
+		press("share");
+		shot("look-hide");
+		press("showthem");
+		wait(mc -> !Skins.busy);
+		CompletableFuture<ClientAsset.Texture> plain = c.computeOnClient(mc -> new SkinTextureDownloader(Proxy.NO_PROXY, mc.getTextureManager(), mc)
+				.downloadAndRegisterSkin(Oxygen.id("skins/plain"), mc.gameDirectory.toPath().resolve("plain.png"), "http://localhost:25580/texture/last", true));
+		wait(mc -> plain.isDone());
+		if (!c.computeOnClient(mc -> Look.of(new PlayerSkin(plain.join(), null, null, PlayerModelType.WIDE, true))).equals(Look.NONE)) throw new AssertionError("The look is still in the skin");
+		for (String w : new String[]{"cape", "hat", "pet", "extra", "trail"}) set("wear." + w, "");
+		press("w:DANCES");
+		shot("menu-dances");
+		press("dancecheer");
+		c.waitTicks(9);
+		shot("menu-dances-cheer");
+		c.waitTicks(9);
+		shot("menu-dances-later");
 		web.stop(0);
 	}
+
+	private volatile byte[] lastSkin;
+	private PlayerSkin friend;
 
 	/** The world list with a few copies of the world that was just played. */
 	private void worlds() {
@@ -426,6 +479,54 @@ public class ScreensTest implements FabricClientGameTest {
 			shot("outline-wide");
 			c.runOnClient(mc -> Features.OUTLINE.set(false));
 			c.runOnClient(mc -> Features.NO_BOARD.set(false));
+
+			// a friend with OXYGEN on the same server
+			c.runOnClient(mc -> {
+				AbstractClientPlayer robin = new RemotePlayer(mc.level, new GameProfile(UUID.fromString("7a51c2a5-0000-4000-8000-000000000001"), "Robin")) {
+					@Override
+					public PlayerSkin getSkin() { return friend; }
+				};
+				Vec3 to = mc.player.position().add(Vec3.directionFromRotation(0, mc.player.getYRot()).scale(3.2));
+				robin.setId(47_110);
+				robin.snapTo(to.x, mc.player.getY(), to.z, mc.player.getYRot() + 150, 0);
+				robin.yBodyRot = robin.yBodyRotO = robin.yHeadRot = robin.yHeadRotO = robin.getYRot();
+				mc.level.addEntity(robin);
+				mc.player.setXRot(8);
+			});
+			c.waitTicks(20);
+			shot("friend");
+			c.runOnClient(mc -> mc.level.removeEntity(47_110, Entity.RemovalReason.DISCARDED));
+
+			// dances: the wheel while the key is held, and what you see then
+			c.getInput().holdKey(InputConstants.KEY_X);
+			c.waitTicks(4);
+			c.getInput().setCursorPos(900, 160);
+			c.waitTicks(3);
+			shot("wheel");
+			c.getInput().scroll(0, -1);
+			c.waitTicks(3);
+			shot("wheel-2");
+			c.getInput().scroll(0, 1);
+			c.waitTicks(2);
+			try {
+				Thread.sleep(300);
+			} catch (InterruptedException e) {
+				throw new AssertionError(e);
+			}
+			c.getInput().releaseKey(InputConstants.KEY_X);
+			c.waitTicks(3);
+			c.runOnClient(mc -> { if (mc.gui.screen() != null || Dance.now() == null) throw new AssertionError("No dance after the wheel: " + mc.gui.screen() + ", " + Dance.now()); });
+			c.runOnClient(mc -> Dance.play(mc, Dance.find("cheer")));
+			c.waitTicks(9);
+			shot("dance-cheer");
+			for (String d : List.of("robot", "sit", "floor", "stars", "pushups")) {
+				c.runOnClient(mc -> Dance.play(mc, Dance.find(d)));
+				c.waitTicks(14);
+				shot("dance-" + d);
+			}
+			c.getInput().holdKeyFor(InputConstants.KEY_W, 3);
+			c.waitTicks(10);
+			c.runOnClient(mc -> { if (Dance.now() != null || mc.options.getCameraType() != CameraType.FIRST_PERSON) throw new AssertionError("Still dancing"); });
 
 			// midnight on New Year's Eve
 			c.runOnClient(mc -> {

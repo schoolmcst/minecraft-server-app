@@ -30,8 +30,8 @@ import java.util.function.Supplier;
 public final class Person {
 	private Person() { }
 
-	/** How {@link CosmeticLayer} knows it. No real player has this number. */
-	static final int ID = -8_080;
+	/** No real player has this number. */
+	private static final int ID = -8_080;
 	/** A player is this many blocks high. */
 	public static final float TALL = 1.8f;
 	private static final long START = System.nanoTime();
@@ -43,7 +43,7 @@ public final class Person {
 	private static PlayerSkin skin(Minecraft mc) { return trying != null ? Skins.on(trying, real(mc)) : Skins.yours(real(mc)); }
 
 	/** What Minecraft's server says you wear. */
-	private static PlayerSkin real(Minecraft mc) {
+	static PlayerSkin real(Minecraft mc) {
 		if (skin == null) {
 			PlayerSkin first = DefaultPlayerSkin.get(mc.getUser().getProfileId());
 			skin = () -> first;
@@ -63,15 +63,21 @@ public final class Person {
 	/** Puts a copy of your skin where the launcher finds it, because you stand on the lake there too. It never leaves this computer. */
 	public static void keep(String name, boolean slim) {
 		try {
-			List<String> args = List.of(FabricLoader.getInstance().getLaunchArguments(true));
-			int at = args.indexOf("--assetsDir");
-			if (at < 0 || at + 1 >= args.size()) return;
-			name = name.substring(name.lastIndexOf('/') + 1);
-			Path from = Path.of(args.get(at + 1), "skins", name.length() > 2 ? name.substring(0, 2) : "xx", name);
-			if (Files.exists(from)) keep(from, slim);
+			Path from = file(name);
+			if (from != null) keep(from, slim);
 		} catch (Exception e) {
 			Oxygen.LOG.debug("The launcher gets no skin", e);
 		}
+	}
+
+	/** Where the game keeps a skin that it got, or null. */
+	static Path file(String name) {
+		List<String> args = List.of(FabricLoader.getInstance().getLaunchArguments(true));
+		int at = args.indexOf("--assetsDir");
+		if (at < 0 || at + 1 >= args.size()) return null;
+		name = name.substring(name.lastIndexOf('/') + 1);
+		Path f = Path.of(args.get(at + 1), "skins", name.length() > 2 ? name.substring(0, 2) : "xx", name);
+		return Files.exists(f) ? f : null;
 	}
 
 	static void keep(Path skin, boolean slim) throws IOException {
@@ -100,7 +106,10 @@ public final class Person {
 	 * Draws the character with its feet at x, y. All sizes are in the game's scaled pixels. With {@code turn} 0 it faces you;
 	 * {@code lookX} and {@code lookY} go from -1 to 1 and say where it looks, left to right and up to down.
 	 */
-	public static void draw(GuiGraphicsExtractor g, float x, float y, float tall, float turn, float lookX, float lookY) {
+	public static void draw(GuiGraphicsExtractor g, float x, float y, float tall, float turn, float lookX, float lookY) { draw(g, x, y, tall, turn, lookX, lookY, null); }
+
+	/** The same with a dance, or null. */
+	public static void draw(GuiGraphicsExtractor g, float x, float y, float tall, float turn, float lookX, float lookY, Dance dance) {
 		Oxygen.guard("Your character", () -> {
 			Minecraft mc = Minecraft.getInstance();
 			float t = (System.nanoTime() - START) / 5e7f; // ticks
@@ -115,7 +124,10 @@ public final class Person {
 			s.showLeftPants = mc.options.isModelPartEnabled(PlayerModelPart.LEFT_PANTS_LEG);
 			s.showRightPants = mc.options.isModelPartEnabled(PlayerModelPart.RIGHT_PANTS_LEG);
 			s.showCape = mc.options.isModelPartEnabled(PlayerModelPart.CAPE);
-			Cosmetics.wearCape(s);
+			Look look = Look.mine();
+			s.setData(Look.KEY, look);
+			Cosmetics.wearCape(s, look);
+			if (dance != null) s.setData(Dance.KEY, dance.loop(t / 20));
 			s.boundingBoxWidth = 0.6f;
 			s.boundingBoxHeight = TALL;
 			s.eyeHeight = 1.62f;

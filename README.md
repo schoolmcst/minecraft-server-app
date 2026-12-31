@@ -35,7 +35,7 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Your worlds** with their pictures: one click and you're in. Rename, back up or delete from the same page.
 - **Client menu** (Right Shift): 33 features, **all off** until you turn them on.
   - On screen: FPS, ping, coordinates, compass, speed, biome, keystrokes, clicks per second, reach, armor, effect timers, food, combo,
-    item count, clock, stopwatch (K), day counter, play timer, server name, memory. Drag them anywhere, scroll to change the size.
+    item count, clock, stopwatch (J), day counter, play timer, server name, memory. Drag them anywhere, scroll to change the size.
   - Playing: zoom (C), always sprint, toggle sneak, waypoints (B) with a marker where you died, the time in front of chat lines.
   - View: block outline in your color and thickness, time of day (only for your eyes), full brightness, low fire, no hurt shake, hide rain
     and snow, hide the scoreboard, your own name above you.
