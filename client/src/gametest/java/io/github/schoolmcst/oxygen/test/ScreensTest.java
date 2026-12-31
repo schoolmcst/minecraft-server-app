@@ -36,7 +36,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -398,8 +397,8 @@ public class ScreensTest implements FabricClientGameTest {
 		c.clickScreenButton("Keep trying");
 		c.waitTicks(3);
 		shot("off-server-keep");
-		wait(mc -> mc.gui.screen() instanceof ConnectScreen);
-		wait(mc -> mc.gui.screen() instanceof DisconnectedScreen);
+		Screen first = c.computeOnClient(mc -> mc.gui.screen());
+		wait(mc -> mc.gui.screen() != first && mc.gui.screen() instanceof DisconnectedScreen); // it has tried once more
 		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
 		c.waitTicks(3);
 		open("menu-features", t -> new ClientMenu(t, ClientMenu.Page.FEATURES));

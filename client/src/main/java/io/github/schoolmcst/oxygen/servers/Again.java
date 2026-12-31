@@ -48,8 +48,14 @@ public final class Again {
 			if (!(screen instanceof ConnectScreen)) keep = false; // you went somewhere else
 			return;
 		}
-		if (last() == null) return;
 		List<AbstractWidget> all = Screens.getWidgets(screen);
+		for (AbstractWidget w : all) {
+			String plain = w instanceof Button ? null : plain(w.getMessage().getString());
+			if (plain == null) continue;
+			w.setMessage(Component.literal(plain));
+			w.setX((screen.width - w.getWidth()) / 2);
+		}
+		if (last() == null) return;
 		AbstractWidget low = null;
 		for (AbstractWidget w : all) if (w instanceof Button && (low == null || w.getY() > low.getY())) low = w;
 		int wide = 200, x = screen.width / 2 - wide / 2, y = low == null ? screen.height * 2 / 3 : low.getY() + low.getHeight() + 4;
@@ -66,6 +72,11 @@ public final class Again {
 			on.setMessage(Component.literal(text()));
 			if (keep && Util.getMillis() >= next) go(mc);
 		});
+	}
+
+	/** The computer's own words for it say nothing to most people. */
+	private static String plain(String s) {
+		return s.contains("Connection refused") ? "The server is off right now, or it is just starting." : s.contains("onnection timed out") || s.contains("ConnectTimeout") ? "The server doesn't answer. Maybe it is off." : null;
 	}
 
 	private static String text() { return keep ? "Trying in " + Math.max(1, (next - Util.getMillis() + 999) / 1000) : "Keep trying"; }
