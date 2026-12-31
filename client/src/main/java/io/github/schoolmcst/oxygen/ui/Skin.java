@@ -68,7 +68,7 @@ public final class Skin {
 		}
 	}
 
-	private static Font typing;
+	private static Font typing, menus;
 	private static float zoom = 1;
 
 	/** Every kind of lettering exists once per GUI scale: letters are only sharp when they were drawn for exactly that size. */
@@ -141,18 +141,20 @@ public final class Skin {
 	}
 
 	/** The game's own lettering tool, but writing like the rest of OXYGEN. For text boxes, which measure and draw by themselves. */
-	public static Font typing() {
-		if (typing == null) {
-			Font.Provider real = ((FontAccessor) Minecraft.getInstance().font).oxygen$provider();
-			typing = new Font(new Font.Provider() {
-				@Override
-				public GlyphSource glyphs(FontDescription d) { return real.glyphs(d.equals(FontDescription.DEFAULT) ? sharp(BODY) : d); }
+	public static Font typing() { return typing == null ? typing = like(BODY) : typing; }
 
-				@Override
-				public EffectGlyph effect() { return real.effect(); }
-			});
-		}
-		return typing;
+	/** The same for the game's own menus, see {@link Letters}. */
+	public static Font menus() { return menus == null ? menus = like(HEAVY) : menus; }
+
+	private static Font like(FontDescription[] f) {
+		Font.Provider real = ((FontAccessor) Minecraft.getInstance().font).oxygen$provider();
+		return new Font(new Font.Provider() {
+			@Override
+			public GlyphSource glyphs(FontDescription d) { return real.glyphs(d.equals(FontDescription.DEFAULT) ? sharp(f) : d); }
+
+			@Override
+			public EffectGlyph effect() { return real.effect(); }
+		});
 	}
 
 	public static int white(float a) { return alpha(0xFFFFFFFF, a); }

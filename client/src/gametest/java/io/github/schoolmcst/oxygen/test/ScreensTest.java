@@ -109,6 +109,15 @@ public class ScreensTest implements FabricClientGameTest {
 		}
 		set("wear.extra", "");
 		c.getInput().setCursorPos(700, 20);
+		c.runOnClient(mc -> Sky.pretendParty(true));
+		set("wear.hat", "party");
+		set("wear.pet", "pip");
+		open("title-party", t -> t);
+		c.waitTicks(25);
+		shot("title-party-2");
+		c.runOnClient(mc -> Sky.pretendParty(false));
+		set("wear.hat", "");
+		set("wear.pet", "");
 		c.runOnClient(mc -> Sky.pretendHour(6.4f));
 		open("menu-features", t -> new ClientMenu(t, ClientMenu.Page.FEATURES));
 		press("o:coords");
@@ -118,6 +127,15 @@ public class ScreensTest implements FabricClientGameTest {
 		open("menu-crosshair", t -> new ClientMenu(t, ClientMenu.Page.CROSSHAIR));
 		set("wear.cape", "aurora");
 		open("menu-cosmetics", t -> new ClientMenu(t, ClientMenu.Page.COSMETICS));
+		press("w:1");
+		press("hatcrown");
+		shot("menu-hats");
+		press("w:2");
+		press("petglub");
+		shot("menu-pets");
+		press("w:0");
+		set("wear.hat", "");
+		set("wear.pet", "");
 		open("menu-look", t -> new ClientMenu(t, ClientMenu.Page.LOOK));
 		c.getInput().setCursorPos(880, 200);
 		open("servers", ServersScreen::new);
@@ -132,6 +150,11 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitTicks(40);
 		shot("create-world-loaded");
 		open("options", t -> new OptionsScreen(t, net.minecraft.client.Minecraft.getInstance().options));
+		System.out.println("OXYGEN test: video " + c.tryClickScreenButton("options.video"));
+		shot("options-video");
+		c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		System.out.println("OXYGEN test: controls " + c.tryClickScreenButton("options.controls") + " " + c.tryClickScreenButton("controls.keybinds"));
+		shot("options-keys");
 
 		set("wear.cape", "");
 		try (TestSingleplayerContext world = c.worldBuilder().create()) {
@@ -147,6 +170,7 @@ public class ScreensTest implements FabricClientGameTest {
 			c.waitTicks(240); // the game's own pop-ups are gone by then
 			world.getServer().runCommand("effect give @p speed 90 1");
 			world.getServer().runCommand("effect give @p fire_resistance 9");
+			world.getServer().runCommand("say Hello from the test");
 			c.getInput().holdKey(InputConstants.KEY_W);
 			shot("game-everything");
 			c.getInput().releaseKey(InputConstants.KEY_W);
@@ -175,7 +199,27 @@ public class ScreensTest implements FabricClientGameTest {
 			c.runOnClient(mc -> Features.BRIGHT.set(true));
 			shot("night-bright");
 			c.runOnClient(mc -> Features.BRIGHT.set(false));
+			c.runOnClient(mc -> Features.TIME.set(true)); // it stays midnight on the server
+			shot("night-as-noon");
+			c.runOnClient(mc -> Features.TIME.set(false));
 			world.getServer().runCommand("time set noon");
+			world.getServer().runCommand("scoreboard objectives add test dummy \"A list\"");
+			world.getServer().runCommand("scoreboard players set Maple test 7");
+			world.getServer().runCommand("scoreboard players set Juno test 3");
+			world.getServer().runCommand("scoreboard objectives setdisplay sidebar test");
+			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~2 minecraft:stone");
+			world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 48");
+			c.runOnClient(mc -> mc.gui.setScreen(null));
+			c.waitTicks(10);
+			shot("outline-plain");
+			c.runOnClient(mc -> Features.OUTLINE.set(true));
+			c.runOnClient(mc -> Features.NO_BOARD.set(true));
+			shot("outline-wide");
+			c.runOnClient(mc -> Features.OUTLINE.set(false));
+			c.runOnClient(mc -> Features.NO_BOARD.set(false));
+			world.getServer().runCommand("scoreboard objectives remove test");
+			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~2 minecraft:air");
+			world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
 			world.getServer().runCommand("effect clear @p");
 			world.getServer().runCommand("gamemode survival @p");
 			world.getServer().runCommand("setblock ~ ~ ~ minecraft:fire");
@@ -211,6 +255,18 @@ public class ScreensTest implements FabricClientGameTest {
 				set("wear.extra", wear[1]);
 				shot("wear-" + wear[1]);
 			}
+			set("wear.cape", "");
+			set("wear.extra", "");
+			c.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			for (String[] wear : new String[][]{{"crown", "pip"}, {"wizard", "glub"}, {"helmet", "bot"}, {"cat", "puff"}, {"phones", "star"}, {"tophat", "ghost"}, {"beanie", "pip"}, {"flowers", "glub"}}) {
+				set("wear.hat", wear[0]);
+				set("wear.pet", wear[1]);
+				shot("wear-" + wear[0]);
+			}
+			c.runOnClient(mc -> Features.MY_NAME.set(true));
+			shot("my-name");
+			c.runOnClient(mc -> Features.MY_NAME.set(false));
+			c.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 			set("wear.cape", "sunrise");
 			c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.COSMETICS)));
 			shot("wardrobe");
