@@ -51,10 +51,13 @@ jobs:
             done
             break
           done
+      # "[speed]": with the mods that OXYGEN's launcher adds and a few that many people have, because they bring their own menus along
       - name: Pictures
         run: |
           sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null
-          cd client && JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
+          ADD=''
+          if ${{ contains(github.event.head_commit.message, '[speed]') }}; then ADD="-Dfabric.addMods=$(python3 tools/speedmods.py /tmp/mods sodium iris immediatelyfast entityculling modmenu)"; echo "$ADD"; fi
+          cd client && JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true $ADD" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
       - name: Share them
         if: always()
         env: { TOKEN: '${{ github.token }}' }

@@ -323,9 +323,17 @@ public final class Skins {
 	}
 
 	private static String fetch(String name) throws IOException {
-		HttpResponse<String> who = ask(HttpRequest.newBuilder(at("api.mojang.com", "/users/profiles/minecraft/" + name)), HttpResponse.BodyHandlers.ofString());
-		if (who.statusCode() == 404 || who.statusCode() == 204) return "Nobody is called " + name + ".";
-		if (who.statusCode() != 200) throw new IOException("answer " + who.statusCode());
+		HttpResponse<String> who = null;
+		for (URI u : List.of(at("api.mojang.com", "/users/profiles/minecraft/" + name), at("api.minecraftservices.com", "/minecraft/profile/lookup/name/" + name))) {
+			try { // both know it, and one of them is sometimes out of order
+				who = ask(HttpRequest.newBuilder(u), HttpResponse.BodyHandlers.ofString());
+				if (who.statusCode() == 200) break;
+				if (who.statusCode() == 404 || who.statusCode() == 204) return "Nobody is called " + name + ".";
+			} catch (IOException e) {
+				Oxygen.LOG.warn("{} doesn't answer: {}", u.getHost(), e.toString());
+			}
+		}
+		if (who == null || who.statusCode() != 200) throw new IOException("nobody answers");
 		JsonObject player = JsonParser.parseString(who.body()).getAsJsonObject();
 		HttpResponse<String> profile = ask(HttpRequest.newBuilder(at("sessionserver.mojang.com", "/session/minecraft/profile/" + player.get("id").getAsString())), HttpResponse.BodyHandlers.ofString());
 		if (profile.statusCode() != 200) throw new IOException("answer " + profile.statusCode());
