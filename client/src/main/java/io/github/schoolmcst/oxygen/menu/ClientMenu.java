@@ -410,14 +410,20 @@ public final class ClientMenu extends OxScreen {
 	// ---------------------------------------------------------------- look
 
 	private void look(Ui ui) {
-		int y = cy;
+		int y = cy - ui.startScroll("look", cx, cy, cw, ch + FOOT), start = y, all = cw;
+		cw -= 7; // room for the bar at the side
 		y = option(ui, new Option.Pick("look.sky", "Time of day in the menus", Sky.TIMES, 0), y);
 		y = option(ui, new Option.Color("look.accent", "Accent color", 0), y);
 		y = option(ui, new Option.Flip("look.title", "OXYGEN main menu", true), y);
+		y = option(ui, new Option.Flip("look.pause", "OXYGEN pause menu", true), y);
+		y = option(ui, new Option.Flip("look.worlds", "OXYGEN world list", true), y);
+		y = option(ui, new Option.Flip("look.letters", "Smooth letters in every menu", true), y);
 		y = option(ui, new Option.Flip("look.skyAll", "The lake behind the game's own menus", true), y);
 		y = option(ui, new Option.Slide("hud.back", "Dark plates behind the HUD", 0, 100, 5, 45, v -> Math.round(v) + "%"), y);
 		y = option(ui, new Option.Act("Shaders", "Open", () -> ShaderScreen.open(this)), y);
-		ui.wrap("The buttons in the game's own menus are a resource pack. Turn it off in Options, Resource Packs.", cx + 2, y + 5, cw - 6, Skin.MUTED, 3);
+		y += 5 + ui.wrap("The buttons in the game's own menus are a resource pack. Turn it off in Options, Resource Packs.", cx + 2, y + 5, cw - 12, Skin.MUTED, 3);
+		cw = all;
+		ui.endScroll("look", cx, cy, cw, ch + FOOT, y - start, FOOT);
 	}
 
 	// ---------------------------------------------------------------- turning the character

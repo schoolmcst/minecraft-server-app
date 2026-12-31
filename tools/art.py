@@ -615,7 +615,7 @@ def words():
     rest = {'type': 'reference', 'id': 'minecraft:default'}
     # The game shows the drawn letters pixel by pixel, so they are only sharp when they are drawn for exactly the size of a pixel:
     # one set for every GUI scale. Skin picks the right one.
-    for name, (file, size) in {'body': ('regular', 8.2), 'small': ('regular', 7.4), 'heavy': ('medium', 8.4), 'title': ('bold', 11.0), 'hud': ('pixel', 10.0)}.items():
+    for name, (file, size) in {'body': ('regular', 8.2), 'small': ('regular', 7.4), 'heavy': ('medium', 8.4), 'strong': ('bold', 8.3), 'title': ('bold', 11.0), 'hud': ('pixel', 10.0)}.items():
         for scale in range(1, 9):
             with open(os.path.join(f, f'{name}{scale}.json'), 'w') as o:
                 json.dump({'providers': [ttf(file, size, float(scale)), rest]}, o)

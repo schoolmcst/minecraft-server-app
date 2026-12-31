@@ -37,7 +37,7 @@ public final class Skin {
 			{0xFFE6BEFF, 0xFFAE82FF, 0xFF7C6CFF}, {0xFFFFC6DE, 0xFFFF7FB8, 0xFFD8509E}, {0xFFFFECC8, 0xFFE8C48A, 0xFFC08E5C}, {0xFFFFFFFF, 0xFFDCE6F5, 0xFFA6B6D6}};
 	public static final String[] GRADIENT_NAMES = {"Sunrise", "Sun", "Mint", "Sky", "Lilac", "Pink", "Sand", "White"};
 
-	private static final FontDescription[] BODY = font("body"), SMALL = font("small"), HEAVY = font("heavy"), TITLE = font("title"), HUD = font("hud");
+	private static final FontDescription[] BODY = font("body"), SMALL = font("small"), HEAVY = font("heavy"), STRONG = font("strong"), TITLE = font("title"), HUD = font("hud");
 
 	/** The lettering of the main menu: r is for texts, m for names, c for the pixel letters on the gold button. The numbers are heights in real pixels; tools/art.py has the same lists. */
 	public enum Face {
@@ -142,6 +142,9 @@ public final class Skin {
 
 	/** The game's own lettering tool, but writing like the rest of OXYGEN. For text boxes, which measure and draw by themselves. */
 	public static Font typing() { return typing == null ? typing = like(BODY) : typing; }
+
+	/** Bold letters for the game's own menus. */
+	static FontDescription strong() { return sharp(STRONG); }
 
 	/** The same for the game's own menus, see {@link Letters}. */
 	public static Font menus() { return menus == null ? menus = like(HEAVY) : menus; }

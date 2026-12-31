@@ -16,7 +16,8 @@ public abstract class GuiGraphicsMixin {
 	@WrapMethod(method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V")
 	private void oxygen$text(Font font, FormattedCharSequence s, int x, int y, int color, boolean shadow, Operation<Void> original) {
 		Font f = Letters.of(font);
-		original.call(f, s, x, y, color, shadow && !Letters.smooth(f));
+		boolean smooth = Letters.smooth(f);
+		original.call(f, smooth ? Letters.bold(s) : s, x, y, color, shadow && !smooth);
 	}
 
 	@ModifyVariable(method = {

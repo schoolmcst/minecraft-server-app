@@ -167,6 +167,12 @@ public final class Features {
 		for (Feature f : ALL) if (f.on()) f.tick(mc);
 	}
 
+	/** How long this game has been open, in words. */
+	public static String playing() {
+		long m = (System.currentTimeMillis() - STARTED) / 60_000;
+		return m < 1 ? "less than a minute" : m < 60 ? m + " min" : m / 60 + " h" + (m % 60 == 0 ? "" : " " + m % 60 + " min");
+	}
+
 	/** The moment of the day that {@link #TIME} shows, in ticks. */
 	public static long shownTime() { return new long[]{6000, 12600, 18000, 23300}[Math.floorMod(Config.integer("f.time.of", 0), 4)]; }
 

@@ -24,3 +24,4 @@ net.minecraft.client.input.InputWithModifiers
 net.minecraft.client.renderer.state.level.BlockOutlineRenderState
 net.minecraft.client.multiplayer.chat.GuiMessage
 net.minecraft.client.gui.layouts.LayoutElement
++net.minecraft.server.MinecraftServer

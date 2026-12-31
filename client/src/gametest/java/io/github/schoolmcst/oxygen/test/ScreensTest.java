@@ -19,19 +19,22 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.protocol.status.ServerStatus;
+import net.minecraft.world.level.storage.LevelStorageSource;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /** Opens every OXYGEN screen in the real game and takes a picture of it. */
 public class ScreensTest implements FabricClientGameTest {
@@ -82,6 +85,53 @@ public class ScreensTest implements FabricClientGameTest {
 		}
 	}
 
+	/** The world list with a few copies of the world that was just played. */
+	private void worlds() {
+		c.runOnClient(mc -> {
+			try {
+				LevelStorageSource source = mc.getLevelSource();
+				Path first;
+				try (Stream<Path> all = Files.list(source.getBaseDir())) {
+					first = all.filter(p -> Files.exists(p.resolve("level.dat"))).findFirst().orElseThrow();
+				}
+				for (String name : List.of("Lakeside", "Castle build", "Skyblock with friends", "Redstone lab", "A very long name for a small world")) {
+					Path to = source.getBaseDir().resolve(name);
+					try (Stream<Path> files = Files.walk(first)) {
+						for (Path f : files.toList()) {
+							Path at = to.resolve(first.relativize(f).toString());
+							if (Files.isDirectory(f)) Files.createDirectories(at);
+							else if (!f.endsWith("session.lock")) Files.copy(f, at);
+						}
+					}
+					Files.deleteIfExists(to.resolve("icon.png"));
+					try (InputStream icon = ScreensTest.class.getResourceAsStream("/worlds/" + name.split(" ")[0].toLowerCase(Locale.ROOT) + ".png")) {
+						if (icon != null) Files.copy(icon, to.resolve("icon.png"));
+					}
+					try (LevelStorageSource.LevelStorageAccess at = source.createAccess(name)) {
+						at.renameLevel(name);
+					}
+				}
+			} catch (IOException e) {
+				throw new AssertionError("No worlds to list", e);
+			}
+		});
+		c.getInput().setCursorPos(500, 250);
+		open("world-list", SelectWorldScreen::new);
+		c.waitTicks(20);
+		shot("world-list");
+		press("full");
+		shot("world-list-full");
+		open("world-list", SelectWorldScreen::new);
+		c.waitTicks(20);
+		press("del1");
+		shot("world-delete");
+		press("delete");
+		c.waitTicks(20);
+		shot("world-deleted");
+		press("edit0");
+		shot("world-edit");
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (System.getProperty("oxygen.test") != null) return; // the modded world test has this run
@@ -128,9 +178,11 @@ public class ScreensTest implements FabricClientGameTest {
 		set("wear.cape", "aurora");
 		open("menu-cosmetics", t -> new ClientMenu(t, ClientMenu.Page.COSMETICS));
 		press("w:1");
+		c.waitTicks(3); // a page has to be there before something on it can be pressed
 		press("hatcrown");
 		shot("menu-hats");
 		press("w:2");
+		c.waitTicks(3);
 		press("petglub");
 		shot("menu-pets");
 		press("w:0");
@@ -146,15 +198,16 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitTicks(100);
 		shot("mods-loaded");
 		open("restart", t -> new RestartScreen(t, null));
-		open("create-world", SelectWorldScreen::new);
+		open("worlds-none", SelectWorldScreen::new);
+		press("first");
 		c.waitTicks(40);
-		shot("create-world-loaded");
+		shot("create-world");
 		open("options", t -> new OptionsScreen(t, net.minecraft.client.Minecraft.getInstance().options));
 		System.out.println("OXYGEN test: video " + c.tryClickScreenButton("options.video"));
 		shot("options-video");
 		c.getInput().pressKey(InputConstants.KEY_ESCAPE);
-		System.out.println("OXYGEN test: controls " + c.tryClickScreenButton("options.controls") + " " + c.tryClickScreenButton("controls.keybinds"));
-		shot("options-keys");
+		System.out.println("OXYGEN test: controls " + c.tryClickScreenButton("options.controls"));
+		shot("options-controls");
 
 		set("wear.cape", "");
 		try (TestSingleplayerContext world = c.worldBuilder().create()) {
@@ -276,12 +329,27 @@ public class ScreensTest implements FabricClientGameTest {
 			shot("wear-trail");
 			c.getInput().releaseKey(InputConstants.KEY_W);
 			c.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-			c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
+			c.getInput().setCursorPos(700, 20);
+			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			shot("pause");
-			c.runOnClient(mc -> mc.gui.setScreen(null));
+			c.getInput().setCursorPos(500, 330);
+			set("wear.hat", "crown");
+			set("wear.pet", "pip");
+			shot("pause-lit");
+			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			c.waitTicks(4);
+			c.runOnClient(mc -> { if (mc.gui.screen() != null) throw new AssertionError("Escape does not leave the pause menu but shows " + mc.gui.screen()); });
+			set("look.pause", false);
+			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			shot("pause-plain");
+			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			set("look.pause", true);
+			set("wear.hat", "");
+			set("wear.pet", "");
 		}
 		c.waitForScreen(TitleScreen.class);
 		c.waitTicks(20);
+		worlds();
 		int n = 0;
 		set("last.server.name", "Friend's server");
 		set("last.server.when", System.currentTimeMillis() + 60_000);

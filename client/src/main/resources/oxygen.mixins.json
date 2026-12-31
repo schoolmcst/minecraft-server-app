@@ -14,6 +14,7 @@
 		"LightmapMixin",
 		"MouseHandlerMixin",
 		"NameTagMixin",
+		"PauseScreenMixin",
 		"ScoreboardMixin",
 		"ScreenEffectMixin",
 		"ScreenMixin",

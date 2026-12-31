@@ -11,6 +11,8 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import net.minecraft.client.gui.screens.inventory.BookEditScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * Smooth letters in the game's own menus: options, world list, controls and those of other mods. Everything they write with the game's
@@ -39,6 +41,11 @@ public final class Letters {
 
 	/** The lettering tool to use in place of this one. */
 	public static Font of(Font f) { return inside && f == Minecraft.getInstance().font ? Skin.menus() : f; }
+
+	/** Bold words get letters that were drawn bold. The game would take the thin ones twice, a little apart. */
+	public static FormattedCharSequence bold(FormattedCharSequence s) {
+		return out -> s.accept((i, style, letter) -> out.accept(i, style.isBold() && style.getFont().equals(FontDescription.DEFAULT) ? style.withBold(false).withFont(Skin.strong()) : style, letter));
+	}
 
 	/** Smooth letters have no pixel shadow. */
 	public static boolean smooth(Font f) { return f == Skin.menus(); }

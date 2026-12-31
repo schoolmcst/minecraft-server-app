@@ -11,12 +11,12 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Two buttons in the corner of the pause menu. */
+/** Two buttons in the corner of the game's own pause menu, for when {@link PauseMenu} is switched off. */
 public final class PauseButtons {
 	private PauseButtons() { }
 
 	public static void add(Minecraft mc, Screen screen) {
-		if (!(screen instanceof PauseScreen p) || !p.showsPauseMenu()) return;
+		if (!(screen instanceof PauseScreen p) || !p.showsPauseMenu() || PauseMenu.enabled()) return;
 		Screens.getWidgets(screen).add(new Pane(10, 10, Sign.SLIDERS, "Client", () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.FEATURES))));
 		Screens.getWidgets(screen).add(new Pane(10, 36, Sign.SHIRT, "Cosmetics", () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.COSMETICS))));
 	}

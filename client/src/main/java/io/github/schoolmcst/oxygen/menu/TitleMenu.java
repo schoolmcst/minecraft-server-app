@@ -1,7 +1,6 @@
 package io.github.schoolmcst.oxygen.menu;
 
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import com.mojang.realmsclient.RealmsMainScreen;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
@@ -17,6 +16,7 @@ import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.ui.Ui;
 import io.github.schoolmcst.oxygen.worlds.PacksScreen;
 import io.github.schoolmcst.oxygen.worlds.WorldPacks;
+import io.github.schoolmcst.oxygen.worlds.WorldsScreen;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -42,16 +42,13 @@ public final class TitleMenu {
 	private static LastPlayed.Entry last;
 	private static final ServerRows SERVERS = new ServerRows();
 	private static long shown, ticked;
-	private static float turn;
 
 	public final Ui ui = new Ui();
 	private final Screen screen;
 	private final Minecraft mc = Minecraft.getInstance();
 	private final List<Tile> tiles;
 	private final List<Item> small;
-	private boolean turning;
-	private double moved;
-	private long let;
+	private final Figure you = new Figure(this::wardrobe);
 
 	private float real = 4, k = 1; // one unit in real pixels, and in the game's scaled pixels
 	private int w = 480, h = 270, left, right, top, stripX, stripY, stripW, stand, floor;
@@ -62,7 +59,7 @@ public final class TitleMenu {
 		ui.sky = true;
 		boolean modded = WorldPacks.current() != null;
 		tiles = List.of(
-				new Tile("el:Sp", Ui.Tool.SWORD, "Singleplayer", () -> go(new SelectWorldScreen(screen))),
+				new Tile("el:Sp", Ui.Tool.SWORD, "Singleplayer", this::worlds),
 				new Tile("el:Mp", Ui.Tool.AXE, "Multiplayer", () -> go(new ServersScreen(screen))),
 				modded ? new Tile("el:Ex", Ui.Tool.PICKAXE, "Leave modded", () -> WorldPacks.leave(screen)) : new Tile("el:Mw", Ui.Tool.PICKAXE, "Modded", () -> go(new PacksScreen(screen))),
 				new Tile("el:Co", Ui.Tool.CAPE, "Cosmetics", this::wardrobe));
@@ -76,6 +73,8 @@ public final class TitleMenu {
 	public static boolean enabled() { return Config.bool("look.title", true); }
 
 	private void go(Screen s) { mc.gui.setScreen(s); }
+
+	private void worlds() { go(WorldsScreen.enabled() ? new WorldsScreen(screen) : new SelectWorldScreen(screen)); }
 
 	private void wardrobe() { go(new ClientMenu(screen, ClientMenu.Page.COSMETICS)); }
 
@@ -126,7 +125,10 @@ public final class TitleMenu {
 		options(y, COLUMN - room, slide(in, 5));
 		for (int i = 0; i < small.size(); i++) square(small.get(i), left + COLUMN - room + GAP + i * (ROW_H + GAP), y, slide(in, 5));
 
-		character();
+		you.stand = stand;
+		you.floor = floor;
+		you.tall = tall;
+		you.draw(ui, k, Sky.swayX() / real, Sky.swayY() / real);
 		resume(WorldPacks.current(), slide(in, 3));
 		you(slide(in, 2));
 		servers(slide(in, 5));
@@ -208,7 +210,7 @@ public final class TitleMenu {
 		ui.large(what, x + 29, y + dy + 12.6f, 10, Face.CHUNKY, ink, 0, bw - 38);
 		ui.large(name, x + 29, y + dy + 21.6f, 6.6f, Face.MEDIUM, Skin.alpha(ink, 0.86f), 0, bw - 38);
 		ui.focus("resume", x, y + dy, bw, bh, 1);
-		ui.zone("resume", x, y, bw, bh, pack != null ? () -> WorldPacks.enter(screen) : last != null ? () -> LastPlayed.play(mc, screen, last) : () -> go(new SelectWorldScreen(screen)));
+		ui.zone("resume", x, y, bw, bh, pack != null ? () -> WorldPacks.enter(screen) : last != null ? () -> LastPlayed.play(mc, screen, last) : this::worlds);
 	}
 
 	/** Your name and face; a click changes what you wear. */
@@ -278,49 +280,9 @@ public final class TitleMenu {
 
 	// ---------------------------------------------------------------- you
 
-	/** Your character looks at the mouse. Drag it to turn it around, click it to change what it wears. */
-	private void character() {
-		float ago = (System.nanoTime() - let) / 1e9f;
-		if (!turning && ago > 4) { // after a while it turns back to you
-			float home = Math.round(turn / 360) * 360f;
-			turn += (home - turn) * Math.min(1, (ago - 4) * 0.03f);
-		}
-		if (!turning && over(ui.mx, ui.my)) {
-			ui.g.requestCursor(CursorTypes.POINTING_HAND);
-			ui.tip("Change what you wear");
-		}
-		float dx = (ui.mx - stand) / 240f, dy = (ui.my - (floor - tall * 0.88f)) / 150f;
-		float x = stand + Sky.swayX() / real, y = floor + Sky.swayY() / real;
-		ui.slab(x - 25, y - 1, 50, 3, 0, 0x6004060F);
-		ui.g.nextStratum();
-		Person.draw(ui.g, x * k, y * k, tall * k, turn + 9, Math.clamp(dx, -1f, 1f), Math.clamp(dy, -1f, 1f));
-		ui.g.nextStratum();
-	}
+	public boolean click(double x, double y, int button) { return ui.click(x, y, button) || you.press(x / k, y / k, button); }
 
-	private boolean over(double x, double y) { return Math.abs(x - stand) < tall * 0.27f && y > floor - tall * 1.03f && y < floor; }
+	public boolean drag(double dx) { return you.drag(dx / k); }
 
-	public boolean click(double x, double y, int button) {
-		if (ui.click(x, y, button)) return true;
-		if (button != 0 || !over(x / k, y / k)) return false;
-		turning = true;
-		moved = 0;
-		return true;
-	}
-
-	public boolean drag(double dx) {
-		if (!turning) return false;
-		turn += (float) (dx / k * 1.2);
-		moved += Math.abs(dx / k);
-		return true;
-	}
-
-	public void release() {
-		if (!turning) return;
-		turning = false;
-		let = System.nanoTime();
-		if (moved < 3) {
-			Ui.sound();
-			wardrobe();
-		}
-	}
+	public void release() { you.release(); }
 }
