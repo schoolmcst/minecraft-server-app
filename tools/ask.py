@@ -64,6 +64,62 @@ def broken():
     save('more-speed.txt', '\n'.join(out))
 
 
+class Far(io.RawIOBase):
+    """A file on the internet of which only the needed parts are read."""
+    def __init__(self, url, size):
+        self.url, self.size, self.at = url, size, 0
+
+    def seekable(self):
+        return True
+
+    def readable(self):
+        return True
+
+    def seek(self, n, how=0):
+        self.at = n if how == 0 else self.at + n if how == 1 else self.size + n
+        return self.at
+
+    def tell(self):
+        return self.at
+
+    def read(self, n=-1):
+        end = self.size if n < 0 else min(self.size, self.at + n)
+        if end <= self.at:
+            return b''
+        b = urllib.request.urlopen(urllib.request.Request(self.url, headers={**AGENT, 'Range': f'bytes={self.at}-{end - 1}'}), timeout=60).read()
+        self.at += len(b)
+        return b
+
+
+def protocols():
+    """Which number every Minecraft version tells a server (launcher/res/protocols.txt), and how shaders and texture packs look at Modrinth."""
+    known = {}
+    for v in js('https://raw.githubusercontent.com/PrismarineJS/minecraft-data/master/data/pc/common/protocolVersions.json'):
+        known[v['minecraftVersion']] = v['version']
+
+    def one(v):
+        g = js(v['url'])
+        c = g['downloads']['client']
+        try:
+            z = zipfile.ZipFile(io.BufferedReader(Far(c['url'], c['size']), 1 << 16))
+            j = json.loads(z.read('version.json'))
+            return v['id'], j['protocol_version'], j.get('world_version')
+        except KeyError:
+            return v['id'], None, None
+
+    out = []
+    for i, p, w in pool.map(one, [v for v in js('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')['versions'] if v['type'] == 'release']):
+        out.append(f'{i} {p if p is not None else known.get(i)}' + ('' if p is None or known.get(i) in (None, p) else f'   # the other list says {known.get(i)}') + ('' if p is not None else '   # not from the game itself'))
+    save('protocols.txt', '\n'.join(out))
+    for kind in ('shader', 'resourcepack'):
+        f = urllib.parse.quote(f'[["project_type:{kind}"],["versions:26.4.1"]]')
+        r = js(f'https://api.modrinth.com/v2/search?limit=6&index=downloads&facets={f}')
+        save(f'{kind}.json', r)
+        h = r['hits'][0]
+        save(f'{kind}-versions.json', js(f"https://api.modrinth.com/v2/project/{h['project_id']}/version")[:3])
+    save('categories.json', [c for c in js('https://api.modrinth.com/v2/tag/category') if c['project_type'] in ('shader', 'resourcepack')])
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
