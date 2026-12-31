@@ -165,8 +165,8 @@ def parts():
     part(b + 'slot_background', 24, 24, pane(1, 1, 23, 23, 4, '#fff', .08, .14))
     part(b + 'slot_highlight_back', 24, 24, pane(1, 1, 23, 23, 4, '#fff', .16, 0))
     part(b + 'slot_highlight_front', 24, 24, '', pane(1, 1, 23, 23, 4, '#fff', 0, 1, .9))
-    part(b + 'bundle_progressbar_border', 24, 13, pane(0, 0, 24, 13, 5, '#080A16', .7, .2), border=6)
-    part(b + 'bundle_progressbar_fill', 24, 13, '', pane(0, 1, 24, 12, 4, '#fff', .8, 0), border=5)
+    part(b + 'bundle_progressbar_border', 24, 13, pane(0, 0, 24, 13, 5, '#fff', .05, .4), border=6)  # this one is drawn over the other two
+    part(b + 'bundle_progressbar_fill', 24, 13, '', pane(0, 1, 24, 12, 4, '#fff', .75, 0), border=5)
     part(b + 'bundle_progressbar_full', 24, 13, pane(0, 1, 24, 12, 4, RED, .85, 0), border=5)
 
     b = box + 'cartography_table/'
