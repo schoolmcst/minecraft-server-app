@@ -18,8 +18,8 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
 - `client/`: Fabric mod (Java 25, unobfuscated 26.x names, package `io.github.schoolmcst.oxygen`).
   `menu/` title, pause menu, client menu, waypoints. `features/` the switchable ones, HUD editor, crosshair.
   `cosmetics/` (capes, hats, pets, wings, trails, skins), `servers/`, `worlds/` (world list, modded worlds, Modrinth, restart, shader packs), `ui/`
-  (Ui = small immediate-mode kit, Skin = colors and fonts, Sky = the landscape behind the menus, Letters = the game's own menus, Photo =
-  pictures from files). Settings: `.minecraft/config/oxygen.json`, shared with modded worlds.
+  (Ui = small immediate-mode kit, Skin = colors and fonts, Sky = the landscape behind the menus, Letters = the game's own menus, Glass = its
+  inventories, Photo = pictures from files). Settings: `.minecraft/config/oxygen.json`, shared with modded worlds.
 - `launcher/`: plain Java 21 Swing, no libraries. `Setup` is what Play starts (a version with a `Loader`, or a `Pack`), `Prepare`
   gets everything for it and writes its version file. `Official` adds the entry to the Minecraft Launcher's list and opens it. `Hands`
   then keeps that launcher out of sight and presses Play in it (see "Starting without the Minecraft Launcher in the way"). `SignIn`
@@ -125,6 +125,19 @@ The second half of "add more to the thing make it even better".
   other launchers it is a modpack.
 - **`Again`**: "Try again" and "Keep trying" (every ten seconds) on the game's own page for a lost connection, and plain words for the two most common reasons.
 - The stopwatch moved from K to J, because Iris switches shaders with K (and reloads them with R, and lists them with I).
+
+## Game 0.7 (31 Dec 2026)
+Still "Do more".
+- **Inventories in dark glass** (`ui/Glass`, switch `look.glass`, **off by default** like every feature): the game draws its inventories as always and gets other pictures,
+  so nothing moves. `tools/glass.py` draws them from the places of the slots: one picture for the back of each kind (`textures/glass/<name>.png`, laid out like the
+  game's), and one sheet with everything on top (`parts.png` and `glass.json`: name of the game's sprite, place on the sheet, border, 1 if it is white and gets the accent
+  color). `GuiGraphicsMixin` swaps in `blit` and `blitSprite`, `ink` turns the game's dark lettering light, `readable` helps with headings that a server wrote in
+  black. Only where the game's own picture would be shown (`sourcePackId` is `vanilla`): a resource pack wins. The hotbar, experience bar and effects (`hud/`) and
+  the messages at the corner (`toast/`, between `ToastManagerMixin`'s two marks) go the same way. A new kind of inventory needs a line in `Glass.KINDS` and one in `BACKS`.
+- The test opens every kind once as the game draws it (`theirs-*`) and once in glass (`glass-*`). A left click is `InputConstants.MOUSE_BUTTON_LEFT` there, not 0.
+- **More to wear**: `tools/cloth.py` has the newer capes and wings (SVG), `tools/wear.py` the boxes for hats and pets. How boxes can move: `Wear.move` (left, right, tail,
+  drop, flame, spin, sway). `Cosmetics.EXTRAS` and `TRAILS` are in the order of `wear.marks()`. Names must never change, they are in people's skins.
+- `Cosmetics.surprise`: an outfit by chance, `back` undoes it (only while the game runs).
 
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the

@@ -161,6 +161,14 @@ def parts():
     part(b + 'bubbles', 12, 29, rings(0, 0, .95))
     part(b + 'fuel_length', 18, 4, '<defs>' + warm('g', False) + '</defs>' + bar(18, 4, 'fill="url(#g)"'))
 
+    b = box + 'bundle/'  # what is in a bundle, in the hint for it
+    part(b + 'slot_background', 24, 24, pane(1, 1, 23, 23, 4, '#fff', .08, .14))
+    part(b + 'slot_highlight_back', 24, 24, pane(1, 1, 23, 23, 4, '#fff', .16, 0))
+    part(b + 'slot_highlight_front', 24, 24, '', pane(1, 1, 23, 23, 4, '#fff', 0, 1, .9))
+    part(b + 'bundle_progressbar_border', 24, 13, pane(0, 0, 24, 13, 5, '#080A16', .7, .2), border=6)
+    part(b + 'bundle_progressbar_fill', 24, 13, '', pane(0, 1, 24, 12, 4, '#fff', .8, 0), border=5)
+    part(b + 'bundle_progressbar_full', 24, 13, pane(0, 1, 24, 12, 4, RED, .85, 0), border=5)
+
     b = box + 'cartography_table/'
     paper = lambda x0, y0, x1, y1: pane(x0, y0, x1, y1, 2, SAND, 1, .35, .8, '#8A6F45')
     part(b + 'map', 66, 66, paper(0, 0, 66, 66))
