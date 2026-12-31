@@ -578,6 +578,18 @@ public final class Ui {
 		return large(s, x, base, size, face, color, side, most);
 	}
 
+	/** Pixel letters at twice the size that there is a font for, with a shadow, in the middle of x. For what can't be missed. */
+	public void huge(String s, float x, float base, float size, int color) {
+		float dots = dots(), one = g.pose().m00() * dots / 2;
+		Component c = Skin.large(s, Skin.Face.CHUNKY, Skin.Face.CHUNKY.rung(size * one));
+		int px = Math.round(x * one + g.pose().m20() * dots / 2 - font.width(c) / 2f), py = Math.round(base * one + g.pose().m21() * dots / 2) - 7, deep = Math.max(1, Math.round(size * one / 20));
+		g.pose().pushMatrix();
+		g.pose().identity().scale(2 / dots, 2 / dots);
+		g.text(font, c, px + deep, py + deep, Skin.alpha(0xB004060F, (color >>> 24) / 255f), false);
+		g.text(font, c, px, py, color, false);
+		g.pose().popMatrix();
+	}
+
 	public int width(Component c) { return font.width(c); }
 
 	public void text(Component c, int x, int y, int color) { g.text(font, c, x, y, color, false); }

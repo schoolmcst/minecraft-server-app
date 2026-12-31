@@ -14,6 +14,7 @@ import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudEditor;
 import io.github.schoolmcst.oxygen.features.HudFeature;
 import io.github.schoolmcst.oxygen.features.Option;
+import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.features.Quality;
 import io.github.schoolmcst.oxygen.features.Sets;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
@@ -608,6 +609,7 @@ public final class ClientMenu extends OxScreen {
 		y = graphics(ui, y);
 		y = option(ui, new Option.Pick("look.sky", "Time of day in the menus", Sky.TIMES, 0), y);
 		y = option(ui, new Option.Color("look.accent", "Accent color", 0), y);
+		if (NewYear.near()) y = option(ui, new Option.Flip("look.newyear", "New Year at midnight", true), y);
 		y = option(ui, new Option.Flip("look.title", "OXYGEN main menu", true), y);
 		y = option(ui, new Option.Flip("look.pause", "OXYGEN pause menu", true), y);
 		y = option(ui, new Option.Flip("look.worlds", "OXYGEN world list", true), y);

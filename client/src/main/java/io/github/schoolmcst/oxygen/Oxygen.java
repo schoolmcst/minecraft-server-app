@@ -6,6 +6,7 @@ import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
 import io.github.schoolmcst.oxygen.features.Crosshair;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudLayer;
+import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.features.Waypoints;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
 import io.github.schoolmcst.oxygen.menu.PauseButtons;
@@ -81,6 +82,7 @@ public final class Oxygen implements ClientModInitializer {
 			while (menuKey.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.FEATURES));
 			while (waypointKey.consumeClick()) if (mc.player != null) Waypoints.addHere(mc);
 			guard("Trails", () -> Cosmetics.tickTrail(mc));
+			guard("New Year", () -> NewYear.tick(mc));
 			guard("Modded world", () -> WorldPacks.tick(mc));
 			if (mc.level != null) guard("Landscape", Sky::rest);
 		});

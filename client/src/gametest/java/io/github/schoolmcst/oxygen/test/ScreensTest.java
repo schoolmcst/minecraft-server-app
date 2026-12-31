@@ -10,6 +10,7 @@ import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudEditor;
 import io.github.schoolmcst.oxygen.features.HudFeature;
+import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.features.Quality;
 import io.github.schoolmcst.oxygen.features.Sets;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
@@ -51,6 +52,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -279,12 +281,14 @@ public class ScreensTest implements FabricClientGameTest {
 		set("wear.extra", "");
 		c.getInput().setCursorPos(700, 20);
 		c.runOnClient(mc -> Sky.pretendParty(true));
+		c.runOnClient(mc -> NewYear.pretend(LocalDateTime.of(2026, 12, 31, 16, 38, 55)));
 		set("wear.hat", "party");
 		set("wear.pet", "pip");
 		open("title-party", t -> t);
 		c.waitTicks(25);
 		shot("title-party-2");
 		c.runOnClient(mc -> Sky.pretendParty(false));
+		c.runOnClient(mc -> NewYear.pretend(LocalDateTime.of(2026, 7, 1, 12, 0)));
 		set("wear.hat", "");
 		set("wear.pet", "");
 		c.runOnClient(mc -> Sky.pretendHour(6.4f));
@@ -422,6 +426,24 @@ public class ScreensTest implements FabricClientGameTest {
 			shot("outline-wide");
 			c.runOnClient(mc -> Features.OUTLINE.set(false));
 			c.runOnClient(mc -> Features.NO_BOARD.set(false));
+
+			// midnight on New Year's Eve
+			c.runOnClient(mc -> {
+				mc.player.setXRot(-28);
+				NewYear.pretend(LocalDateTime.of(2026, 12, 31, 23, 59, 54));
+			});
+			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			c.waitTicks(4);
+			shot("eve-pause");
+			c.runOnClient(mc -> mc.gui.setScreen(null));
+			for (double at : new double[]{3.6, -0.7, -3, -7}) {
+				wait(mc -> NewYear.left() < at);
+				shot("eve" + at);
+			}
+			c.runOnClient(mc -> {
+				mc.player.setXRot(0);
+				NewYear.pretend(LocalDateTime.of(2026, 7, 1, 12, 0));
+			});
 
 			// everything of ours, and everything that the game itself draws at the edges
 			for (String who : new String[]{"Robin", "Ash", "Wren", "Moss", "Pip", "Somebody_with_a_long_name"}) world.getServer().runCommand("scoreboard players set " + who + " test " + who.length());

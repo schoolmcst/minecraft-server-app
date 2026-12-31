@@ -3,6 +3,7 @@ package io.github.schoolmcst.oxygen.menu;
 import com.mojang.blaze3d.platform.Window;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.features.Features;
+import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.servers.ServerIcon;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.Photo;
@@ -175,17 +176,17 @@ public final class PauseMenu {
 	private void place(int x, int y, float part) {
 		ServerData server = pretend != null ? pretend : mc.getCurrentServer();
 		float dy = (1 - part) * -8;
-		String name, line;
+		String name, line, eve = NewYear.line();
 		if (server != null || !mc.hasSingleplayerServer()) {
 			name = server == null ? "Server" : server.name;
 			ClientPacketListener net = mc.getConnection();
 			PlayerInfo me = net == null || mc.player == null ? null : net.getPlayerInfo(mc.player.getUUID());
-			line = (server != null && server.isLan() ? "On your network" : "Server") + (me == null || me.getLatency() <= 0 ? "" : "  ·  " + me.getLatency() + " ms");
+			line = (eve != null ? eve : server != null && server.isLan() ? "On your network" : "Server") + (me == null || me.getLatency() <= 0 ? "" : "  ·  " + me.getLatency() + " ms");
 			if (server != null) ServerIcon.draw(ui, server, false, x, y + dy, 24);
 			else ServerIcon.plain(ui, name, Sign.RACK, x, y + dy, 24);
 		} else {
 			name = mc.getSingleplayerServer().getWorldData().getLevelName();
-			line = (mc.level == null ? "" : "Day " + (mc.level.getOverworldClockTime() / 24000 + 1) + "  ·  ") + (mc.isPaused() ? "Paused" : "The world goes on");
+			line = (mc.level == null ? "" : "Day " + (mc.level.getOverworldClockTime() / 24000 + 1) + "  ·  ") + (eve != null ? eve : mc.isPaused() ? "Paused" : "The world goes on");
 			Identifier photo = mc.getSingleplayerServer().getWorldScreenshotFile().map(Photo::of).orElse(null);
 			if (photo != null) ui.picture(photo, x, y + dy, 24, 6, 0, 0, 64, 64, 64);
 			else ServerIcon.plain(ui, name, Sign.GLOBE, x, y + dy, 24);

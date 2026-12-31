@@ -78,7 +78,25 @@ final class Window extends JFrame {
         able(false);
         settings();
         friends.start();
+        if (Look.Air.party()) new Timer(500, e -> eve()).start();
     }
+
+    private String eve; // what was said last about New Year
+
+    /** On New Year's Eve you count down, as long as there is nothing else to say. */
+    private void eve() {
+        if (busy || chosen == null || line != null && !line.equals(eve)) return;
+        String s = Eve.line(Eve.now());
+        if (s == null || s.equals(line)) return;
+        line = eve = s;
+        share = -1;
+        bad = false;
+        cure = null;
+        hero.arrange();
+    }
+
+    /** Nothing that would have to go first. */
+    private boolean quiet() { return line == null || line.equals(eve); }
 
     /** What can be pressed while nothing is being started. */
     private void able(boolean yes) {
@@ -167,7 +185,7 @@ final class Window extends JFrame {
         Thread.ofVirtual().start(() -> {
             if (!Year.any(y)) return;
             SwingUtilities.invokeLater(() -> {
-                if (busy || line != null || getGlassPane().isVisible()) return;
+                if (busy || !quiet() || getGlassPane().isVisible()) return;
                 Kit.set("year", String.valueOf(y));
                 line = (d.getDayOfYear() == 1 ? "Happy New Year! " : "") + "Your " + y + " in Minecraft is ready.";
                 offer("Show me", () -> open(yearPage));
@@ -370,7 +388,7 @@ final class Window extends JFrame {
             SwingUtilities.invokeLater(() -> {
                 if (v != home) return;
                 cards();
-                if (told || busy || line != null || !news.isEmpty() || hero.getParent() == null || getGlassPane().isVisible() || v.now == null || v.now.names().isEmpty() || !v.who().contains(v.now.names().get(0))) return;
+                if (told || busy || !quiet() || !news.isEmpty() || hero.getParent() == null || getGlassPane().isVisible() || v.now == null || v.now.names().isEmpty() || !v.who().contains(v.now.names().get(0))) return;
                 told = true;
                 line = v.who() + " " + v.name + " right now."; // "Alex and Sam are on" that server
                 offer(v.now.names().size() == 1 ? "Join " + v.now.names().get(0) : "Join them", () -> join(v));

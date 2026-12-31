@@ -35,6 +35,7 @@ public final class HudLayer {
 		});
 		Oxygen.guard("Making room", () -> makeRoom(spots, game, sw, sh));
 		for (Spot p : spots) Oxygen.guard(p.f.name, () -> paint(ui, mc, p, false));
+		Oxygen.guard("New Year", () -> NewYear.draw(ui, sw, sh));
 	}
 
 	/** Draws one feature in its place and returns where it ended up: x, y, width, height. */

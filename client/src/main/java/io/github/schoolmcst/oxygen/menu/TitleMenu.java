@@ -5,6 +5,7 @@ import com.mojang.realmsclient.RealmsMainScreen;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.cosmetics.Person;
+import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.servers.LastPlayed;
 import io.github.schoolmcst.oxygen.servers.ServerIcon;
 import io.github.schoolmcst.oxygen.servers.ServerRows;
@@ -226,6 +227,11 @@ public final class TitleMenu {
 		ui.large(in ? "Signed in" : "Offline", x + 38, y + 22.8f, 6.4f, Face.TEXT, Skin.white(0.80f * part), 0);
 		ui.focus("you", x, y, bw, bh);
 		ui.zone("you", x, top, bw, bh, this::wardrobe);
+		String eve = NewYear.line();
+		if (eve == null) return;
+		ui.pane(x, y + bh + GAP, bw, 19, part, 0);
+		ui.sign(Sign.SPARKLE, x + 13, y + bh + GAP + 9.5f, 10, Skin.alpha(Skin.SUN, part));
+		ui.large(eve, x + 23, y + bh + GAP + 12.3f, 7.6f, Face.MEDIUM, Skin.white(part), 0, bw - 29);
 	}
 
 	private void servers(float part) {
