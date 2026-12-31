@@ -82,13 +82,14 @@ class Far(io.RawIOBase):
     def tell(self):
         return self.at
 
-    def read(self, n=-1):
-        end = self.size if n < 0 else min(self.size, self.at + n)
+    def readinto(self, room):
+        end = min(self.size, self.at + len(room))
         if end <= self.at:
-            return b''
+            return 0
         b = urllib.request.urlopen(urllib.request.Request(self.url, headers={**AGENT, 'Range': f'bytes={self.at}-{end - 1}'}), timeout=60).read()
+        room[:len(b)] = b
         self.at += len(b)
-        return b
+        return len(b)
 
 
 def protocols():
