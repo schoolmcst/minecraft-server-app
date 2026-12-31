@@ -65,7 +65,7 @@ public final class PauseMenu {
 	private final Figure you = new Figure(this::wardrobe);
 	private final long shown = System.nanoTime();
 	private float real = 4, k = 1;
-	private int w = 480, h = 270;
+	private int w = 480, h = 270, tileH = TILE_H;
 
 	public PauseMenu(PauseScreen screen) {
 		this.screen = screen;
@@ -123,33 +123,36 @@ public final class PauseMenu {
 		ui.begin(g);
 
 		List<Item> small = small();
-		int rows = (others.size() + 1) / 2, y = 20 + Math.round(high * 0.36f) - Math.min(6, rows * 4);
+		int beside = others.size() > 4 ? 3 : 2, rows = (others.size() + beside - 1) / beside, top = 20 + Math.round(high * 0.36f);
+		int need = 36 + 36 + 2 * (TILE_H + GAP) + (small.isEmpty() ? 0 : ROW_H + GAP) + rows * (ROW_H + GAP - 2) + ROW_H, over = Math.max(0, need - (h - 34));
+		tileH = Math.max(24, TILE_H - (over + 1) / 2); // the more other mods bring along, the flatter the tiles get
+		int y = Math.max(over > 0 ? 14 : 16, Math.min(top, h - 20 - need));
 		place(left, y, slide(in, 0));
 		y += 36;
 		back(left, y, slide(in, 1));
 		y += 28 + GAP + 2;
 		tile("client", Sign.SLIDERS, "Client", left, y, slide(in, 2), () -> mc.gui.setScreen(new ClientMenu(screen, ClientMenu.Page.FEATURES)));
 		tile("wear", Sign.SHIRT, "Cosmetics", left + TILE_W + GAP, y, slide(in, 2), this::wardrobe);
-		y += TILE_H + GAP;
+		y += tileH + GAP;
 		tile("servers", Sign.RACK, "Servers", left, y, slide(in, 3), () -> mc.gui.setScreen(new ServersScreen(screen)));
 		AbstractButton options = known.get(Role.OPTIONS);
 		if (options != null) tile("options", Sign.GEAR, "Options", left + TILE_W + GAP, y, slide(in, 3), () -> press(options));
-		y += TILE_H + GAP;
+		y += tileH + GAP;
 		if (!small.isEmpty()) {
 			int each = Math.min(48, (COLUMN - (small.size() - 1) * GAP) / small.size());
 			for (int i = 0; i < small.size(); i++) square(small.get(i), left + i * (each + GAP), y, each, slide(in, 4));
 			y += ROW_H + GAP;
 		}
 		for (int i = 0; i < others.size(); i++) {
-			boolean alone = i == others.size() - 1 && i % 2 == 0;
-			other(others.get(i), "other" + i, left + i % 2 * (TILE_W + GAP), y + i / 2 * (ROW_H + GAP - 2), alone ? COLUMN : TILE_W, slide(in, 5));
+			int row = i / beside, here = Math.min(beside, others.size() - row * beside), wide1 = (COLUMN - (here - 1) * GAP) / here;
+			other(others.get(i), "other" + i, left + i % beside * (wide1 + GAP), y + row * (ROW_H + GAP - 2), wide1, slide(in, 5));
 		}
 		y += rows * (ROW_H + GAP - 2);
 		leave(left, y, slide(in, 5));
 
 		List<PlayerInfo> players = players();
 		boolean list = !players.isEmpty();
-		if (list) list(players, right - LIST_W, 20 + Math.round(high * 0.36f), slide(in, 2));
+		if (list) list(players, right - LIST_W, top, slide(in, 2));
 		you.stand = (left + COLUMN + (list ? right - LIST_W : right)) / 2f + (list ? 0 : 6);
 		you.tall = 150 + Math.min(40, high * 0.35f);
 		you.floor = Math.min(h - 20, h / 2f + you.tall / 2 + 8);
@@ -202,12 +205,17 @@ public final class PauseMenu {
 	}
 
 	private void tile(String id, Sign sign, String name, int x, int y, float part, Runnable act) {
-		float t = lit(id, x, y, TILE_W, TILE_H), dy = (1 - part) * 10 - 1.5f * t;
-		ui.pane(x, y + dy, TILE_W, TILE_H, part, t);
-		ui.sign(sign, x + TILE_W / 2f, y + dy + 15, 15, Skin.white(part));
-		ui.large(name, x + TILE_W / 2f, y + dy + TILE_H - 7.5f, 8.4f, Face.MEDIUM, Skin.white(part), 0.5f, TILE_W - 8);
-		ui.focus(id, x, y + dy, TILE_W, TILE_H);
-		ui.zone(id, x, y, TILE_W, TILE_H, act);
+		float t = lit(id, x, y, TILE_W, tileH), dy = (1 - part) * 10 - 1.5f * t;
+		ui.pane(x, y + dy, TILE_W, tileH, part, t);
+		if (tileH >= 34) {
+			ui.sign(sign, x + TILE_W / 2f, y + dy + tileH * 0.36f, 15, Skin.white(part));
+			ui.large(name, x + TILE_W / 2f, y + dy + tileH - 7.5f, 8.4f, Face.MEDIUM, Skin.white(part), 0.5f, TILE_W - 8);
+		} else {
+			ui.sign(sign, x + 14, y + dy + tileH / 2f, 12, Skin.white(part));
+			ui.large(name, x + 25, y + dy + tileH / 2f + 2.9f, 8, Face.MEDIUM, Skin.white(part), 0, TILE_W - 29);
+		}
+		ui.focus(id, x, y + dy, TILE_W, tileH);
+		ui.zone(id, x, y, TILE_W, tileH, act);
 	}
 
 	private record Item(Sign sign, String name, AbstractButton button) { }
