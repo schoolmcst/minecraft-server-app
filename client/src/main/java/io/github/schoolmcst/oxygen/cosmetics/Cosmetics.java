@@ -26,9 +26,12 @@ public final class Cosmetics {
 		public Identifier texture() { return Oxygen.id("textures/cape/" + id + ".png"); }
 	}
 
-	public record Trail(String id, String name, int color, Supplier<ParticleOptions> what, int every, double rise) { }
+	/** A sheet with a picture of each extra and each trail, in the order in which they are listed here (tools/wear.py). */
+	public static final Identifier MARKS = Oxygen.id("textures/gui/marks.png");
 
-	public record Extra(String id, String name, int color) { }
+	public record Trail(String id, String name, Supplier<ParticleOptions> what, int every, double rise) { }
+
+	public record Extra(String id, String name) { }
 
 	/** Cape pictures are this many times finer than the game's own 64 by 32. */
 	public static final int CAPE_W = 512, CAPE_H = 256;
@@ -39,20 +42,20 @@ public final class Cosmetics {
 			new Cape("night", "Night sky"), new Cape("table", "Periodic"), new Cape("lab", "Lab notes"), new Cape("petal", "Petals"));
 
 	public static final List<Trail> TRAILS = List.of(
-			new Trail("o2", "Oxygen dust", 0xFFFF6257, () -> new DustParticleOptions(0xFF6257, 1.1f), 1, 0.15),
-			new Trail("mint", "Mint dust", 0xFF7FE0B0, () -> new DustParticleOptions(0x7FE0B0, 1.1f), 1, 0.15),
-			new Trail("stars", "Stardust", 0xFFF6F1E4, () -> ParticleTypes.END_ROD, 3, 0.1),
-			new Trail("embers", "Embers", 0xFFFFA24D, () -> ParticleTypes.SMALL_FLAME, 2, 0.1),
-			new Trail("snow", "Snow", 0xFFE8F6FF, () -> ParticleTypes.SNOWFLAKE, 1, 0.3),
-			new Trail("hearts", "Hearts", 0xFFFF7C93, () -> ParticleTypes.HEART, 6, 0.4),
-			new Trail("notes", "Notes", 0xFF9DE36B, () -> ParticleTypes.NOTE, 5, 0.4),
-			new Trail("blossom", "Blossom", 0xFFFFB7D5, () -> ParticleTypes.CHERRY_LEAVES, 2, 0.9),
-			new Trail("sparks", "Sparks", 0xFFFFE27A, () -> ParticleTypes.ELECTRIC_SPARK, 1, 0.2),
-			new Trail("souls", "Blue fire", 0xFF61E3E8, () -> ParticleTypes.SOUL_FIRE_FLAME, 2, 0.1));
+			new Trail("o2", "Oxygen dust", () -> new DustParticleOptions(0xFF6257, 1.1f), 1, 0.15),
+			new Trail("mint", "Mint dust", () -> new DustParticleOptions(0x7FE0B0, 1.1f), 1, 0.15),
+			new Trail("stars", "Stardust", () -> ParticleTypes.END_ROD, 3, 0.1),
+			new Trail("embers", "Embers", () -> ParticleTypes.SMALL_FLAME, 2, 0.1),
+			new Trail("snow", "Snow", () -> ParticleTypes.SNOWFLAKE, 1, 0.3),
+			new Trail("hearts", "Hearts", () -> ParticleTypes.HEART, 6, 0.4),
+			new Trail("notes", "Notes", () -> ParticleTypes.NOTE, 5, 0.4),
+			new Trail("blossom", "Blossom", () -> ParticleTypes.CHERRY_LEAVES, 2, 0.9),
+			new Trail("sparks", "Sparks", () -> ParticleTypes.ELECTRIC_SPARK, 1, 0.2),
+			new Trail("souls", "Blue fire", () -> ParticleTypes.SOUL_FIRE_FLAME, 2, 0.1));
 
 	public static final List<Extra> EXTRAS = List.of(
-			new Extra("orbit", "Orbiting atoms", 0xFFFF6257), new Extra("halo", "Halo", 0xFFFFD166),
-			new Extra("glasswings", "Glass wings", 0xFF9FE3F2), new Extra("emberwings", "Ember wings", 0xFFFF9A4D));
+			new Extra("orbit", "Orbiting atoms"), new Extra("halo", "Halo"),
+			new Extra("glasswings", "Glass wings"), new Extra("emberwings", "Ember wings"));
 
 	public static String worn(String slot) { return Config.str("wear." + slot, ""); }
 

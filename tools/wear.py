@@ -204,14 +204,76 @@ def sheet(back=None):
     return im
 
 
+# ---------------------------------------------------------------- pictures of what isn't made of boxes
+
+DOTS = {  # one particle of each trail, . is nothing and o a lighter spot
+    'dust': ['..XX..', '.XooX.', 'XXooXX', 'XXXXXX', '.XXXX.', '..XX..'],
+    'star': ['...X...', '...X...', '..XoX..', 'XXoooXX', '..XoX..', '...X...', '...X...'],
+    'flame': ['...X...', '...XX..', '..XXX..', '.XXXXX.', '.XXoXX.', '.XoooX.', '..XoX..'],
+    'snow': ['...X...', '.X.X.X.', '..XXX..', 'XXXoXXX', '..XXX..', '.X.X.X.', '...X...'],
+    'heart': ['.XX.XX.', 'XooXXXX', 'XoXXXXX', '.XXXXX.', '..XXX..', '...X...'],
+    'note': ['...XXXX', '...X..X', '...X..X', '...X...', '.XXX...', 'XooX...', '.XX....'],
+    'petal': ['...XX..', '..XXXX.', '.XXooX.', 'XXoXXX.', '.XXXX..', '..X....'],
+    'spark': ['....XX.', '...XX..', '..XX...', '.XoooX.', '...XX..', '..XX...', '.XX....']}
+TRAILS = (('dust', 'FF6257'), ('dust', '7FE0B0'), ('star', 'F6F1E4'), ('flame', 'FFA24D'), ('snow', 'D8F0FF'), ('heart', 'FF7C93'), ('note', '9DE36B'), ('petal', 'FFB7D5'), ('spark', 'FFE27A'), ('flame', '61E3E8'))
+
+
+def trail(kind, color):
+    """What stays behind while you walk: small and faint on the left, large and bright on the right."""
+    im, c = Image.new('RGBA', (SIZE, SIZE)), tuple(int(color[i:i + 2], 16) for i in (0, 2, 4))
+    light = tuple(round(v + (255 - v) * 0.62) for v in c)
+    for x, y, k, a in ((14, 92, 2, 0.34), (34, 74, 3, 0.52), (40, 104, 2, 0.45), (62, 88, 4, 0.74), (84, 60, 3, 0.80), (98, 86, 6, 1)):
+        rows = DOTS[kind]
+        left, top = x - len(rows[0]) * k // 2, y - 18 - len(rows) * k // 2
+        for j, row in enumerate(rows):
+            for i, l in enumerate(row):
+                if l != '.':
+                    px, py = left + i * k, top + j * k
+                    im.paste((light if l == 'o' else c) + (round(255 * a),), (px, py, px + k, py + k))
+    return im
+
+
+def halo():
+    b = []
+    for i in range(16):
+        a = i * np.pi / 8
+        b.append(mid(4.3 * np.sin(a), 0, 4.3 * np.cos(a), 1.5, 0.8, 1.5, 'FFD98A' if i % 2 else 'FFCB59', 'glow'))
+    return b
+
+
+def orbit():
+    b = [mid(7.5 * np.sin(i * np.pi / 16), 0, 7.5 * np.cos(i * np.pi / 16), 0.5, 0.5, 0.5, 'FFB9B2', 'glow') for i in range(32)]
+    return b + [mid(-5.6, 0, 5, 3.2, 3.2, 3.2, 'FF6257', 'glow'), mid(5.6, 0, -5, 3.2, 3.2, 3.2, 'FF6257', 'glow')]
+
+
+def wings(tex):
+    """Both of them, seen from behind."""
+    one, im = Image.open(tex).convert('RGBA').resize((56, 96), Image.LANCZOS), Image.new('RGBA', (SIZE, SIZE))
+    im.alpha_composite(one, (66, 16))
+    im.alpha_composite(one.transpose(Image.FLIP_LEFT_RIGHT), (6, 16))
+    return im
+
+
+def marks(assets):
+    """In the order of Cosmetics.EXTRAS and Cosmetics.TRAILS."""
+    cos = os.path.join(assets, 'textures', 'cosmetic')
+    return [picture(orbit()), picture(halo()), wings(os.path.join(cos, 'glasswings.png')), wings(os.path.join(cos, 'emberwings.png'))] + [trail(*t) for t in TRAILS]
+
+
 def write(assets):
     def pack(l):
         return [{'id': i, 'name': n, 'boxes': b} for i, n, b in l]
     with open(os.path.join(assets, 'wear.json'), 'w') as f:
         f.write('{"hats": ' + json.dumps(pack(HATS), separators=(',', ':')) + ',\n"pets": ' + json.dumps(pack(PETS), separators=(',', ':')) + '}\n')
     sheet().save(os.path.join(assets, 'textures', 'gui', 'wear.png'))
-    with open(os.path.join(assets, 'textures', 'gui', 'wear.png.mcmeta'), 'w') as f:
-        f.write('{"texture": {"blur": true}}\n')  # they are shown a little smaller than they are
+    more = marks(assets)
+    im = Image.new('RGBA', (SIZE * len(more), SIZE))
+    for i, one in enumerate(more):
+        im.paste(one, (i * SIZE, 0))
+    im.save(os.path.join(assets, 'textures', 'gui', 'marks.png'))
+    for n in ('wear', 'marks'):
+        with open(os.path.join(assets, 'textures', 'gui', n + '.png.mcmeta'), 'w') as f:
+            f.write('{"texture": {"blur": true}}\n')  # they are shown a little smaller than they are
 
 
 if __name__ == '__main__':

@@ -1,5 +1,6 @@
 package io.github.schoolmcst.oxygen.menu;
 
+import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
@@ -29,7 +30,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -315,19 +315,19 @@ public final class ClientMenu extends OxScreen {
 			total = (Cosmetics.CAPES.size() + cols - 1) / cols * (h + 5) - 5;
 		} else if (rail == Rail.HATS || rail == Rail.PETS) {
 			List<Wear.Thing> all = rail == Rail.HATS ? Wear.HATS : Wear.PETS;
-			int cols = Math.max(3, gw / 72), w = (gw - 6 - (cols - 1) * 5) / cols, h = 68, side = 42;
 			for (int i = 0; i < all.size(); i++) {
 				Wear.Thing t = all.get(i);
-				int bx = cx + (i % cols) * (w + 5), by = y + (i / cols) * (h + 5);
-				item(ui, rail == Rail.HATS ? "hat" : "pet", t.id(), t.name(), bx, by, w, h);
-				ui.image(Wear.SHEET, bx + (w - side) / 2, by + 6, side, side, t.place() * Wear.PICTURE, 0, Wear.PICTURE, Wear.PICTURE, Wear.PICTURE * Wear.pictures(), Wear.PICTURE, 0xFFFFFFFF);
+				thing(ui, rail == Rail.HATS ? "hat" : "pet", t.id(), t.name(), Wear.SHEET, t.place(), Wear.pictures(), i, y, gw);
 			}
-			total = (all.size() + cols - 1) / cols * (h + 5) - 5;
+			total = rows(all.size(), gw);
 		} else {
-			int cols = gw >= 200 ? 2 : 1, w = (gw - 5 - (cols - 1) * 4) / cols, h = 26, n = 0;
-			if (rail == Rail.TRAILS) for (Cosmetics.Trail t : Cosmetics.TRAILS) line(ui, "trail", t.id(), t.name(), t.color(), cx + (n % cols) * (w + 4), y + (n++ / cols) * (h + 4), w, h);
-			else for (Cosmetics.Extra e : Cosmetics.EXTRAS) line(ui, "extra", e.id(), e.name(), e.color(), cx + (n % cols) * (w + 4), y + (n++ / cols) * (h + 4), w, h);
-			total = (n + cols - 1) / cols * (h + 4) - 4;
+			boolean trails = rail == Rail.TRAILS;
+			int all = trails ? Cosmetics.TRAILS.size() : Cosmetics.EXTRAS.size();
+			for (int i = 0; i < all; i++) {
+				String id = trails ? Cosmetics.TRAILS.get(i).id() : Cosmetics.EXTRAS.get(i).id(), name = trails ? Cosmetics.TRAILS.get(i).name() : Cosmetics.EXTRAS.get(i).name();
+				thing(ui, trails ? "trail" : "extra", id, name, Cosmetics.MARKS, trails ? Cosmetics.EXTRAS.size() + i : i, Cosmetics.EXTRAS.size() + Cosmetics.TRAILS.size(), i, y, gw);
+			}
+			total = rows(all, gw);
 		}
 		ui.endScroll("wear", cx, ly, gw, lh + FOOT, total, FOOT);
 
@@ -422,7 +422,7 @@ public final class ClientMenu extends OxScreen {
 			ui.field(player, x + 14, y + 34, w - 28, 19);
 			ui.wrap("Gets what this player wears. You can also drop a skin file onto the game.", x + 16, y + 60, w - 32, Skin.MUTED, 2);
 			ui.button("cancel", "Close", x + 14, y + h - 33, 50, 19, Ui.Kind.GLASS, true, this::done);
-			ui.button("folder", Sign.FOLDER, "Folder", x + 69, y + h - 33, 66, 19, Ui.Kind.GLASS, true, () -> Util.getPlatform().openPath(Skins.folder()));
+			ui.button("folder", Sign.FOLDER, "Folder", x + 69, y + h - 33, 66, 19, Ui.Kind.GLASS, true, () -> Blaze3D.openPath(Skins.folder()));
 			ui.button("get", Skins.busy ? "One moment…" : "Get it", x + w - 94, y + h - 33, 80, 19, Ui.Kind.PRIMARY, !Skins.busy && !player.getValue().isBlank(), this::fetch);
 			player.extractRenderState(g);
 		} else {
@@ -488,15 +488,16 @@ public final class ClientMenu extends OxScreen {
 		ui.zone(slot + id, x, y, w, h, () -> Cosmetics.wear(slot, id));
 	}
 
-	private void line(Ui ui, String slot, String id, String name, int color, int x, int y, int w, int h) {
-		boolean on = Cosmetics.worn(slot).equals(id);
-		ui.card(slot + id, x, y, w, h);
-		if (on) ui.lit(x, y, w, h, 0.30f, 1f);
-		ui.slab(x + 9, y + 8, 10, 10, 5, color);
-		ui.heavy(ui.trimHeavy(name, w - 50), x + 26, y + 9, Skin.TEXT);
-		if (on) ui.sign(Sign.CHECK, x + w - 13, y + 13, 11, Skin.TEXT);
-		ui.focus(slot + id, x, y, w, h);
-		ui.zone(slot + id, x, y, w, h, () -> Cosmetics.wear(slot, id));
+	/** A tile with a picture from a sheet: which one there, of how many, and which tile it is. */
+	private void thing(Ui ui, String slot, String id, String name, Identifier sheet, int place, int of, int i, int y, int gw) {
+		int cols = Math.max(3, gw / 72), w = (gw - 6 - (cols - 1) * 5) / cols, h = 68, side = 42, x = cx + i % cols * (w + 5), ty = y + i / cols * (h + 5);
+		item(ui, slot, id, name, x, ty, w, h);
+		ui.image(sheet, x + (w - side) / 2, ty + 6, side, side, place * Wear.PICTURE, 0, Wear.PICTURE, Wear.PICTURE, Wear.PICTURE * of, Wear.PICTURE, 0xFFFFFFFF);
+	}
+
+	private static int rows(int n, int gw) {
+		int cols = Math.max(3, gw / 72);
+		return (n + cols - 1) / cols * 73 - 5;
 	}
 
 	/** Your own character, turning slowly. */

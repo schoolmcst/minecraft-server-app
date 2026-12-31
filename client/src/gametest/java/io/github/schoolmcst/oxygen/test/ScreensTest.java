@@ -256,6 +256,8 @@ public class ScreensTest implements FabricClientGameTest {
 		shot("menu-pets");
 		press("w:WINGS");
 		shot("menu-wings");
+		press("w:TRAILS");
+		shot("menu-trails");
 		skins();
 		press("w:CAPES");
 		set("wear.hat", "");
