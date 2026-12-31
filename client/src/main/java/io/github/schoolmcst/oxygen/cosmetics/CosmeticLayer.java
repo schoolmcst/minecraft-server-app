@@ -13,10 +13,18 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
+import java.util.Map;
+
 /** Draws the orbiting atoms, the halo, the wings, hats and pets, on you in a world and in the menus, and on others whose skin says so. */
 public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	private static final Identifier WHITE = Oxygen.id("textures/cosmetic/white.png");
 	private static final int BRIGHT = 0xF000F0;
+
+	/** How fast they beat, how far, and how far open they are in the middle of it. */
+	private record Wings(float speed, float wide, float open) { }
+
+	private static final Map<String, Wings> WINGS = Map.of("glasswings", new Wings(0.09f, 12, 28), "emberwings", new Wings(0.09f, 12, 28), "butterfly", new Wings(0.15f, 24, 38),
+			"dragonwings", new Wings(0.06f, 14, 26), "angelwings", new Wings(0.055f, 10, 24), "icewings", new Wings(0.045f, 6, 26));
 
 	public CosmeticLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) { super(parent); }
 
@@ -65,10 +73,12 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 					pose.popPose();
 				}
 			}
-			case "glasswings", "emberwings" -> {
+			default -> {
+				Wings w = WINGS.get(what);
+				if (w == null) break;
 				getParentModel().body.translateAndRotate(pose);
 				Identifier tex = Oxygen.id("textures/cosmetic/" + what + ".png");
-				float flap = (float) Math.sin(t * (state.isFallFlying ? 0.5f : 0.09f)) * 12f, open = 28f + flap + Math.min(26f, state.walkAnimationSpeed * 18f);
+				float flap = (float) Math.sin(t * (state.isFallFlying ? 0.5f : w.speed)) * w.wide, open = w.open + flap + Math.min(26f, state.walkAnimationSpeed * 18f);
 				for (int side = -1; side <= 1; side += 2) {
 					pose.pushPose();
 					pose.translate(side * 0.05, 0.02, state.chestEquipment.isEmpty() ? 0.14 : 0.2);
@@ -77,7 +87,6 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 					pose.popPose();
 				}
 			}
-			default -> { }
 		}
 		pose.popPose();
 	}

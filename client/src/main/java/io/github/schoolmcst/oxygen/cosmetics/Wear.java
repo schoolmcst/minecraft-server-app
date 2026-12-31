@@ -32,7 +32,8 @@ public final class Wear {
 	/** Corners in a sixteenth of a block, y goes down. {@code how} is glass, glow, or a word for how it moves. */
 	private record Box(float x0, float y0, float z0, float x1, float y1, float z1, int color, String how) { }
 
-	public record Thing(String id, String name, int place, List<Box> boxes) { }
+	/** {@code tail} is where its tail begins; one that is {@code calm} is made of several boxes and swings slowly. */
+	public record Thing(String id, String name, int place, List<Box> boxes, float tail, boolean calm) { }
 
 	public static final List<Thing> HATS = new ArrayList<>(), PETS = new ArrayList<>();
 
@@ -56,7 +57,8 @@ public final class Wear {
 				boxes.add(new Box(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat(), a.get(3).getAsFloat(), a.get(4).getAsFloat(), a.get(5).getAsFloat(),
 						(int) Long.parseLong(c.length() == 8 ? c : "FF" + c, 16), a.get(7).getAsString()));
 			}
-			to.add(new Thing(o.get("id").getAsString(), o.get("name").getAsString(), first + to.size(), List.copyOf(boxes)));
+			to.add(new Thing(o.get("id").getAsString(), o.get("name").getAsString(), first + to.size(), List.copyOf(boxes),
+					(float) boxes.stream().filter(b -> b.how.equals("tail")).mapToDouble(b -> b.z0).min().orElse(0), boxes.stream().filter(b -> b.how.equals("tail")).count() > 1));
 		}
 	}
 
@@ -80,8 +82,8 @@ public final class Wear {
 				case "glass" -> glass.add(b);
 				default -> {
 					pose.pushPose();
-					move(pose, b, t, drop);
-					if (b.how.equals("drop")) drop++;
+					move(pose, b, t, drop, what);
+					if (b.how.equals("drop") || b.how.equals("sway")) drop++;
 					boxes(pose, out, List.of(b), light);
 					pose.popPose();
 				}
@@ -92,7 +94,7 @@ public final class Wear {
 		pose.popPose();
 	}
 
-	private static void move(PoseStack pose, Box b, float t, int n) {
+	private static void move(PoseStack pose, Box b, float t, int n, Thing of) {
 		switch (b.how) {
 			case "left", "right" -> { // a little wing: it turns around its upper edge
 				float x = b.how.equals("left") ? b.x1 : b.x0, a = 18 + 22 * (float) Math.sin(t * 0.5f) * (0.35f + 0.65f * Math.max(0, (float) Math.sin(t * 0.045f)));
@@ -101,9 +103,17 @@ public final class Wear {
 				pose.translate(-x, -b.y0, 0);
 			}
 			case "tail" -> {
-				pose.translate(0, 0, b.z0);
-				pose.rotate(Axis.YP.rotationDegrees(26 * (float) Math.sin(t * 0.35f)));
-				pose.translate(0, 0, -b.z0);
+				pose.translate(0, 0, of.tail);
+				pose.rotate(Axis.YP.rotationDegrees(of.calm ? 20 * (float) Math.sin(t * 0.13f) : 26 * (float) Math.sin(t * 0.35f)));
+				pose.translate(0, 0, -of.tail);
+			}
+			case "spin" -> pose.rotate(Axis.YP.rotationDegrees(t * 23 % 360));
+			case "sway" -> { // it hangs in the water
+				float x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2;
+				pose.translate(x, b.y0, z);
+				pose.rotate(Axis.ZP.rotationDegrees(11 * (float) Math.sin(t * 0.11f + n * 0.9f)));
+				pose.rotate(Axis.XP.rotationDegrees(9 * (float) Math.sin(t * 0.083f + n * 1.7f)));
+				pose.translate(-x, -b.y0, -z);
 			}
 			case "drop" -> {
 				float down = (t * 0.045f + n * 0.37f) % 1f, s = 1 - 0.7f * down, x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2, z = (b.z0 + b.z1) / 2;

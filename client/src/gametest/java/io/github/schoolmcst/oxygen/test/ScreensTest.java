@@ -816,7 +816,12 @@ public class ScreensTest implements FabricClientGameTest {
 			world.getServer().runCommand("effect give @p instant_health 1 9 true");
 			c.waitTicks(220);
 			c.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-			for (String[] wear : new String[][]{{"aurora", "orbit"}, {"tide", "halo"}, {"", "glasswings"}, {"", "emberwings"}}) {
+			for (String cape : new String[]{"lake", "koi", "galaxy", "fireworks", "rainbow", "checkers"}) {
+				set("wear.cape", cape);
+				c.waitTicks(3);
+				c.takeScreenshot("cape-" + cape);
+			}
+			for (String[] wear : new String[][]{{"aurora", "orbit"}, {"tide", "halo"}, {"", "glasswings"}, {"", "butterfly"}, {"", "dragonwings"}, {"", "angelwings"}, {"", "icewings"}}) {
 				set("wear.cape", wear[0]);
 				set("wear.extra", wear[1]);
 				shot("wear-" + wear[1]);
@@ -824,7 +829,7 @@ public class ScreensTest implements FabricClientGameTest {
 			set("wear.cape", "");
 			set("wear.extra", "");
 			c.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-			for (String[] wear : new String[][]{{"crown", "pip"}, {"wizard", "glub"}, {"helmet", "bot"}, {"cat", "puff"}, {"phones", "star"}, {"tophat", "ghost"}, {"beanie", "pip"}, {"flowers", "glub"}}) {
+			for (String[] wear : new String[][]{{"crown", "pip"}, {"wizard", "glub"}, {"shades", "miso"}, {"propeller", "rusty"}, {"froghat", "cinder"}, {"viking", "orbi"}, {"cowboy", "jelly"}, {"chef", "flake"}, {"antlers", "bot"}}) {
 				set("wear.hat", wear[0]);
 				set("wear.pet", wear[1]);
 				shot("wear-" + wear[0]);
@@ -836,6 +841,12 @@ public class ScreensTest implements FabricClientGameTest {
 			set("wear.cape", "sunrise");
 			c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.COSMETICS)));
 			shot("wardrobe");
+			Look before = c.computeOnClient(mc -> Look.mine());
+			press("surprise");
+			shot("wardrobe-surprise");
+			if (c.computeOnClient(mc -> Look.mine()).equals(before)) throw new AssertionError("No surprise: " + before);
+			press("earlier");
+			if (!c.computeOnClient(mc -> Look.mine()).equals(before)) throw new AssertionError("It did not go back to " + before);
 			set("wear.trail", "o2");
 			c.runOnClient(mc -> mc.gui.setScreen(null));
 			c.getInput().holdKey(InputConstants.KEY_W);

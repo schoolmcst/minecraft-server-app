@@ -1,12 +1,1 @@
 # Classes of the game to look up with "[look] [names]" in a commit message, one per line. + in front: also what each of its methods uses.
-+net.minecraft.client.gui.components.toasts.RecipeToast
-+net.minecraft.client.gui.components.toasts.AdvancementToast
-+net.minecraft.client.gui.components.toasts.SystemToast
-+net.minecraft.client.gui.components.toasts.TutorialToast
-+net.minecraft.client.gui.components.toasts.NowPlayingToast
-+net.minecraft.client.gui.components.toasts.FriendToast
-+net.minecraft.client.gui.components.toasts.ToastManager
-+net.minecraft.client.gui.components.toasts.ToastManager$ToastInstance
-+net.minecraft.client.gui.contextualbar.ExperienceBar
-+net.minecraft.client.gui.contextualbar.LocatorBar
-+net.minecraft.client.gui.contextualbar.ContextualBar

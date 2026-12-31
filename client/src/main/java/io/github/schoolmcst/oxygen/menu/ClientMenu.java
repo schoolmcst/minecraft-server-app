@@ -393,7 +393,15 @@ public final class ClientMenu extends OxScreen {
 					onClose();
 					if (minecraft.gui.screen() == null) Dance.play(minecraft, d);
 				});
-			} else friends(ui, vx + 6, ly + lh - 26, pv - 12);
+			} else {
+				friends(ui, vx + 6, ly + lh - 26, pv - 12);
+				ui.button("surprise", Sign.SPARKLE, null, vx + pv - 22, ly + 5, 17, 17, Ui.Kind.GLASS, true, Cosmetics::surprise);
+				if (ui.hover(vx + pv - 22, ly + 5, 17, 17)) ui.tip("Surprise me");
+				if (Cosmetics.earlier()) {
+					ui.button("earlier", Sign.BACK, null, vx + 5, ly + 5, 17, 17, Ui.Kind.GLASS, true, Cosmetics::back);
+					if (ui.hover(vx + 5, ly + 5, 17, 17)) ui.tip("What you wore before");
+				}
+			}
 		}
 		String said = Skins.said();
 		if (said != null) {

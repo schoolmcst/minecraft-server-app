@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path[1:1] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scene')]
-import icons, letters, pixel, signs, wear
+import cloth, icons, letters, pixel, signs, wear
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'src', 'main', 'resources')
 A = os.path.join(ROOT, 'assets', 'oxygen')
@@ -240,7 +240,7 @@ def cape_petal(w, h, r):
 
 
 CAPES = dict(o2=cape_o2, bubbles=cape_bubbles, aurora=cape_aurora, tide=cape_tide, ember=cape_ember, canopy=cape_canopy, sunrise=cape_sunrise,
-             frost=cape_frost, night=cape_night, table=cape_table, lab=cape_lab, petal=cape_petal)
+             frost=cape_frost, night=cape_night, table=cape_table, lab=cape_lab, petal=cape_petal, **cloth.CAPES)
 
 
 def capes():
@@ -306,6 +306,8 @@ def wings():
         layer(img, lambda d: (d.polygon(pts, fill=rgb(c, 245)), d.line(pts + [pts[0]], fill=mix(rgb(c), rgb('#FFF0C8'), .45), width=2 * S),
                               d.line((6 * S, 120 * S, (pts[40][0]), (pts[40][1])), fill=rgb('#FFF3D6', 150), width=2 * S)))
     save(img.resize((W, H), Image.LANCZOS), A, 'textures', 'cosmetic', 'emberwings.png')
+    for name, draw in cloth.WINGS.items():
+        save(draw(), A, 'textures', 'cosmetic', name + '.png')
     save(Image.new('RGBA', (8, 8), (255, 255, 255, 255)), A, 'textures', 'cosmetic', 'white.png')
 
 
@@ -657,5 +659,5 @@ def check():
 
 if __name__ == '__main__':
     check()
-    capes(), wings(), menus(), scenery(), words(), wear.write(A), launcher()
+    scenery(), capes(), wings(), menus(), words(), wear.write(A), launcher()  # one of the capes is a piece of the landscape
     print('drawn')
