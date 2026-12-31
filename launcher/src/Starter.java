@@ -98,7 +98,7 @@ public class Starter {
         if (a.contains("--ask")) { // what a server says about itself
             String to = a.get(a.indexOf("--ask") + 1);
             System.out.println("service " + Ping.service("_minecraft._tcp." + Ping.Place.of(to).host()));
-            Ping.Status x = Ping.ask(to, Servers.protocol(mc));
+            Ping.Status x = Ping.ask(to, Numbers.protocol(mc));
             System.out.println("status " + x.online() + " of " + x.max() + " " + x.names() + " | " + x.version() + " | " + x.protocol() + " | " + x.said() + " | " + (x.icon() == null ? "no picture" : "a picture") + " | " + x.ms() + " ms | starts " + Servers.fit(c, s, x).key());
             return;
         }

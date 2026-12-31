@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.List;
@@ -96,6 +97,7 @@ public final class Sky {
 
 	public static float hour() {
 		if (testHour >= 0) return testHour;
+		if (party()) return 23;
 		int chosen = Math.floorMod(Config.integer("look.sky", 0), TIMES.size());
 		if (chosen < CHOSEN.length) return CHOSEN[chosen];
 		LocalTime t = LocalTime.now();
@@ -197,6 +199,7 @@ public final class Sky {
 		both(g, l -> l.back, x, y, W, H);
 		stars(g);
 		northernLights(g);
+		if (party()) fireworks(g);
 		int drift = Math.floorMod(Math.round(time * 0.8f * s), W * s), water = y + (HORIZON + 2) * s;
 		for (int i = -1; i < 1; i++) {
 			int cx = x + drift + i * W * s;
@@ -242,6 +245,66 @@ public final class Sky {
 				if (top < height) g.blit(GuiPipeline.TEXTURED, STRIPS, px, top, u, (c + 1) * STRIP_H, col, STRIP_H * cell, COLUMN, -STRIP_H, STRIP_W, 2 * STRIP_H, Skin.white(a * 0.30f));
 			}
 		}
+	}
+
+	private static Boolean testParty;
+	private static LocalDate today;
+	private static boolean newYear;
+
+	/** Only for the picture tests. */
+	public static void pretendParty(Boolean yes) { testParty = yes; }
+
+	/** The last day of the year and the first one. */
+	public static boolean party() {
+		if (testParty != null) return testParty;
+		LocalDate d = LocalDate.now();
+		if (!d.equals(today)) {
+			today = d;
+			newYear = d.getMonthValue() == 12 && d.getDayOfMonth() == 31 || d.getDayOfYear() == 1;
+		}
+		return newYear;
+	}
+
+	private static final int[] SPARKS = {0xFFFFC533, 0xFFFF6F5E, 0xFFF0529C, 0xFF5CE08A, 0xFF7CD7FF, 0xFFC7A6FF, 0xFFFFF3D0};
+	private static final float EVERY = 0.55f;
+
+	/** For New Year: a light goes up from the lake, flies apart into bright streaks, and they sink and go out. All of it follows from the time, so nothing is kept. */
+	private static void fireworks(GuiGraphicsExtractor g) {
+		int first = (int) (time / EVERY), water = y + (HORIZON + 2) * s;
+		for (int i = first; i > first - 7 && i >= 0; i--) {
+			Random r = new Random(i * 7919L + 17);
+			r.nextInt();
+			float age = time - i * EVERY, up = 0.7f + 0.4f * r.nextFloat(), side = 0.03f + 0.40f * r.nextFloat();
+			float cx = width * (i % 2 == 0 ? side : 1 - side), cy = water * (0.13f + 0.45f * r.nextFloat()), size = (40 + 38 * r.nextFloat()) * s;
+			int a = SPARKS[r.nextInt(SPARKS.length)], b = SPARKS[r.nextInt(SPARKS.length)];
+			if (age < up) {
+				float e = 1 - (1 - age / up) * (1 - age / up);
+				for (int j = 0; j < 7; j++) spark(g, cx + (j % 3 == 1 ? s : 0), water - (water - cy) * e + 3 * j * s, j < 3 ? 2 : 1, Skin.alpha(SPARKS[6], 1 - j / 7f), 0);
+				continue;
+			}
+			float t = (age - up) / 2.6f;
+			if (t > 1) continue;
+			if (t < 0.05f) spark(g, cx - 4 * s, cy - 4 * s, 8, 0xF2FFFFFF, water);
+			int n = 14 + r.nextInt(6);
+			for (int j = 0; j < 2 * n; j++) { // long streaks, and shorter ones between them
+				boolean inner = j >= n;
+				double way = 2 * Math.PI * (j % n + (inner ? 0.5 : 0)) / n;
+				float far = size * (inner ? 0.62f : 0.88f + 0.12f * r.nextFloat()), shine = t < 0.55f ? 1 : (1 - t) / 0.45f, dx = (float) Math.cos(way), dy = (float) Math.sin(way);
+				for (int q = 0; q < 6; q++) {
+					float u = Math.max(0, t - q * 0.045f), flown = (float) (1 - Math.pow(1 - u, 2.8)), light = shine * (1 - 0.85f * q / 6);
+					if (t > 0.5f && ((int) (time * 10) + j + q) % 3 == 0) light *= 0.2f;
+					if (light > 0.04f) spark(g, cx + dx * far * flown, cy + dy * far * flown + 36 * s * u * u, q < 3 && t < 0.7f ? 2 : 1, Skin.alpha(q == 0 && t < 0.4f ? 0xFFFFFFFF : inner ? b : a, light), q == 0 ? water : 0);
+				}
+			}
+		}
+	}
+
+	/** One square of light, on the squares of the landscape; with {@code water} the lake shows it weakly. */
+	private static void spark(GuiGraphicsExtractor g, float px, float py, int n, int c, int water) {
+		int qx = Math.floorDiv((int) px - x, s) * s + x, qy = Math.floorDiv((int) py - y, s) * s + y;
+		if (qy + n * s > y + (HORIZON + 2) * s) return;
+		dot(g, qx, qy, n, c);
+		if (water > 0) dot(g, qx, 2 * water - qy - n * s, n, Skin.alpha(c, 0.26f));
 	}
 
 	/** Short lines of light that come and go on the water below the sun. */

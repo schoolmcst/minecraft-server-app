@@ -728,6 +728,8 @@ final class Look {
             Integer i = Integer.getInteger("oxygen.light");
             if (i == null) try {
                 i = Kit.Json.get(Kit.Json.parse(java.nio.file.Files.readString(Kit.MINECRAFT.resolve("config").resolve("oxygen.json"))), "look.sky") instanceof Number n ? n.intValue() : 0;
+                int h = java.time.LocalTime.now().getHour();
+                if (i == 4) i = h < 5 || h >= 20 ? 3 : h < 8 ? 0 : h < 17 ? 1 : 2; // by the clock
             } catch (IOException | RuntimeException e) {
                 i = 0;
             }

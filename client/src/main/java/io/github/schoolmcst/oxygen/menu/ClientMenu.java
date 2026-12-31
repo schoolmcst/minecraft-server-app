@@ -4,6 +4,7 @@ import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
 import io.github.schoolmcst.oxygen.cosmetics.Person;
+import io.github.schoolmcst.oxygen.cosmetics.Wear;
 import io.github.schoolmcst.oxygen.features.Crosshair;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
@@ -267,7 +268,7 @@ public final class ClientMenu extends OxScreen {
 	// ---------------------------------------------------------------- cosmetics
 
 	private void cosmetics(Ui ui) {
-		String[] tabs = {"Capes", "Trails", "Halo and wings"};
+		String[] tabs = {"Capes", "Hats", "Pets", "Halo and wings", "Trails"};
 		int x = cx;
 		for (int i = 0; i < tabs.length; i++) {
 			int k = i;
@@ -288,9 +289,19 @@ public final class ClientMenu extends OxScreen {
 				cape(ui, c, bx + (w - iw) / 2, by + 7, iw, ih);
 			}
 			total = (Cosmetics.CAPES.size() + cols - 1) / cols * (h + 5) - 5;
+		} else if (wardrobe < 3) {
+			List<Wear.Thing> all = wardrobe == 1 ? Wear.HATS : Wear.PETS;
+			int cols = Math.max(3, gw / 72), w = (gw - 6 - (cols - 1) * 5) / cols, h = 68, side = 42;
+			for (int i = 0; i < all.size(); i++) {
+				Wear.Thing t = all.get(i);
+				int bx = cx + (i % cols) * (w + 5), by = y + (i / cols) * (h + 5);
+				item(ui, wardrobe == 1 ? "hat" : "pet", t.id(), t.name(), bx, by, w, h);
+				ui.image(Wear.SHEET, bx + (w - side) / 2, by + 6, side, side, t.place() * Wear.PICTURE, 0, Wear.PICTURE, Wear.PICTURE, Wear.PICTURE * Wear.pictures(), Wear.PICTURE, 0xFFFFFFFF);
+			}
+			total = (all.size() + cols - 1) / cols * (h + 5) - 5;
 		} else {
 			int cols = gw >= 200 ? 2 : 1, w = (gw - 5 - (cols - 1) * 4) / cols, h = 26, n = 0;
-			if (wardrobe == 1) for (Cosmetics.Trail t : Cosmetics.TRAILS) line(ui, "trail", t.id(), t.name(), t.color(), cx + (n % cols) * (w + 4), y + (n++ / cols) * (h + 4), w, h);
+			if (wardrobe == 4) for (Cosmetics.Trail t : Cosmetics.TRAILS) line(ui, "trail", t.id(), t.name(), t.color(), cx + (n % cols) * (w + 4), y + (n++ / cols) * (h + 4), w, h);
 			else for (Cosmetics.Extra e : Cosmetics.EXTRAS) line(ui, "extra", e.id(), e.name(), e.color(), cx + (n % cols) * (w + 4), y + (n++ / cols) * (h + 4), w, h);
 			total = (n + cols - 1) / cols * (h + 4) - 4;
 		}

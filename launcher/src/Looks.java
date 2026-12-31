@@ -130,7 +130,35 @@ final class Looks {
         return out;
     }
 
-    /** The last one in Minecraft's list lies on top of the others. Packs for an older Minecraft are only loaded when they are in a second list, too. */
+    /** Whether a texture pack says that it is made for this Minecraft. It can name one number, or from which to which. */
+    static boolean fits(Path pack, String mc) {
+        int game = Numbers.textures(mc);
+        if (game < 0) return true;
+        try {
+            byte[] b;
+            if (Files.isDirectory(pack)) b = Files.readAllBytes(pack.resolve("pack.mcmeta"));
+            else try (ZipFile z = new ZipFile(pack.toFile()); InputStream in = z.getInputStream(z.getEntry("pack.mcmeta"))) {
+                b = in.readAllBytes();
+            }
+            Object p = Kit.Json.get(Kit.Json.parse(new String(b, StandardCharsets.UTF_8).replace("\ufeff", "")), "pack"), many = Kit.Json.get(p, "supported_formats");
+            int from = first(Kit.Json.get(p, "min_format")), to = first(Kit.Json.get(p, "max_format"));
+            if (from < 0 && many != null) {
+                from = many instanceof Map<?, ?> m ? first(m.get("min_inclusive")) : first(many);
+                to = many instanceof Map<?, ?> m ? first(m.get("max_inclusive")) : many instanceof List<?> l && l.size() > 1 ? first(l.get(1)) : from;
+            }
+            if (from < 0) from = to = first(Kit.Json.get(p, "pack_format"));
+            return from <= game && game <= Math.max(from, to);
+        } catch (IOException | RuntimeException e) {
+            return true;
+        }
+    }
+
+    private static int first(Object o) { return o instanceof Number n ? n.intValue() : o instanceof List<?> l && !l.isEmpty() ? first(l.get(0)) : -1; }
+
+    /**
+     * The last one in Minecraft's list lies on top of the others. Packs that aren't made for this version are only loaded when they are in a
+     * second list, too; one that is made for it must not be in there, or the game leaves it out the first time.
+     */
     private static void texture(Setup s, String file, boolean on) throws IOException {
         if (s.apart() && s.pack == null) Prepare.borrow(s.place(), s.game.id);
         Path f = s.place().resolve("options.txt");
@@ -139,7 +167,7 @@ final class Looks {
         for (String key : List.of(LIST, OLD)) {
             List<String> now = list(lines, key);
             now.remove(name);
-            if (on) now.add(name);
+            if (on && (key.equals(LIST) || !fits(folder(s, Kind.TEXTURE).resolve(file), s.game.id))) now.add(name);
             String line = key + "[" + String.join(",", now.stream().map(Kit.Json::q).toList()) + "]";
             boolean there = false;
             for (int i = 0; i < lines.size(); i++) if (lines.get(i).startsWith(key)) {

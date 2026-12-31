@@ -248,7 +248,7 @@ class Server:
 
 
 def numbers():
-    return {l.split()[0]: int(l.split()[1]) for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'res', 'protocols.txt')) if l[0] != '#'}
+    return {l.split()[0]: int(l.split()[1]) for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'res', 'versions.txt')) if l[0] != '#'}
 
 
 PORTS = []

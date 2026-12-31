@@ -210,6 +210,8 @@ def write(assets):
     with open(os.path.join(assets, 'wear.json'), 'w') as f:
         f.write('{"hats": ' + json.dumps(pack(HATS), separators=(',', ':')) + ',\n"pets": ' + json.dumps(pack(PETS), separators=(',', ':')) + '}\n')
     sheet().save(os.path.join(assets, 'textures', 'gui', 'wear.png'))
+    with open(os.path.join(assets, 'textures', 'gui', 'wear.png.mcmeta'), 'w') as f:
+        f.write('{"texture": {"blur": true}}\n')  # they are shown a little smaller than they are
 
 
 if __name__ == '__main__':

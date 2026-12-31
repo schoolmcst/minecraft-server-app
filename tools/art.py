@@ -632,7 +632,7 @@ def words():
 def launcher():
     """The launcher shows the same pictures and letters."""
     for n in os.listdir(RES):
-        if n not in ('icon.png', 'protocols.txt'):
+        if n not in ('icon.png', 'versions.txt'):
             os.remove(os.path.join(RES, n))
     for n in ('regular', 'medium', 'bold', 'chunky'):
         shutil.copy(os.path.join(A, 'font', n + '.ttf'), RES)

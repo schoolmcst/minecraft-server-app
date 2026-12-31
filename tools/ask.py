@@ -93,7 +93,7 @@ class Far(io.RawIOBase):
 
 
 def protocols():
-    """Which number every Minecraft version tells a server (launcher/res/protocols.txt), and how shaders and texture packs look at Modrinth."""
+    """Which number every Minecraft version tells a server (launcher/res/versions.txt), and how shaders and texture packs look at Modrinth."""
     known = {}
     for v in js('https://raw.githubusercontent.com/PrismarineJS/minecraft-data/master/data/pc/common/protocolVersions.json'):
         known[v['minecraftVersion']] = v['version']

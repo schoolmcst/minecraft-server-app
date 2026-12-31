@@ -2,8 +2,6 @@
 // Minecraft version each of them wants.
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -68,7 +66,7 @@ final class Servers {
     /** Asks a server how it is. Takes up to some seconds. */
     static void ask(Server v, String mc) {
         try {
-            v.now = Ping.ask(v.ip, protocol(mc));
+            v.now = Ping.ask(v.ip, Numbers.protocol(mc));
             if (v.now.icon() != null) v.icon = v.now.icon();
         } catch (IOException e) {
             v.now = null;
@@ -129,27 +127,6 @@ final class Servers {
 
     // ------------------------------------------------------------------ which version it wants
 
-    private static final Map<String, Integer> NUMBERS = new HashMap<>();
-
-    /** The number that a Minecraft version tells a server; two versions with the same one can play together. -1 when it isn't known. */
-    static synchronized int protocol(String mc) {
-        if (NUMBERS.isEmpty()) try (InputStream in = Servers.class.getResourceAsStream("/protocols.txt")) {
-            for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
-                String[] p = l.trim().split("\\s+");
-                if (p.length >= 2 && p[1].matches("\\d+")) NUMBERS.put(p[0], Integer.parseInt(p[1]));
-            }
-        } catch (IOException | RuntimeException ignored) { }
-        return NUMBERS.computeIfAbsent(mc, m -> { // newer than this OXYGEN: the game itself knows
-            Path jar = Kit.MINECRAFT.resolve("versions").resolve(m).resolve(m + ".jar");
-            if (!Files.exists(jar)) return -1;
-            try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar.toFile()); InputStream in = z.getInputStream(z.getEntry("version.json"))) {
-                return Kit.Json.get(Kit.Json.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8)), "protocol_version") instanceof Number n ? n.intValue() : -1;
-            } catch (IOException | RuntimeException e) {
-                return -1;
-            }
-        });
-    }
-
     private static final Pattern NUMBER = Pattern.compile("(?<![\\d.])(1\\.\\d{1,2}|[2-9]\\d\\.\\d{1,2})(\\.(\\d{1,2}|[xX]))?(?![\\d.])"), TO = Pattern.compile("\\s*(-|–|to|->|→)\\s*");
 
     /** Whether the server's own words ("Paper 1.21.11", "1.8.x-26.4") have this version in them. */
@@ -170,10 +147,10 @@ final class Servers {
     /** The version to join with: the chosen one if the server takes it or nobody knows, otherwise the newest one that it does take. */
     static Catalog.Version fit(Catalog c, Catalog.Version now, Ping.Status s) {
         if (s == null) return now;
-        int mine = protocol(now.id);
+        int mine = Numbers.protocol(now.id);
         if (mine > 0 && s.protocol() == mine || says(s.version(), now.id)) return now;
         if (mine < 0 && s.protocol() <= 0) return now;
-        for (Catalog.Version v : c.versions) if (v.kind == Catalog.Kind.RELEASE && s.protocol() > 0 && protocol(v.id) == s.protocol()) return v;
+        for (Catalog.Version v : c.versions) if (v.kind == Catalog.Kind.RELEASE && s.protocol() > 0 && Numbers.protocol(v.id) == s.protocol()) return v;
         for (Catalog.Version v : c.versions) if (v.kind == Catalog.Kind.RELEASE && says(s.version(), v.id)) return v;
         return now;
     }
