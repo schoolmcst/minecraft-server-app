@@ -104,7 +104,7 @@ def flowers():
 def year(text='2027'):
     """Glasses for New Year's Eve: the year in front of your eyes."""
     rows = {'0': ('###', '#.#', '#.#', '#.#', '###'), '2': ('###', '..#', '###', '#..', '###'), '7': ('###', '..#', '..#', '.#.', '.#.')}
-    s, b = .64, []
+    s, b = .76, []
     left, top = -s * (4 * len(text) - 1) / 2, -3.5 - s * 2.5
     for n, (d, c) in enumerate(zip(text, (GOLD, CORAL, ROSE, LILAC))):
         for j, row in enumerate(rows[d]):

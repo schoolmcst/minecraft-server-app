@@ -123,6 +123,7 @@ The second half of "add more to the thing make it even better".
 - Launcher 0.7: **`Share`** ("Share" on the page of the mods). It writes a normal `.mrpack` with one more file, `oxygen.json`, to the desktop. Mods from Modrinth are only
   named in it, others are inside. Dropped onto another OXYGEN, the mods go to the ones of the same kind and version (an older version of the same mod is replaced); in
   other launchers it is a modpack.
+- **`Again`**: "Try again" and "Keep trying" (every ten seconds) on the game's own page for a lost connection, and plain words for the two most common reasons.
 - The stopwatch moved from K to J, because Iris switches shaders with K (and reloads them with R, and lists them with I).
 
 ## The look (0.4, 29 Dec 2026)

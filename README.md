@@ -56,7 +56,8 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Modded worlds**: name a world, pick mods from [Modrinth](https://modrinth.com) and play. Mods can only load while the
   game starts, so it restarts once. Every modded world has its own folder and mods, and your normal worlds stay as they are.
 - **Servers**: your servers with who's online, and the ones from the
-  [Minecraft Server app](https://github.com/schoolmcst/minecraft-server-app) if you run it on the same computer.
+  [Minecraft Server app](https://github.com/schoolmcst/minecraft-server-app) if you run it on the same computer. When a server is off or
+  restarts, "Keep trying" joins as soon as it is back.
 - **Shaders**: get shader packs without leaving the game.
 - **Smooth letters** in every menu, also in the game's own options and in those of other mods. Inventories, chat and signs stay as they are.
 
