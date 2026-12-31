@@ -40,11 +40,16 @@ import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.entity.player.PlayerModelType;
@@ -313,6 +318,127 @@ public class ScreensTest implements FabricClientGameTest {
 		world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:air");
 		world.getServer().runCommand("effect give @p minecraft:instant_health 1 5");
 		c.waitTicks(5);
+	}
+
+	/** Every kind of inventory in dark glass, and next to it as the game draws it. Things go from the hotbar into the slots like with a shift-click. */
+	private void inventories(TestSingleplayerContext world) {
+		String water = ",components:{\"minecraft:potion_contents\":{potion:\"minecraft:water\"}}}";
+		String[][] all = { // name, block, and what is put into it
+				{"crafting", "crafting_table"},
+				{"furnace", "furnace[lit=true]{Items:[{Slot:0b,id:\"minecraft:beef\",count:12},{Slot:1b,id:\"minecraft:coal\",count:5},{Slot:2b,id:\"minecraft:cooked_beef\",count:3}],lit_time_remaining:900s,lit_total_time:1600s,cooking_time_spent:120s,cooking_total_time:200s}"},
+				{"brewing", "brewing_stand{Items:[{Slot:0b,id:\"minecraft:potion\",count:1" + water + ",{Slot:1b,id:\"minecraft:potion\",count:1" + water + ",{Slot:3b,id:\"minecraft:nether_wart\",count:4},{Slot:4b,id:\"minecraft:blaze_powder\",count:2}],BrewTime:200s,Fuel:12b}"},
+				{"anvil", "anvil", "diamond_sword[damage=900]", "diamond 2"},
+				{"smithing", "smithing_table", "netherite_upgrade_smithing_template", "diamond_chestplate", "netherite_ingot"},
+				{"grindstone", "grindstone", "iron_axe[enchantments={\"minecraft:efficiency\":3}]"},
+				{"grindstone-wrong", "grindstone", "iron_axe", "iron_hoe"},
+				{"cartography", "cartography_table", "filled_map[map_id=0]", "paper 3"},
+				{"loom", "loom", "white_banner", "blue_dye 4"},
+				{"stonecutter", "stonecutter", "stone 20"},
+				{"enchanting", "enchanting_table", "golden_sword", "lapis_lazuli 12"},
+				{"beacon", "beacon", "iron_ingot"},
+				{"crafter", "crafter{disabled_slots:[I;2,6],Items:[{Slot:0b,id:\"minecraft:oak_log\",count:5}]}"},
+				{"dispenser", "dispenser{Items:[{Slot:4b,id:\"minecraft:arrow\",count:32}]}"},
+				{"hopper", "hopper"},
+				{"shulker", "purple_shulker_box"},
+		};
+		run(world, "clear @p");
+		run(world, "xp set @p 30 levels");
+		run(world, "fill ~ ~-1 ~1 ~2 ~-1 ~3 minecraft:iron_block"); // what a beacon stands on
+		c.getInput().setCursorPos(900, 60);
+		for (String[] a : all) {
+			for (int i = 2; i < a.length; i++) run(world, "item replace entity @p hotbar." + i + " with minecraft:" + a[i]);
+			run(world, "setblock ~1 ~ ~2 minecraft:air");
+			run(world, "setblock ~1 ~ ~2 minecraft:" + a[1]);
+			c.waitTicks(a[0].equals("beacon") ? 170 : 2);
+			world.getServer().runOnServer(s -> {
+				ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+				p.openMenu(p.level().getBlockState(p.blockPosition().offset(1, 0, 2)).getMenuProvider(p.level(), p.blockPosition().offset(1, 0, 2)));
+				for (int i = 2; i < a.length; i++) p.containerMenu.quickMoveStack(p, p.containerMenu.slots.size() - 9 + i);
+				if (a[0].equals("loom") || a[0].equals("stonecutter")) p.containerMenu.clickMenuButton(p, 2);
+				p.containerMenu.broadcastChanges();
+			});
+			both(a[0]);
+			run(world, "clear @p");
+		}
+		run(world, "setblock ~1 ~ ~2 minecraft:air");
+		run(world, "fill ~ ~-1 ~1 ~2 ~-1 ~3 minecraft:grass_block");
+
+		String offer = "{buy:{id:\"minecraft:%s\",count:%d},sell:{id:\"minecraft:%s\",count:%d},maxUses:16,uses:%d,rewardExp:1b,xp:2,priceMultiplier:0.05f}";
+		run(world, "item replace entity @p hotbar.2 with minecraft:wheat 40");
+		run(world, "summon minecraft:villager ~1 ~ ~2 {NoAI:1b,Silent:1b,VillagerData:{profession:\"minecraft:farmer\",level:2,type:\"minecraft:plains\"},Xp:40,Offers:{Recipes:[" + String.format(offer, "wheat", 20, "emerald", 1, 0) + ","
+				+ String.format(offer, "emerald", 1, "bread", 6, 3) + "," + String.format(offer, "emerald", 3, "golden_carrot", 3, 16) + "]}}");
+		c.waitTicks(3);
+		world.getServer().runOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+			for (Villager v : p.level().getEntitiesOfClass(Villager.class, p.getBoundingBox().inflate(8))) p.interactOn(v, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			if (p.containerMenu instanceof MerchantMenu m) {
+				m.setSelectionHint(0);
+				m.tryMoveItems(0);
+				m.broadcastChanges();
+			}
+		});
+		both("villager");
+		run(world, "kill @e[type=minecraft:villager]");
+		run(world, "summon minecraft:donkey ~1 ~ ~2 {Tame:1b,ChestedHorse:1b,NoAI:1b,Silent:1b,Items:[{Slot:0b,id:\"minecraft:wheat\",count:9}],equipment:{saddle:{id:\"minecraft:saddle\",count:1}}}");
+		c.waitTicks(3);
+		world.getServer().runOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+			for (AbstractHorse h : p.level().getEntitiesOfClass(AbstractHorse.class, p.getBoundingBox().inflate(8))) h.openCustomInventoryScreen(p);
+		});
+		both("donkey");
+		run(world, "kill @e[type=minecraft:donkey]");
+
+		run(world, "recipe give @p *");
+		run(world, "effect give @p minecraft:speed 90 1");
+		run(world, "effect give @p minecraft:night_vision 90 0");
+		run(world, "item replace entity @p hotbar.2 with minecraft:oak_log 20");
+		c.waitTicks(3);
+		c.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+		c.waitTicks(3);
+		c.getInput().setCursorPos((125 + 104 + 10) * 3, (120 - 22 + 9) * 3);
+		c.getInput().pressMouse(0);
+		c.waitTicks(3);
+		c.getInput().setCursorPos(1100, 60);
+		picture("book");
+		c.getInput().setCursorPos((125 + 77 + 104 + 10) * 3, (120 - 22 + 9) * 3);
+		c.getInput().pressMouse(0);
+		c.waitTicks(3);
+		run(world, "effect clear @p");
+		run(world, "gamemode creative @p");
+		c.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+		c.waitTicks(3);
+		c.getInput().setCursorPos(900, 60);
+		picture("creative");
+		c.getInput().setCursorPos((116 + 195 - 13) * 3, (52 - 14) * 3);
+		c.getInput().pressMouse(0);
+		c.waitTicks(3);
+		picture("creative-search");
+		c.getInput().setCursorPos((116 + 195 - 13) * 3, (52 + 136 + 14) * 3);
+		c.getInput().pressMouse(0);
+		c.waitTicks(3);
+		picture("creative-yours");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		run(world, "clear @p");
+		c.waitTicks(3);
+	}
+
+	/** At the player. */
+	private void run(TestSingleplayerContext world, String cmd) { world.getServer().runCommand("execute as @p at @s run " + cmd); }
+
+	private void both(String name) {
+		wait(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+		c.waitTicks(3);
+		picture(name);
+		c.runOnClient(mc -> mc.player.closeContainer());
+		c.waitTicks(2);
+	}
+
+	private void picture(String name) {
+		c.takeScreenshot("theirs-" + name);
+		c.runOnClient(mc -> Config.set("look.glass", true));
+		c.waitTicks(2);
+		c.takeScreenshot("glass-" + name);
+		c.runOnClient(mc -> Config.set("look.glass", null));
 	}
 
 	private volatile byte[] lastSkin;
@@ -651,6 +777,7 @@ public class ScreensTest implements FabricClientGameTest {
 			world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
 			world.getServer().runCommand("effect clear @p");
 			more(world);
+			inventories(world);
 			world.getServer().runCommand("gamemode survival @p");
 			world.getServer().runCommand("setblock ~ ~ ~ minecraft:fire");
 			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~ minecraft:lava");
