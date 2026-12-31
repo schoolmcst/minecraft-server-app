@@ -14,6 +14,7 @@ import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudEditor;
 import io.github.schoolmcst.oxygen.features.HudFeature;
 import io.github.schoolmcst.oxygen.features.Option;
+import io.github.schoolmcst.oxygen.features.Sets;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Sign;
@@ -57,6 +58,7 @@ public final class ClientMenu extends OxScreen {
 
 	private static Page lastPage = Page.FEATURES;
 	private static Feature.Group group;
+	private static boolean sets;
 	private static Rail rail = Rail.CAPES;
 
 	private Page page;
@@ -171,18 +173,28 @@ public final class ClientMenu extends OxScreen {
 
 	private void features(Ui ui) {
 		int x = cx, sw = Math.min(108, cw / 3);
-		x += ui.chip("g:all", "All", group == null, x, cy + 2, () -> pick(null)) + 2;
-		for (Feature.Group g : Feature.Group.values()) x += ui.chip("g:" + g, g.label, group == g, x, cy + 2, () -> pick(g)) + 2;
-		int mx = cx + cw - 78, sx = mx - 5 - sw;
+		x += ui.chip("g:all", "All", group == null && !sets, x, cy + 2, () -> pick(null)) + 2;
+		for (Feature.Group g : Feature.Group.values()) x += ui.chip("g:" + g, g.label, group == g && !sets, x, cy + 2, () -> pick(g)) + 2;
+		x += ui.chip("g:sets", "Sets", sets, x, cy + 2, () -> {
+			pick(null);
+			sets = true;
+		}) + 2;
+		boolean narrow = cw < 360;
+		int mw = narrow ? 19 : 78, mx = cx + cw - mw, sx = mx - 5 - sw;
 		if (sx < x + 4) sw = Math.max(40, mx - 5 - (sx = x + 4));
 		search.setX(sx + 20);
 		search.setY(cy + 6);
 		search.setWidth(sw - 28);
 		ui.field(search, sx, cy, sw, 19);
 		ui.sign(Sign.SEARCH, sx + 11, cy + 9.5f, 9, Skin.white(0.7f));
-		ui.button("move", "Move HUD", mx, cy, 78, 19, Ui.Kind.GLASS, true, () -> minecraft.gui.setScreen(new HudEditor(this)));
+		ui.button("move", narrow ? Sign.SCREEN : null, narrow ? null : "Move HUD", mx, cy, mw, 19, Ui.Kind.GLASS, true, () -> minecraft.gui.setScreen(new HudEditor(this)));
+		if (narrow && ui.hover(mx, cy, mw, 19)) ui.tip("Move HUD");
 
 		String q = search.getValue().trim().toLowerCase(Locale.ROOT);
+		if (sets && q.isEmpty()) {
+			sets(ui);
+			return;
+		}
 		List<Feature> list = new ArrayList<>();
 		for (Feature f : Features.ALL) {
 			if (group != null && f.group != group && q.isEmpty()) continue;
@@ -195,7 +207,29 @@ public final class ClientMenu extends OxScreen {
 		ui.endScroll("features", cx, ly, cw, lh, (list.size() + cols - 1) / cols * (rowH + 5) - 5, FOOT);
 	}
 
+	/** Several features with one click. */
+	private void sets(Ui ui) {
+		List<Sets.Kit> all = Sets.all();
+		int ly = cy + 26, lh = ch - 26 + FOOT, cols = Math.max(2, (cw - 3) / 116), w = (cw - 7 - (cols - 1) * 5) / cols, h = 72;
+		int off = ui.startScroll("sets", cx, ly, cw, lh);
+		for (int i = 0; i < all.size(); i++) {
+			Sets.Kit k = all.get(i);
+			int x = cx + i % cols * (w + 5), y = ly - off + i / cols * (h + 5);
+			String id = "set:" + k.id();
+			boolean on = Sets.on(k);
+			ui.card(id, x, y, w, h);
+			if (on) ui.lit(x, y, w, h, 0.30f, 1f);
+			ui.sign(k.sign(), x + w / 2f, y + 20, 20, Skin.TEXT);
+			ui.center(Skin.heavy(k.name()), x + w / 2, y + 37, Skin.TEXT);
+			ui.center(Skin.small(ui.trimSmall(k.blurb(), w - 8)), x + w / 2, y + h - 19, Skin.MUTED);
+			ui.focus(id, x, y, w, h);
+			ui.zone(id, x, y, w, h, () -> Sets.use(k));
+		}
+		ui.endScroll("sets", cx, ly, cw, lh, (all.size() + cols - 1) / cols * (h + 5) - 5, FOOT);
+	}
+
 	private void pick(Feature.Group g) {
+		sets = false;
 		group = g;
 		ui.resetScroll("features");
 	}
