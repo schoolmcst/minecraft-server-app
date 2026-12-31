@@ -16,9 +16,10 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
 
 ## Parts
 - `client/`: Fabric mod (Java 25, unobfuscated 26.x names, package `io.github.schoolmcst.oxygen`).
-  `menu/` title, client menu, pause buttons, waypoints. `features/` the switchable ones, HUD editor, crosshair.
-  `cosmetics/`, `servers/`, `worlds/` (modded worlds, Modrinth, restart, shader packs), `ui/` (Ui = small immediate-mode
-  kit, Skin = colors and fonts, Sky = the landscape behind the menus). Settings: `.minecraft/config/oxygen.json`, shared with modded worlds.
+  `menu/` title, pause menu, client menu, waypoints. `features/` the switchable ones, HUD editor, crosshair.
+  `cosmetics/` (capes, hats, pets, wings, trails, skins), `servers/`, `worlds/` (world list, modded worlds, Modrinth, restart, shader packs), `ui/`
+  (Ui = small immediate-mode kit, Skin = colors and fonts, Sky = the landscape behind the menus, Letters = the game's own menus, Photo =
+  pictures from files). Settings: `.minecraft/config/oxygen.json`, shared with modded worlds.
 - `launcher/`: plain Java 21 Swing, no libraries. `Setup` is what Play starts (a version with a `Loader`, or a `Pack`), `Prepare`
   gets everything for it and writes its version file. `Official` adds the entry to the Minecraft Launcher's list and opens it. `Hands`
   then keeps that launcher out of sight and presses Play in it (see "Starting without the Minecraft Launcher in the way"). `SignIn`
@@ -84,6 +85,24 @@ the game (own pause menu and world list, skins, hats and pets, more features to 
   1.8.9 and 26.4.1, Forge 1.12.2, 1.20.1 and 26.4.1, NeoForge 1.21.1, Fabric 1.21.11; shader and texture pack with Fabric 26.4.1, Forge 1.20.1 and NeoForge 1.21.1.
 - Ideas that nobody has asked for yet: a pack to share with friends as one file, an own CurseForge key, playing with friends without a server.
 
+## Game 0.5 (31 Dec 2026)
+The second half of "add more to the thing make it even better".
+- **`PauseMenu`** (over the game's `PauseScreen`, `PauseScreenMixin`): the game's buttons stay on the screen, only hidden, and are pressed
+  from OXYGEN's tiles. `Role` knows them by the keys of their texts; what it doesn't know (other mods, server links) becomes a small button by
+  itself. On servers it lists who is on. `Figure` is the character that this and the main menu share.
+- **`WorldsScreen`** in place of the game's list (`GuiMixin`), with "Full list" for the game's own. Opening, editing and deleting go through
+  the game's own code. Switches for both are on the Look page, with the smooth letters.
+- **`Letters`**: while a menu of the game is being drawn (`ScreenMixin`), its lettering tool is swapped for one that has OXYGEN's fonts
+  (`GuiGraphicsMixin`, `TextCollectorMixin`), without the pixel shadow and with real bold letters (`strong`). Not for inventories, chat, signs,
+  books, advancements and the death screen (`Letters.menu`).
+- **`Skins`**: files in `.minecraft/oxygen/skins`, three of our own (`tools/skins.py`), others by the name of a player. "Wear it" sends the file to
+  `api.minecraftservices.com/minecraft/profile/skins` with the sign-in that the game itself was started with. That sign-in never goes
+  anywhere else and is never written down. The tests set `oxygen.skins` to a stand-in, which only counts for localhost.
+- **`Wear`** and `tools/wear.py`: hats and pets are lists of boxes (`wear.json`), with a picture of each for the wardrobe (`wear.png`); `marks.png` has
+  the pictures of wings and trails.
+- New features: compass, speed, reach, stopwatch, biome, chat times, block outline, time of day, scoreboard off, own name, no hurt shake. All off.
+- The game puts shapes that are one pixel high into the wrong layer, so round things never have a straight part of one pixel (`Ui.open`).
+
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the
 character in the middle, a gold Play button and a servers panel; northern lights over a lake, dark see-through buttons and an
@@ -96,7 +115,7 @@ area, and any other side tab and also change up the game version search bar and 
   and buttons, bold for headings). The sunrise gradient (gold, coral, rose) marks what is chosen or under the mouse; one gold
   button per page is the main action. Few words, large, and shown to them before it is published.
 - **`tools/art.py`** makes every picture and font in 7 seconds and copies the launcher's share. It uses `scene/pixel.py` (the
-  landscape in four lights: `back`, `clouds`, `land`, `near`, blurred `soft_*`, plus `aurora` and `bubbles`), `icons.py` (53 icons as SVG
+  landscape in four lights: `back`, `clouds`, `land`, `near`, blurred `soft_*`, plus `aurora` and `bubbles`), `icons.py` (75 icons as SVG
   lines, one sheet per size in real pixels; `check()` compares the order with `ui/Sign.java` and `Look.Icon`), `signs.py` (the pixel
   tools), `letters.py` (our two pixel fonts, a square is a tenth of the size) and `buttons()` (a built-in resource pack for the
   game's own menus). It needs `rsvg-convert`.

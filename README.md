@@ -30,18 +30,25 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Main menu**: big glass buttons over a pixel lake at sunrise with northern lights, your own player wearing what you
   picked, and your servers with who's online. **Continue** takes you straight back into the last world or server. Day, sunset,
   night or your own clock are under Client, Look.
-- **Client menu** (Right Shift): 22 features, **all off** until you turn them on.
-  - On screen: FPS, ping, coordinates, keystrokes, clicks per second, armor, effect timers, food, combo, item count,
-    clock, day counter, play timer, server name, memory. Drag them anywhere, scroll to change the size.
-  - Playing: zoom (C), always sprint, toggle sneak, waypoints (B) with a marker where you died.
-  - View: full brightness, low fire, hide rain and snow.
+- **Pause menu**: one gold button back into the game, your servers, options and cosmetics as large tiles, and on a server everybody
+  who is on. Buttons that other mods add are there too.
+- **Your worlds** with their pictures: one click and you're in. Rename, back up or delete from the same page.
+- **Client menu** (Right Shift): 33 features, **all off** until you turn them on.
+  - On screen: FPS, ping, coordinates, compass, speed, biome, keystrokes, clicks per second, reach, armor, effect timers, food, combo,
+    item count, clock, stopwatch (K), day counter, play timer, server name, memory. Drag them anywhere, scroll to change the size.
+  - Playing: zoom (C), always sprint, toggle sneak, waypoints (B) with a marker where you died, the time in front of chat lines.
+  - View: block outline in your color and thickness, time of day (only for your eyes), full brightness, low fire, no hurt shake, hide rain
+    and snow, hide the scoreboard, your own name above you.
 - **Crosshair**: seven shapes with your own size, gap, thickness and color.
-- **Cosmetics**: capes, trails, wings and a halo. They are drawn on your own screen, so other players don't see them.
+- **Cosmetics**: capes, hats, little pets, wings, a halo and trails. They are drawn on your own screen, so other players don't see them.
+- **Skins**: keep all of yours in one place, try one on, and wear it with one click. Get the skin of any player by name, or drop a skin
+  file onto the game. This changes the skin of your Minecraft account, on Minecraft's own server, so everybody sees it.
 - **Modded worlds**: name a world, pick mods from [Modrinth](https://modrinth.com) and play. Mods can only load while the
   game starts, so it restarts once. Every modded world has its own folder and mods, and your normal worlds stay as they are.
 - **Servers**: your servers with who's online, and the ones from the
   [Minecraft Server app](https://github.com/schoolmcst/minecraft-server-app) if you run it on the same computer.
 - **Shaders**: get shader packs without leaving the game.
+- **Smooth letters** in every menu, also in the game's own options and in those of other mods. Inventories, chat and signs stay as they are.
 
 ## Ways to play
 

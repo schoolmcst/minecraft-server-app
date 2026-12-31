@@ -248,6 +248,7 @@ public final class Skins {
 		String token = Minecraft.getInstance().getUser().getAccessToken();
 		if (test() == null && token.length() < 100) { // the token of a real sign-in is long
 			worn = s;
+			Person.trying = null;
 			say("You're offline, so only you see it.");
 			return;
 		}
@@ -265,7 +266,10 @@ public final class Skins {
 			String why = bad;
 			Minecraft.getInstance().execute(() -> {
 				busy = false;
-				if (why == null) worn = s;
+				if (why == null) {
+					worn = s;
+					if (Person.trying == s) Person.trying = null;
+				}
 				say(why == null ? "Yours now. Others see it when you join again." : why);
 			});
 		});

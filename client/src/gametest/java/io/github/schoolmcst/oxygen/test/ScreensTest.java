@@ -16,17 +16,23 @@ import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.worlds.ModPickerScreen;
 import io.github.schoolmcst.oxygen.worlds.PacksScreen;
 import io.github.schoolmcst.oxygen.worlds.RestartScreen;
+import io.github.schoolmcst.oxygen.worlds.WorldsScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.status.ServerStatus;
 import net.minecraft.world.level.storage.LevelStorageSource;
 
@@ -70,6 +76,15 @@ public class ScreensTest implements FabricClientGameTest {
 			ServerRows.pretend = List.of(sky, friends, new ServerData("Building club", "localhost:26", ServerData.Type.OTHER));
 			ServerRows.changed();
 		});
+	}
+
+	/** Whether other mods have buttons in the pause menu. */
+	private static boolean more;
+
+	private void size(int[] s) {
+		c.getInput().resizeWindow(s[0], s[1]);
+		c.runOnClient(mc -> mc.options.guiScale().set(s[2]));
+		c.runOnClient(mc -> mc.resizeGui());
 	}
 
 	private void press(String button) {
@@ -220,6 +235,10 @@ public class ScreensTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		if (System.getProperty("oxygen.test") != null) return; // the modded world test has this run
 		c = context;
+		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			if (more && screen instanceof PauseScreen) for (String s : List.of("Mods", "Voice chat", "Server rules"))
+				Screens.getWidgets(screen).add(Button.builder(Component.literal(s), b -> { }).build());
+		});
 		skin();
 		c.getInput().resizeWindow(1280, 720);
 		c.runOnClient(mc -> mc.options.guiScale().set(3));
@@ -428,6 +447,16 @@ public class ScreensTest implements FabricClientGameTest {
 			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			c.waitTicks(4);
 			c.runOnClient(mc -> { if (mc.gui.screen() != null) throw new AssertionError("Escape does not leave the pause menu but shows " + mc.gui.screen()); });
+			more = true;
+			for (int[] s : new int[][]{{1280, 720, 3}, {1920, 1080, 4}, {854, 480, 2}, {1024, 768, 3}}) {
+				size(s);
+				c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+				shot("pause-more-" + s[0]);
+				c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+				c.waitTicks(3);
+			}
+			more = false;
+			size(new int[]{1280, 720, 3});
 			set("look.pause", false);
 			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			shot("pause-plain");
@@ -445,12 +474,13 @@ public class ScreensTest implements FabricClientGameTest {
 		for (int[] s : new int[][]{{1920, 1080, 4}, {1920, 1080, 3}, {1920, 1080, 2}, {1280, 720, 3}, {1280, 720, 2}, {854, 480, 2}, {1720, 720, 3}, {1024, 768, 3}}) {
 			float hour = new float[]{6.4f, 23, 18.6f, 12}[n++ % 4];
 			c.runOnClient(mc -> Sky.pretendHour(hour));
-			c.getInput().resizeWindow(s[0], s[1]);
-			c.runOnClient(mc -> mc.options.guiScale().set(s[2]));
-			c.runOnClient(mc -> mc.resizeGui());
+			size(s);
 			if (s[2] == 2) set("last.server.name", "The Building Club of Friends");
 			shot("title-" + s[0] + "x" + s[1] + "-" + s[2]);
 			open("menu-" + s[0] + "x" + s[1] + "-" + s[2], t -> new ClientMenu(t, ClientMenu.Page.COSMETICS));
+			open("world-list-" + s[0] + "x" + s[1] + "-" + s[2], WorldsScreen::new);
+			c.waitTicks(20);
+			shot("world-list-" + s[0] + "x" + s[1] + "-" + s[2]);
 			c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
 		}
 	}
