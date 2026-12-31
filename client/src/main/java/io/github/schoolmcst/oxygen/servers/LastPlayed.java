@@ -29,6 +29,7 @@ public final class LastPlayed {
 
 	public static void joined(Minecraft mc) {
 		ServerData s = mc.getCurrentServer();
+		Again.joined(s);
 		if (s == null || s.isRealm() || s.isLan()) return;
 		Config.set("last.server.ip", s.ip);
 		Config.set("last.server.name", s.name);
@@ -63,6 +64,7 @@ public final class LastPlayed {
 	public static void join(Minecraft mc, Screen back, ServerData s) {
 		// From inside a world the game leaves it first, so there is no going back to a menu of that world.
 		if (mc.level != null) back = new ServersScreen(new TitleScreen());
+		Again.tried(s);
 		ConnectScreen.startConnecting(back, mc, ServerAddress.parseString(s.ip), s, false, null);
 	}
 }

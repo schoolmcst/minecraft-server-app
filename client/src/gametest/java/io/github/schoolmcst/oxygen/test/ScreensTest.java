@@ -18,6 +18,7 @@ import io.github.schoolmcst.oxygen.features.Quality;
 import io.github.schoolmcst.oxygen.features.Sets;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
 import io.github.schoolmcst.oxygen.menu.PauseMenu;
+import io.github.schoolmcst.oxygen.servers.LastPlayed;
 import io.github.schoolmcst.oxygen.servers.ServerRows;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
@@ -35,6 +36,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -216,7 +219,7 @@ public class ScreensTest implements FabricClientGameTest {
 		if (sent.size() != 1 || !sent.get(0).matches("POST Bearer \\S+ multipart/form-data (classic|slim) true")) throw new AssertionError("The skin was sent like this: " + sent);
 
 		// the look goes into the skin, and out of it again in somebody else's game
-		for (String[] w : new String[][]{{"cape", "aurora"}, {"hat", "crown"}, {"pet", "pip"}, {"extra", "glasswings"}, {"trail", "stars"}}) set("wear." + w[0], w[1]);
+		for (String[] w : new String[][]{{"cape", "aurora"}, {"hat", "year"}, {"pet", "pip"}, {"extra", "glasswings"}, {"trail", "confetti"}}) set("wear." + w[0], w[1]);
 		press("w:HATS");
 		shot("look-button");
 		press("share");
@@ -387,6 +390,18 @@ public class ScreensTest implements FabricClientGameTest {
 		set("wear.hat", "");
 		set("wear.pet", "");
 		c.runOnClient(mc -> Sky.pretendHour(6.4f));
+		// a server that isn't there: try again, or keep trying
+		c.runOnClient(mc -> LastPlayed.join(mc, mc.gui.screen(), new ServerData("Friends", "localhost:1", ServerData.Type.OTHER)));
+		wait(mc -> mc.gui.screen() instanceof DisconnectedScreen);
+		c.waitTicks(3);
+		shot("off-server");
+		c.clickScreenButton("Keep trying");
+		c.waitTicks(3);
+		shot("off-server-keep");
+		wait(mc -> mc.gui.screen() instanceof ConnectScreen);
+		wait(mc -> mc.gui.screen() instanceof DisconnectedScreen);
+		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+		c.waitTicks(3);
 		open("menu-features", t -> new ClientMenu(t, ClientMenu.Page.FEATURES));
 		press("o:coords");
 		shot("feature-settings");

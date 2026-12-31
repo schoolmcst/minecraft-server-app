@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
 /** Everything you can wear. All free, all drawn for OXYGEN. {@link Look} is how friends see it. */
@@ -43,6 +44,8 @@ public final class Cosmetics {
 			new Cape("ember", "Ember"), new Cape("canopy", "Canopy"), new Cape("sunrise", "Sunrise"), new Cape("frost", "Frost"),
 			new Cape("night", "Night sky"), new Cape("table", "Periodic"), new Cape("lab", "Lab notes"), new Cape("petal", "Petals"));
 
+	private static final int[] CONFETTI = {0xFFC94A, 0xFF6F5E, 0xF0529C, 0x62DDA0, 0x7CC8FF, 0xB79BFF};
+
 	public static final List<Trail> TRAILS = List.of(
 			new Trail("o2", "Oxygen dust", () -> new DustParticleOptions(0xFF6257, 1.1f), 1, 0.15),
 			new Trail("mint", "Mint dust", () -> new DustParticleOptions(0x7FE0B0, 1.1f), 1, 0.15),
@@ -53,7 +56,8 @@ public final class Cosmetics {
 			new Trail("notes", "Notes", () -> ParticleTypes.NOTE, 5, 0.4),
 			new Trail("blossom", "Blossom", () -> ParticleTypes.CHERRY_LEAVES, 2, 0.9),
 			new Trail("sparks", "Sparks", () -> ParticleTypes.ELECTRIC_SPARK, 1, 0.2),
-			new Trail("souls", "Blue fire", () -> ParticleTypes.SOUL_FIRE_FLAME, 2, 0.1));
+			new Trail("souls", "Blue fire", () -> ParticleTypes.SOUL_FIRE_FLAME, 2, 0.1),
+			new Trail("confetti", "Confetti", () -> new DustParticleOptions(CONFETTI[ThreadLocalRandom.current().nextInt(CONFETTI.length)], 1f), 1, 1.1));
 
 	public static final List<Extra> EXTRAS = List.of(
 			new Extra("orbit", "Orbiting atoms"), new Extra("halo", "Halo"),

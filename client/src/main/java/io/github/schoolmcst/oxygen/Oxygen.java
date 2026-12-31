@@ -12,6 +12,7 @@ import io.github.schoolmcst.oxygen.features.Waypoints;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
 import io.github.schoolmcst.oxygen.menu.DanceWheel;
 import io.github.schoolmcst.oxygen.menu.PauseButtons;
+import io.github.schoolmcst.oxygen.servers.Again;
 import io.github.schoolmcst.oxygen.servers.LastPlayed;
 import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.worlds.WorldPacks;
@@ -94,7 +95,10 @@ public final class Oxygen implements ClientModInitializer {
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Config.save());
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> LastPlayed.joined(mc));
-		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> PauseButtons.add(mc, screen));
+		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			PauseButtons.add(mc, screen);
+			guard("Trying again", () -> Again.add(mc, screen));
+		});
 
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> addLayer(renderer, helper));
 

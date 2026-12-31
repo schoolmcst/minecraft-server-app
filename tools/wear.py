@@ -101,6 +101,19 @@ def flowers():
     return b
 
 
+def year(text='2027'):
+    """Glasses for New Year's Eve: the year in front of your eyes."""
+    rows = {'0': ('###', '#.#', '#.#', '#.#', '###'), '2': ('###', '..#', '###', '#..', '###'), '7': ('###', '..#', '..#', '.#.', '.#.')}
+    s, b = .64, []
+    left, top = -s * (4 * len(text) - 1) / 2, -3.5 - s * 2.5
+    for n, (d, c) in enumerate(zip(text, (GOLD, CORAL, ROSE, LILAC))):
+        for j, row in enumerate(rows[d]):
+            for i, l in enumerate(row):
+                if l == '#':
+                    b.append(box(left + (4 * n + i) * s, top + j * s, -5.0, left + (4 * n + i + 1) * s, top + (j + 1) * s, -4.45, c, 'glow'))
+    return b + [box(-4.8, -4.3, -4.7, -4.4, -3.6, 1, '#4B437E'), box(4.4, -4.3, -4.7, 4.8, -3.6, 1, '#4B437E')]
+
+
 def glub():
     return [mid(0, 0, 0, 6.4, 6.4, 6.4, '#4FA9E4FF', 'glass'), mid(-1.7, -2, -3.25, 1.6, .5, .1, WHITE, 'glow'), mid(-2.3, -1.3, -3.25, .5, 1, .1, WHITE, 'glow'),
             mid(0, .2, -.2, 1.6, 2.2, 3.4, '#FF8A3D'), mid(0, .2, -1.1, 1.7, 2.3, .7, WHITE), mid(0, .2, .7, 1.7, 2.3, .6, WHITE), mid(0, .2, 1.9, .6, 2.4, 1.1, '#FF8A3D', 'tail'), mid(-.85, -.2, -1.6, .2, .6, .6, NIGHT), mid(.85, -.2, -1.6, .2, .6, .6, NIGHT)]
@@ -133,7 +146,8 @@ def ghost():
 
 
 HATS = [('crown', 'Crown', crown()), ('party', 'Party hat', party()), ('helmet', 'Space helmet', helmet()), ('cat', 'Cat ears', cat()), ('phones', 'Headphones', phones()), ('tophat', 'Top hat', tophat()),
-        ('wizard', 'Wizard hat', wizard()), ('beanie', 'Beanie', beanie()), ('flowers', 'Flowers', flowers())]
+        ('wizard', 'Wizard hat', wizard()), ('beanie', 'Beanie', beanie()), ('flowers', 'Flowers', flowers()),
+        ('year', '2027 glasses', year())]
 PETS = [('pip', 'Pip', pip()), ('glub', 'Glub', glub()), ('bot', 'Bolt', bot()), ('puff', 'Puff', puff()), ('star', 'Twinkle', star()), ('ghost', 'Boo', ghost())]
 SIZE = 128
 
@@ -233,6 +247,15 @@ def trail(kind, color):
     return im
 
 
+def confetti():
+    im, colors = Image.new('RGBA', (SIZE, SIZE)), (GOLD, CORAL, ROSE, MINT, SKY, LILAC)
+    draw = ImageDraw.Draw(im)
+    for n, (x, y, k) in enumerate(((16, 88, 4), (30, 60, 5), (34, 98, 5), (52, 78, 6), (58, 44, 6), (66, 104, 7), (78, 72, 8), (90, 40, 8), (96, 98, 9), (108, 64, 10), (46, 24, 5), (74, 20, 6))):
+        c = colors[n * 5 % 6]
+        draw.rectangle((x - k // 2, y - k // 2, x + (k + 1) // 2, y + (k + 1) // 2), tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (round(110 + 145 * x / 108),))
+    return im
+
+
 def halo():
     b = []
     for i in range(16):
@@ -257,7 +280,7 @@ def wings(tex):
 def marks(assets):
     """In the order of Cosmetics.EXTRAS and Cosmetics.TRAILS."""
     cos = os.path.join(assets, 'textures', 'cosmetic')
-    return [picture(orbit()), picture(halo()), wings(os.path.join(cos, 'glasswings.png')), wings(os.path.join(cos, 'emberwings.png'))] + [trail(*t) for t in TRAILS]
+    return [picture(orbit()), picture(halo()), wings(os.path.join(cos, 'glasswings.png')), wings(os.path.join(cos, 'emberwings.png'))] + [trail(*t) for t in TRAILS] + [confetti()]
 
 
 def write(assets):
@@ -283,7 +306,8 @@ def write(assets):
 
 if __name__ == '__main__':
     s = sheet((26, 28, 52, 255))
-    rows = Image.new('RGBA', (SIZE * 5, SIZE * 3))
-    for i in range(15):
+    n = len(HATS) + len(PETS)
+    rows = Image.new('RGBA', (SIZE * 5, SIZE * math.ceil(n / 5)))
+    for i in range(n):
         rows.paste(s.crop((i * SIZE, 0, (i + 1) * SIZE, SIZE)), (i % 5 * SIZE, i // 5 * SIZE))
     rows.save(sys.argv[1])
