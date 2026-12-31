@@ -251,13 +251,18 @@ def numbers():
     return {l.split()[0]: int(l.split()[1]) for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'launcher', 'res', 'protocols.txt')) if l[0] != '#'}
 
 
+PORTS = []
+
+
 def straight(kind, v):
     """Straight onto a server: the game has to knock there by itself, with the right version."""
     print(f'\n===== join:{kind}:{v}')
-    server = Server(25590, 'Paper ' + v, numbers()[v], ('Maple', '.Juno'))
+    port = 25600 + len(PORTS)
+    PORTS.append(port)
+    server = Server(port, 'Paper ' + v, numbers()[v], ('Maple', '.Juno'))
     try:
-        print(launcher('--prepare', v, '--with', kind, '--ask', 'localhost:25590').stdout[-600:])
-        r = launcher('--prepare', v, '--with', kind, '--on', 'localhost:25590')
+        print(launcher('--prepare', v, '--with', kind, '--ask', f'127.0.0.1:{port}').stdout[-600:])
+        r = launcher('--prepare', v, '--with', kind, '--on', f'127.0.0.1:{port}')
         print(r.stdout[-600:], r.stderr[-1500:])
         all = json.load(open(os.path.join(MC, 'launcher_profiles.json'), encoding='utf-8'))['profiles']
         cmd, place = command(max(all.values(), key=lambda p: p.get('lastUsed', '')))

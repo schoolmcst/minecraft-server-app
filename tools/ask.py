@@ -104,13 +104,13 @@ def protocols():
         try:
             z = zipfile.ZipFile(io.BufferedReader(Far(c['url'], c['size']), 1 << 16))
             j = json.loads(z.read('version.json'))
-            return v['id'], j['protocol_version'], j.get('world_version')
+            return v['id'], j['protocol_version'], j.get('pack_version')
         except KeyError:
             return v['id'], None, None
 
     out = []
     for i, p, w in pool.map(one, [v for v in js('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')['versions'] if v['type'] == 'release']):
-        out.append(f'{i} {p if p is not None else known.get(i)}' + ('' if p is None or known.get(i) in (None, p) else f'   # the other list says {known.get(i)}') + ('' if p is not None else '   # not from the game itself'))
+        out.append(f'{i} {p if p is not None else known.get(i)} {json.dumps(w).replace(" ", "")}' + ('' if p is None or known.get(i) in (None, p) else f'   # the other list says {known.get(i)}') + ('' if p is not None else '   # not from the game itself'))
     save('protocols.txt', '\n'.join(out))
     for kind in ('shader', 'resourcepack'):
         f = urllib.parse.quote(f'[["project_type:{kind}"],["versions:26.4.1"]]')

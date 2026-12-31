@@ -1,5 +1,24 @@
-# Classes of the game to look up with "[look] [names]" in a commit message, one per line. * in front: with the code.
-*net.minecraft.core.ClientAsset$DownloadedTexture
-*net.minecraft.client.renderer.texture.SkinTextureDownloader
-*net.minecraft.client.resources.SkinManager
-net.minecraft.client.resources.SkinManager$TextureCache
+# Classes of the game to look up with "[look] [names]" in a commit message, one per line. + in front: also what each of its methods uses.
++net.minecraft.client.gui.screens.Screen
++net.minecraft.client.gui.GuiGraphicsExtractor
++net.minecraft.client.gui.GuiGraphicsExtractor$RenderingTextCollector
+net.minecraft.client.gui.ActiveTextCollector
++net.minecraft.client.gui.Gui
++net.minecraft.client.gui.components.AbstractButton
++net.minecraft.client.gui.components.AbstractSliderButton
++net.minecraft.client.gui.components.StringWidget
++net.minecraft.client.gui.components.MultiLineTextWidget
++net.minecraft.client.gui.components.SpriteIconButton
++net.minecraft.client.gui.components.ChatComponent
++net.minecraft.client.gui.screens.PauseScreen
++net.minecraft.client.renderer.LevelRenderer
++net.minecraft.client.ClientClockManager$ClientClockInstance
++net.minecraft.client.gui.screens.worldselection.EditWorldScreen
++net.minecraft.client.gui.screens.worldselection.WorldSelectionList$WorldListEntry
+net.minecraft.client.gui.screens.FaviconTexture
++net.minecraft.client.renderer.entity.LivingEntityRenderer
++net.minecraft.client.renderer.entity.player.AvatarRenderer
++net.minecraft.client.gui.Hud
+net.minecraft.client.renderer.state.BlockOutlineRenderState
+net.minecraft.network.chat.contents.TranslatableContents
+net.minecraft.client.gui.navigation.InputWithModifiers
