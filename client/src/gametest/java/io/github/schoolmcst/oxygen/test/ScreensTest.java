@@ -123,11 +123,15 @@ public class ScreensTest implements FabricClientGameTest {
 		shot("world-list-full");
 		open("world-list", SelectWorldScreen::new);
 		c.waitTicks(20);
+		c.getInput().setCursorPos(900, 210); // the small buttons are only there under the mouse
+		c.waitTicks(6);
 		press("del1");
 		shot("world-delete");
 		press("delete");
 		c.waitTicks(20);
 		shot("world-deleted");
+		c.getInput().setCursorPos(400, 210);
+		c.waitTicks(6);
 		press("edit0");
 		shot("world-edit");
 	}

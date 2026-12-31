@@ -167,6 +167,8 @@ public final class Ui {
 		y1 = Math.round((y + h) * k + oy);
 		r = Math.min(Math.round(round * k), Math.min(x1 - x0, y1 - y0) / 2);
 		if (r > 32) r = Math.min(64, r / 2 * 2); // larger ones exist in every second size
+		if (r > 0 && y1 - y0 == 2 * r + 1) y1--; // the game loses a straight part of a single pixel between its layers
+		if (r > 0 && x1 - x0 == 2 * r + 1) x1--;
 		line = Math.clamp(Math.round(k / 2.6f), 1, 3);
 		d = Math.max(1, Math.round(k));
 		g.pose().pushMatrix();
@@ -650,9 +652,17 @@ public final class Ui {
 	/** The on/off switch. */
 	public void toggle(String id, boolean on, int x, int y) {
 		float t = anim("t:" + id, on, 16);
-		slab(x, y, 20, 11, 5.5f, Skin.white(0.20f));
-		lit(x, y, 20, 11, 5.5f, t, 0f);
-		slab(x + 1.5f + 9 * t, y + 1.5f, 8, 8, 4, 0xFFFFFFFF);
+		open(x, y, 20, 11, 5.5f);
+		body(Skin.white(0.20f));
+		litBody(t);
+		int high = y1 - y0, gap = Math.max(1, Math.round(high * 0.136f)), n = high - 2 * gap; // the same room above and below the knob
+		x0 += gap + Math.round((x1 - x0 - high) * t);
+		x1 = x0 + n;
+		y0 += gap;
+		y1 = y0 + n;
+		r = n / 2;
+		body(0xFFFFFFFF);
+		close();
 	}
 
 	public void slider(String id, int x, int y, int w, double value, DoubleConsumer change) {
