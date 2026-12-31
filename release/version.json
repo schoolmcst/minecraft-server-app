@@ -1,20 +1,20 @@
 {
   "launcher": {
-    "version": "0.6.0",
+    "version": "0.6.1",
     "file": "oxygen-launcher.jar",
-    "sha256": "67fb11231595534a4277cbb81fbb2bf2fae661d3a3b6ab3439a30083ea2e14b6"
+    "sha256": "6952a1ee46edf5d0e1edfcd2c4081071acdd651028007926dadb3d4f14f6e49e"
   },
   "clients": {
     "26.4.1": {
-      "version": "0.5.1",
-      "file": "oxygen-client-0.5.1-mc26.4.1.jar",
-      "sha256": "9d228100c573c10352733d98d071e23bfd90c015a8adc06d8cd903c84f2a385e"
+      "version": "0.5.2",
+      "file": "oxygen-client-0.5.2-mc26.4.1.jar",
+      "sha256": "ba3f391bc9c41e4d9aff80ddd2671009600554449bde812cf0b420e1ab32b0b0"
     }
   },
   "notes": [
+    "New Year's Eve: a countdown, and fireworks in your game at midnight.",
     "New in the game: pause menu, world list, skins, hats and little pets.",
     "Graphics with one click: Fast, Balanced or Beautiful (Client, Look).",
-    "Sets: the right features for exploring, building or fighting.",
-    "Click on your character for your 2026 in Minecraft. Happy New Year!"
+    "Sets: the right features for exploring, building or fighting."
   ]
 }
