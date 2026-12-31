@@ -173,7 +173,7 @@ public final class PauseMenu {
 
 	/** Where you are: the world or the server with its picture. */
 	private void place(int x, int y, float part) {
-		ServerData server = mc.getCurrentServer();
+		ServerData server = pretend != null ? pretend : mc.getCurrentServer();
 		float dy = (1 - part) * -8;
 		String name, line;
 		if (server != null || !mc.hasSingleplayerServer()) {
@@ -284,8 +284,13 @@ public final class PauseMenu {
 
 	// ---------------------------------------------------------------- the right side
 
+	/** Only for the picture tests: a server with these players on it. */
+	public static ServerData pretend;
+	public static List<PlayerInfo> pretendOn = List.of();
+
 	/** Everybody on this server, you first. Empty while you are alone in a world of your own. */
 	private List<PlayerInfo> players() {
+		if (pretend != null) return pretendOn;
 		ClientPacketListener net = mc.getConnection();
 		if (net == null || mc.player == null) return List.of();
 		List<PlayerInfo> all = new ArrayList<>();

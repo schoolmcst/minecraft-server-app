@@ -1,5 +1,6 @@
 package io.github.schoolmcst.oxygen.test;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.sun.net.httpserver.HttpServer;
 import io.github.schoolmcst.oxygen.Config;
@@ -9,6 +10,7 @@ import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudEditor;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
+import io.github.schoolmcst.oxygen.menu.PauseMenu;
 import io.github.schoolmcst.oxygen.servers.ServerRows;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
@@ -31,6 +33,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.status.ServerStatus;
@@ -47,6 +50,7 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -447,6 +451,20 @@ public class ScreensTest implements FabricClientGameTest {
 			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			c.waitTicks(4);
 			c.runOnClient(mc -> { if (mc.gui.screen() != null) throw new AssertionError("Escape does not leave the pause menu but shows " + mc.gui.screen()); });
+			for (int n : new int[]{4, 23}) { // on a server with friends, and on a large one
+				c.runOnClient(mc -> {
+					PauseMenu.pretend = new ServerData("Friends", "localhost:25", ServerData.Type.OTHER);
+					List<PlayerInfo> on = new ArrayList<>();
+					for (String s : List.of("Player0", "Birch", "Juno", "Maple")) on.add(new PlayerInfo(new GameProfile(new UUID(s.hashCode(), n), s), false));
+					for (int i = 4; i < n; i++) on.add(new PlayerInfo(new GameProfile(new UUID(i * 77L, n), "Somebody_" + i), false));
+					PauseMenu.pretendOn = on;
+				});
+				c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+				shot("pause-friends-" + n);
+				c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+				c.waitTicks(3);
+			}
+			c.runOnClient(mc -> PauseMenu.pretend = null);
 			more = true;
 			for (int[] s : new int[][]{{1280, 720, 3}, {1920, 1080, 4}, {854, 480, 2}, {1024, 768, 3}}) {
 				size(s);

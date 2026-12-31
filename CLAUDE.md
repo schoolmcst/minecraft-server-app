@@ -93,8 +93,8 @@ The second half of "add more to the thing make it even better".
 - **`WorldsScreen`** in place of the game's list (`GuiMixin`), with "Full list" for the game's own. Opening, editing and deleting go through
   the game's own code. Switches for both are on the Look page, with the smooth letters.
 - **`Letters`**: while a menu of the game is being drawn (`ScreenMixin`), its lettering tool is swapped for one that has OXYGEN's fonts
-  (`GuiGraphicsMixin`, `TextCollectorMixin`), without the pixel shadow and with real bold letters (`strong`). Not for inventories, chat, signs,
-  books, advancements and the death screen (`Letters.menu`).
+  (`GuiGraphicsMixin`, `TextCollectorMixin`), without the pixel shadow and with real bold letters (`strong`), and it measures with them too (`FontMixin`,
+  `EditBoxMixin`). Not for inventories, chat, signs, books, advancements and the death screen (`Letters.menu`).
 - **`Skins`**: files in `.minecraft/oxygen/skins`, three of our own (`tools/skins.py`), others by the name of a player. "Wear it" sends the file to
   `api.minecraftservices.com/minecraft/profile/skins` with the sign-in that the game itself was started with. That sign-in never goes
   anywhere else and is never written down. The tests set `oxygen.skins` to a stand-in, which only counts for localhost.
@@ -158,6 +158,8 @@ area, and any other side tab and also change up the game version search bar and 
   out when an entry has `javaArgs`, so `Speed.java` repeats them next to a memory size chosen in OXYGEN.
 - `[look]` in the commit message: only builds, takes a picture of every screen on Linux (3 minutes) and pushes them to
   `oxygen-look`. Nothing is published. For working on the looks. It can run next to a whole run; any other push stops the run before it.
+- `[speed]` with `[look]`: the same with Sodium, Iris, ImmediatelyFast, Entity Culling and Mod Menu in the game (`tools/speedmods.py`), because they
+  bring their own menus along and change how things are drawn.
 - `[names]` with `[look]`: also writes down the classes listed in `tools/names.txt` (folder `names` in that branch), to look up
   names in the game.
 - Test pictures: put `[pictures]` in the commit message and the run pushes its pictures and logs to a branch
