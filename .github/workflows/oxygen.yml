@@ -7,8 +7,9 @@ on:
     paths-ignore: ['release/**', '**.md']
 permissions:
   contents: read
+# A newer push stops the run before it, except that the quick ones ("[look]" and "[ask]") leave a whole run alone
 concurrency:
-  group: oxygen
+  group: oxygen-${{ (contains(github.event.head_commit.message, '[look]') || contains(github.event.head_commit.message, '[ask]')) && 'quick' || 'whole' }}
   cancel-in-progress: true
 jobs:
   # "[look]" in the commit message: only take pictures of every screen, for working on the looks
@@ -63,8 +64,8 @@ jobs:
           cp $RUN/logs/latest.log pics-linux/screens.log 2> /dev/null || true
           cp $RUN/crash-reports/* pics-linux/ 2> /dev/null || true
           cp -r /tmp/names names 2> /dev/null || true
-          git init -q -b oxygen-pictures && git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Test pictures" --allow-empty
-          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-pictures
+          git init -q -b oxygen-look && git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Test pictures" --allow-empty
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-look
 
   # "[ask]": only look something up on a machine with the whole internet (tools/ask.py) and share the answers
   ask:
@@ -82,8 +83,8 @@ jobs:
         env: { TOKEN: '${{ github.token }}' }
         run: |
           mkdir -p /tmp/p && cd /tmp/p
-          git init -q -b oxygen-pictures && git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Answers" --allow-empty
-          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-pictures
+          git init -q -b oxygen-look && git add -A && git -c user.name=OXYGEN -c user.email=noreply@github.com commit -qm "Answers" --allow-empty
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" oxygen-look
 
   build:
     name: Build

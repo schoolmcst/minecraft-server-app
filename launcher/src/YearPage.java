@@ -65,6 +65,7 @@ final class YearPage extends Page {
             SwingUtilities.invokeLater(() -> {
                 if (y != year) return;
                 now = got;
+                if (got.seconds >= 60) Poster.ahead(got);
                 for (JComponent c : List.of(copy, save)) c.setVisible(got.seconds >= 60);
                 repaint();
             });
@@ -103,7 +104,7 @@ final class YearPage extends Page {
         if (said != null) p.text(said, Look.BODY, 13f, r.x + PAD, r.y + r.height - LOW + 37, Look.white(210), 0);
     }
 
-    private BufferedImage large() { return Poster.draw(now, 1920, () -> { }); }
+    private BufferedImage large() { return Poster.draw(now, Poster.LARGE, () -> { }); }
 
     private void copy() {
         said = PhotoPage.copy(large()) ? "Copied. Paste it into a chat." : "Another program is using the clipboard. Try again.";

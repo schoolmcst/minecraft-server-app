@@ -45,7 +45,7 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 
 ## Ways to play
 
-![The launcher: Play, and under it OXYGEN, Vanilla, Fabric, Forge, NeoForge and Modpacks](docs/launcher.png)
+![The launcher: Play between your last world and your server, and under it OXYGEN, Vanilla, Fabric, Forge, NeoForge and Modpacks](docs/launcher.png)
 
 | | What it is | Versions |
 |---|---|---|
@@ -56,11 +56,16 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 | **NeoForge** | for newer mods that ask for it | 1.20.2 and newer |
 | **Modpacks** | ready-made packs from [Modrinth](https://modrinth.com), and the ones you have in the CurseForge app or Prism Launcher | whatever the pack is made for |
 
+- **Straight in**: your last world and your server are next to **Play**, with who's on right now. One click and you're in, and OXYGEN
+  picks the version that the server needs. (Minecraft 1.20 and newer can open worlds like that; servers work with every version.)
+- **Shaders and texture packs** from Modrinth, with pictures, on with one click. Shaders need OXYGEN, Fabric, NeoForge or Forge.
+- **Your year in Minecraft**: click on your character and see your hours, where you played most and your biggest day, as a picture to
+  share. It comes from files that Minecraft keeps on your own computer, and OXYGEN sends nothing anywhere.
 - **FPS boost** gets the best speed mods there are for the version and the loader (Sodium, Lithium, FerriteCore, ModernFix, Entity
   Culling and others, or Embeddium on older Forge) and tells Java how to use its memory well. They only change how fast the game is,
   not how it plays. For Forge on 1.21 and newer there are hardly any; Fabric and NeoForge are much faster there.
 - **Mods**: switch them off and on, update all of them, or get new ones from Modrinth with one click. What a mod needs comes along.
-- **Worlds**: a backup with one click, and one more click to get it back.
+- **Worlds**: play one with a click, back it up with another, and get that back with one more.
 - **Screenshots** of all versions and packs in one place.
 - **Crash helper**: when a mod keeps Minecraft from starting, OXYGEN says which one and switches it off for you.
 - Drop a file onto the window: a mod, a modpack (`.mrpack`), a resource pack, a shader pack or a world goes to where it belongs.

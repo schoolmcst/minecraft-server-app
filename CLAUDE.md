@@ -23,7 +23,7 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
   gets everything for it and writes its version file. `Official` adds the entry to the Minecraft Launcher's list and opens it. `Hands`
   then keeps that launcher out of sight and presses Play in it (see "Starting without the Minecraft Launcher in the way"). `SignIn`
   and `Game` are the direct start, finished but not switched on. The pages over the window are `Versions`, `PackPage`, `ModPage`,
-  `WorldPage` and `PhotoPage`, all built on `Page` (search, tabs, soft scrolling, tiles).
+  `WorldPage`, `PhotoPage`, `ServerPage`, `LooksPage` and `YearPage`, all built on `Page` (search, tabs, soft scrolling, tiles).
 - Modded worlds: `.minecraft/oxygen-worlds/<id>` (pack.json, mods, saves). `Relaunch` starts the game again with the same
   arguments plus `-Doxygen.home`, `-Doxygen.pack`, `-Dfabric.addMods`; the sign-in token is passed on the command line
   only, never written to the file `.start.txt`.
@@ -56,14 +56,33 @@ OXYGEN lives only on this branch (`oxygen`). The branch `main` is the Minecraft 
   that did it is switched off without asking and gets another try when a newer version is out. `Window.before` also looks when OXYGEN opens again.
 - `Worlds` (backups are Minecraft's own zip files in `backups`), `Pictures` (icons; WebP through TwelveMonkeys from Maven Central, checked by SHA-1), `Drop`
   (files dropped onto the window).
-- What people like in other launchers and what is not there yet (looked up on 28 Dec 2026): jumping straight into a world or server
-  (`--quickPlaySingleplayer`, since 1.20), a skin changer, settings that follow you to every version, an own CurseForge key, shared packs.
 - **Tests**: `tools/kinds.py` sets a kind up with the launcher and starts the game from the files it wrote, the way the Minecraft Launcher does:
   `forge:1.20.1`, `pack:<name>`, `broken:fabric:1.20.1` (a mod is missing, the crash helper has to know), `look` (pictures of every page with real
   data). The job "Kinds" in the workflow plays a few of them every time; `[kinds]` in the commit message plays only the list `many` there
   and publishes nothing. Played so far on Linux and Windows: Forge 1.7.10 to 26.4.1 (18 versions), NeoForge 1.20.4 to 26.4.1 (8), Fabric 1.14.4
   to 26.4.1 (12), Vanilla 1.7.10, 1.8.9, 1.21.11 and 26.4.1, and seven modpacks.
-- `[ask]` runs `tools/ask.py` on a machine with the whole internet and puts its answers into the branch `oxygen-pictures`.
+- `[ask]` runs `tools/ask.py` on a machine with the whole internet and puts its answers into the branch `oxygen-look`.
+
+## Launcher 0.6 (30 Dec 2026)
+The owner wrote: "I want you to add more to the thing make it even better". They were told what comes, in two updates: this one, and one for
+the game (own pause menu and world list, skins, hats and pets, more features to switch on, all off).
+- **`Jump`** is where a start goes: `Setup.to(Jump)`. `Prepare` writes it into the version file (`--quickPlayMultiplayer`, `--quickPlaySingleplayer`,
+  before 1.20 `--server` and `--port`, and no worlds there), Vanilla gets a version file of its own for it (`oxygen-<mc>-vanilla`), and
+  `Prepare.forget` takes it out again once the game is there. The cards next to Play are `Look.Go`, made in `Window.cards`.
+- **`Servers`** reads and writes the game's own list (`servers.dat`, `Nbt`), **`Ping`** asks servers who is on, with the SRV records that
+  most addresses for home servers need (`Sys.service` on Windows, a question to the name server elsewhere). `Servers.fit` finds the version for what the
+  server says, with **`res/versions.txt`** (version, protocol, texture format). A newer version than in there still works: then what is
+  chosen is started. To write the file again: push with `[ask]` and take `answers/protocols.txt` from the branch `oxygen-look`.
+- **`Looks`** and `LooksPage`: shaders and texture packs from Modrinth. Shaders are switched on in `iris.properties` or `oculus.properties`, texture packs in
+  `options.txt`. A pack that the game thinks is for another version has to stand in `incompatibleResourcePacks` too, and one that isn't must not: `fits`
+  compares the number in its `pack.mcmeta`. Otherwise the game leaves it out without a word.
+- **`Year`** reads the game's logs, statistics and screenshots of the year (only on this computer, nothing is sent), `Poster` draws the picture,
+  `YearPage` shows it. The character offers it from 20 December to 31 January; a click on the character always opens it.
+- **New Year**: on 31 December and 1 January it is night over the lake, with fireworks (`Look.party`, in the game `Sky.party`; `-Doxygen.party=true` to see it).
+- Without the window: `--on <server>`, `--into <world>`, `--ask <server>`, `--shader <name>`, `--texture <name>`, `--year <year>` after `--prepare`.
+- Tests: `join:<loader>:<version>` and `looks:<loader>:<version>` in `kinds.py`, and the last part of `chain.py`. Played on Linux and Windows: joining with Vanilla
+  1.8.9 and 26.4.1, Forge 1.12.2, 1.20.1 and 26.4.1, NeoForge 1.21.1, Fabric 1.21.11; shader and texture pack with Fabric 26.4.1, Forge 1.20.1 and NeoForge 1.21.1.
+- Ideas that nobody has asked for yet: a pack to share with friends as one file, an own CurseForge key, playing with friends without a server.
 
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the
@@ -108,7 +127,8 @@ area, and any other side tab and also change up the game version search bar and 
 2. Push to `oxygen`. GitHub Actions builds it, runs it on Linux and Windows, makes the installer, and only if all of that
    passes and a version number is new it commits `release/`. The launcher reads
    `https://raw.githubusercontent.com/schoolmcst/minecraft-server-app/oxygen/release/version.json` each time it opens.
-3. Without a new version number the tests run and nothing is published.
+3. Without a new version number the tests run and nothing is published. Each part has its own: a new launcher leaves the client that is out as it
+   is, and the other way round, so half-finished work on one of them can wait (`release.py`).
 - The installer only carries a starter: it runs the newest launcher it has downloaded, so people never need to reinstall.
 - `tools/chain.py` finds buttons by name through the log that `-Doxygen.clicks=true` writes (`Tell.java`) and uses the real
   mouse on them. The "Joining a server" part runs two games: a host (`-Doxygen.test=host`) and OXYGEN joining it.
@@ -118,12 +138,12 @@ area, and any other side tab and also change up the game version search bar and 
   Mojang's version file, also the ones that launcher adds by itself (`default-user-jvm`: ZGC and others). It leaves those
   out when an entry has `javaArgs`, so `Speed.java` repeats them next to a memory size chosen in OXYGEN.
 - `[look]` in the commit message: only builds, takes a picture of every screen on Linux (3 minutes) and pushes them to
-  `oxygen-pictures`. Nothing is published. For working on the looks.
+  `oxygen-look`. Nothing is published. For working on the looks. It can run next to a whole run; any other push stops the run before it.
 - `[names]` with `[look]`: also writes down the classes listed in `tools/names.txt` (folder `names` in that branch), to look up
   names in the game.
 - Test pictures: put `[pictures]` in the commit message and the run pushes its pictures and logs to a branch
-  `oxygen-pictures`. Deleting branches was refused from Claude's session (403), so that branch and `oxygen-try` (a
-  finished one-time test, see "Java on Windows") stay until the owner deletes them on GitHub. Neither is used by anything.
+  `oxygen-pictures`. Deleting branches was refused from Claude's session (403), so that branch, `oxygen-look` and `oxygen-try` (a
+  finished one-time test, see "Java on Windows") stay until the owner deletes them on GitHub. None is used by anything.
 - This sandbox can't reach Mojang, Fabric or Gradle, so real builds only happen on GitHub Actions. Job logs:
   `gh api repos/schoolmcst/minecraft-server-app/actions/jobs/<id>/logs`.
 

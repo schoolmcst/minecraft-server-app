@@ -267,6 +267,9 @@ def straight(kind, v):
         all = json.load(open(os.path.join(MC, 'launcher_profiles.json'), encoding='utf-8'))['profiles']
         cmd, place = command(max(all.values(), key=lambda p: p.get('lastUsed', '')))
         print('says', cmd[-8:])
+        if numbers()[v] >= 763:  # somebody who has seen the game's welcome page; it comes only once, and before everything else
+            with open(os.path.join(place, 'options.txt'), 'a', encoding='utf-8') as f:
+                f.write('onboardAccessibility:false\n')
         log = os.path.join(PICS, f'join-{kind}-{v}.log')
         p = subprocess.Popen(cmd, cwd=place, stdout=open(log, 'wb'), stderr=subprocess.STDOUT)
         end = time.time() + 420
@@ -350,6 +353,7 @@ def look():
     print('\n===== look')
     told = os.path.join(WORK, 'told.txt')
     print(launcher('--prepare', '26.4.1', '--with', 'fabric').stdout[-300:])  # so that there are some mods to see
+    print(launcher('--prepare', '26.4.1', '--with', 'fabric', '--ask', 'hypixel.net').stdout[-400:])  # its address is only a sign that points to another one
     friends, big = Server(25591, 'Paper 26.4.1', numbers()['26.4.1'], ('Maple', '.Juno')), Server(25592, 'Paper 1.21.11', numbers()['1.21.11'])
     text = lambda x: struct.pack('>H', len(x.encode())) + x.encode()
     with open(os.path.join(MC, 'servers.dat'), 'wb') as f:

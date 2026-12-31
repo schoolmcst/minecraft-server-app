@@ -10,7 +10,7 @@ import java.util.Locale;
 final class Poster {
     private Poster() { }
 
-    static final int W = 800, H = 450;
+    static final int W = 800, H = 450, LARGE = 1920;
     private static final int LEFT = 268, WIDE = 500, GAP = 8, TILE_W = (WIDE - 2 * GAP) / 3, TILE_H = 78, UP = 161, MONTHS = UP + 2 * (TILE_H + GAP);
 
     private record Fact(Look.Icon icon, String photo, String about, String value, String more) { }
@@ -77,10 +77,11 @@ final class Poster {
         for (int i = 0; i < facts.size(); i++) {
             Fact f = facts.get(i);
             double fx = x(i) + 14, fy = y(i);
-            if (f.photo != null && Pictures.get(f.photo, p.px(24), then) != null) p.photo(f.photo, x(i) + TILE_W - 36, fy + 12, 24, f.icon, then);
-            else p.icon(f.icon, x(i) + TILE_W - 24, fy + 24, 18, Look.white(170));
+            boolean photo = f.photo != null && Pictures.get(f.photo, p.px(24), then) != null;
+            if (photo) p.photo(f.photo, x(i) + TILE_W - 36, fy + 12, 24, f.icon, then);
+            else p.icon(f.icon, x(i) + TILE_W - 21, fy + 19, 16, Look.white(170));
             p.text(f.about, Look.BODY, 11.5f, fx, fy + 23, Look.white(180), 0);
-            p.text(p.trim(f.value, Look.BOLD, 18f, TILE_W - 26), Look.BOLD, 18f, fx, fy + 46, Look.TEXT, 0);
+            p.text(p.trim(f.value, Look.BOLD, 18f, TILE_W - (photo ? 54 : 26)), Look.BOLD, 18f, fx, fy + 46, Look.TEXT, 0);
             p.text(p.trim(f.more, Look.BODY, 11.5f, TILE_W - 26), Look.BODY, 11.5f, fx, fy + 64, Look.white(205), 0);
         }
 
@@ -98,6 +99,11 @@ final class Poster {
         p.done();
         g.dispose();
         return out;
+    }
+
+    /** Gets the pictures on the large one, so that they are there when somebody copies or saves it. */
+    static void ahead(Year y) {
+        for (Fact f : facts(y)) if (f.photo != null) Pictures.get(f.photo, (int) Math.round(24.0 * LARGE / W), () -> { });
     }
 
     private static int x(int i) { return LEFT + i % 3 * (TILE_W + GAP); }
