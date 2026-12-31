@@ -101,6 +101,10 @@ The second half of "add more to the thing make it even better".
 - **`Wear`** and `tools/wear.py`: hats and pets are lists of boxes (`wear.json`), with a picture of each for the wardrobe (`wear.png`); `marks.png` has
   the pictures of wings and trails.
 - New features: compass, speed, reach, stopwatch, biome, chat times, block outline, time of day, scoreboard off, own name, no hurt shake. All off.
+- 0.5.1: **`Sets`** (features that go together, with one click) and **`Quality`** (the game's video settings in three steps, on the Look page). Both
+  keep what was there before as "Yours", and only touch the features and settings that they list. **`Room`** notes where the game draws effects, boss
+  bars, the scores and the list of players in this frame (`RoomMixin`, `RoomBossMixin`, `RoomPlayersMixin`), and `HudLayer.makeRoom` moves our things out
+  of the way: left of the scores, down under the rest, never onto the crosshair. The test's `crowded-*` pictures show it.
 - The game puts shapes that are one pixel high into the wrong layer, so round things never have a straight part of one pixel (`Ui.open`).
 
 ## The look (0.4, 29 Dec 2026)

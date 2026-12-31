@@ -94,7 +94,7 @@ public final class HudLayer {
 
 	/**
 	 * What lies where the game draws something of its own steps aside for as long as that is there: to the left of the scores, and down under
-	 * everything else, together with whatever is in its way then. The crosshair stays free. Under the list of players, which is only there
+	 * everything else, together with whatever is in its way then. The crosshair and the bars at the bottom stay free. Under the list of players, which is only there
 	 * while its key is held, it is left out.
 	 */
 	static void makeRoom(List<Spot> spots, int[][] game, int sw, int sh) {
@@ -105,7 +105,8 @@ public final class HudLayer {
 		if (taken.isEmpty()) return;
 		List<Spot> order = new ArrayList<>(spots);
 		List<int[]> stand = new ArrayList<>(); // in the way only of what moves
-		stand.add(new int[]{sw / 2 - 16, sh / 2 - 16, sw / 2 + 16, sh / 2 + 16});
+		stand.add(new int[]{sw / 2 - 16, sh / 2 - 16, sw / 2 + 16, sh / 2 + 16}); // the crosshair
+		stand.add(new int[]{sw / 2 - 91, sh - 50, sw / 2 + 91, sh}); // hearts, food and what is in your hands
 		order.sort(Comparator.comparingInt(p -> p.y));
 		for (Spot p : order) {
 			int x = p.x, y = p.y;

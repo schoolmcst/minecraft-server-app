@@ -39,6 +39,9 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
   - Playing: zoom (C), always sprint, toggle sneak, waypoints (B) with a marker where you died, the time in front of chat lines.
   - View: block outline in your color and thickness, time of day (only for your eyes), full brightness, low fire, no hurt shake, hide rain
     and snow, hide the scoreboard, your own name above you.
+  - **Sets**: Explorer, Builder, Fighter, Racer or Numbers switch on what goes well together, with one click. "Yours" brings back what you had.
+  - They make room by themselves when the game shows effects, boss bars or a scoreboard in the same place.
+- **Graphics** with one click (Client, Look): Fast, Balanced or Beautiful, with your FPS next to it. "Yours" brings back your own settings.
 - **Crosshair**: seven shapes with your own size, gap, thickness and color.
 - **Cosmetics**: capes, hats, little pets, wings, a halo and trails. They are drawn on your own screen, so other players don't see them.
 - **Skins**: keep all of yours in one place, try one on, and wear it with one click. Get the skin of any player by name, or drop a skin
