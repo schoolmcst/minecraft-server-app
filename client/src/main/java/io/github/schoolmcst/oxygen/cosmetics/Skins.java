@@ -79,7 +79,7 @@ public final class Skins {
 
 	public static List<Skin> all = List.of();
 	public static boolean busy;
-	private static boolean looking;
+	private static boolean looking, started;
 	private static long looked, saidAt;
 	private static String said;
 	private static Skin worn;
@@ -105,8 +105,9 @@ public final class Skins {
 	/** Looks into the folder again, not more than once a second. */
 	public static void look() {
 		long now = Util.getMillis();
-		if (looking || looked != 0 && now - looked < 1000) return;
-		boolean first = looked == 0;
+		if (looking || started && now - looked < 1000) return;
+		boolean first = !started;
+		started = true;
 		looking = true;
 		looked = now;
 		List<Skin> had = all;
@@ -212,7 +213,7 @@ public final class Skins {
 			int got = n;
 			Minecraft.getInstance().execute(() -> {
 				say(got == 0 ? "That isn't a skin. They are pictures of 64 by 64." : got == 1 ? "Got it." : "Got " + got + " skins.");
-				looked = 1;
+				looked = 0;
 			});
 		});
 	}
@@ -311,7 +312,7 @@ public final class Skins {
 			String what = answer;
 			Minecraft.getInstance().execute(() -> {
 				busy = false;
-				looked = 1;
+				looked = 0;
 				say(what);
 			});
 		});
