@@ -6,6 +6,7 @@ import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,6 +28,7 @@ public final class HudLayer {
 		Ui ui = Holder.UI;
 		ui.begin(g);
 		int sw = g.guiWidth(), sh = g.guiHeight();
+		if (Features.LOW_HEALTH.on()) glow(ui, mc, sw, sh);
 		Oxygen.guard("Waypoints", () -> Waypoints.draw(ui, mc, sw, sh));
 		List<Spot> spots = new ArrayList<>();
 		for (HudFeature f : Features.HUD) if (f.on()) Oxygen.guard(f.name, () -> {
@@ -36,6 +38,16 @@ public final class HudLayer {
 		Oxygen.guard("Making room", () -> makeRoom(spots, game, sw, sh));
 		for (Spot p : spots) Oxygen.guard(p.f.name, () -> paint(ui, mc, p, false));
 		Oxygen.guard("New Year", () -> NewYear.draw(ui, sw, sh));
+	}
+
+	private static final Identifier EDGE = Oxygen.id("textures/gui/edge.png");
+
+	/** Red edges that beat like a heart, faster when it gets worse. */
+	private static void glow(Ui ui, Minecraft mc, int sw, int sh) {
+		float left = mc.player.getHealth();
+		if (left <= 0 || left > 6 || mc.player.isCreative() || mc.player.isSpectator()) return;
+		float beat = 0.5f + 0.5f * (float) Math.sin(System.nanoTime() / 1e9 * 2 * Math.PI * (left > 3 ? 1.1 : 1.7));
+		ui.image(EDGE, 0, 0, sw, sh, 0, 0, 128, 128, 128, 128, Skin.alpha(0xFFE8203C, (left > 3 ? 0.40f : 0.62f) + 0.30f * beat * beat));
 	}
 
 	/** Draws one feature in its place and returns where it ended up: x, y, width, height. */

@@ -271,7 +271,12 @@ def write(assets):
     for i, one in enumerate(more):
         im.paste(one, (i * SIZE, 0))
     im.save(os.path.join(assets, 'textures', 'gui', 'marks.png'))
-    for n in ('wear', 'marks'):
+    y, x = np.mgrid[0:128, 0:128] / 127 * 2 - 1  # for the low health glow: clear in the middle, full at the edges
+    d = np.clip((np.maximum(np.abs(x), np.abs(y)) ** 6 * 0.6 + (np.hypot(x, y) / 1.414) ** 5 * 0.7), 0, 1)
+    a = np.full((128, 128, 4), 255, np.uint8)
+    a[..., 3] = np.round(255 * d)
+    Image.fromarray(a, 'RGBA').save(os.path.join(assets, 'textures', 'gui', 'edge.png'))
+    for n in ('wear', 'marks', 'edge'):
         with open(os.path.join(assets, 'textures', 'gui', n + '.png.mcmeta'), 'w') as f:
             f.write('{"texture": {"blur": true}}\n')  # they are shown a little smaller than they are
 

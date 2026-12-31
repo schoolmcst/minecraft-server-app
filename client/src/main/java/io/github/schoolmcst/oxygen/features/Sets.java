@@ -16,10 +16,10 @@ public final class Sets {
 
 	private static final List<Kit> OURS = List.of(
 			new Kit("explore", Sign.COMPASS, "Explorer", "Compass, places, biome, day", List.of("coords", "compass", "biome", "day", "clock", "waypoints")),
-			new Kit("build", Sign.CUBE, "Builder", "Outline, item count, light", List.of("coords", "held", "outline", "bright", "norain")),
-			new Kit("fight", Sign.BURST, "Fighter", "Keys, combo, reach, armor", List.of("keys", "cps", "combo", "reach", "armor", "potions", "ping", "lowfire", "noshake")),
+			new Kit("build", Sign.CUBE, "Builder", "Outline, item count, light", List.of("coords", "held", "outline", "bright", "norain", "light", "details")),
+			new Kit("fight", Sign.BURST, "Fighter", "Keys, combo, reach, armor", List.of("keys", "cps", "combo", "reach", "armor", "potions", "ping", "lowfire", "noshake", "lowhealth")),
 			new Kit("race", Sign.STOPWATCH, "Racer", "Stopwatch, speed, sprint", List.of("coords", "watch", "speed", "sprint", "fps")),
-			new Kit("numbers", Sign.GAUGE, "Numbers", "FPS, ping, memory", List.of("fps", "ping", "memory", "server", "played")),
+			new Kit("numbers", Sign.GAUGE, "Numbers", "FPS, ping, memory", List.of("fps", "ping", "memory", "server", "played", "pings")),
 			new Kit("none", Sign.CROSS, "Nothing", "All of these off", List.of()));
 
 	/** Only these are switched by a set. Zoom and the others stay as they are. */

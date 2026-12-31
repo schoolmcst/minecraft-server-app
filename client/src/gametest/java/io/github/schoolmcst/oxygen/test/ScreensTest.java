@@ -38,6 +38,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -246,6 +247,45 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitTicks(9);
 		shot("menu-dances-later");
 		web.stop(0);
+	}
+
+	/** Dark spots, things that lie on the ground, TNT, what is in a box, and little health. */
+	private void more(TestSingleplayerContext world) {
+		c.runOnClient(mc -> {
+			for (Feature f : Features.ALL) if (List.of("light", "tnt", "flat", "details", "lowhealth").contains(f.id)) f.set(true);
+			mc.player.setXRot(24);
+		});
+		for (String cmd : new String[]{"setblock ~2 ~ ~5 minecraft:torch", "fill ~-6 ~3 ~2 ~-2 ~3 ~6 minecraft:oak_planks",
+				"summon minecraft:item ~1.4 ~0.4 ~3 {Item:{id:\"minecraft:diamond\",count:5}}", "summon minecraft:item ~0.4 ~0.4 ~3.4 {Item:{id:\"minecraft:grass_block\",count:3}}",
+				"summon minecraft:item ~-0.7 ~0.4 ~3 {Item:{id:\"minecraft:iron_pickaxe\",count:1}}", "summon minecraft:tnt ~2.5 ~ ~4 {fuse:70}"})
+			world.getServer().runCommand("execute as @p at @s run " + cmd);
+		c.waitTicks(24);
+		shot("dark-items-tnt");
+		c.waitTicks(60);
+		world.getServer().runCommand("execute as @p at @s run damage @s 13 minecraft:out_of_world");
+		c.waitTicks(14);
+		shot("low-health");
+		c.runOnClient(mc -> mc.player.setXRot(0));
+		StringBuilder in = new StringBuilder();
+		String[] what = {"diamond", "torch", "oak_log", "cooked_beef", "golden_apple", "ender_pearl", "iron_ingot", "bread", "stone", "water_bucket", "bow", "arrow"};
+		for (int i = 0; i < what.length; i++) in.append(i == 0 ? "" : ",").append("{slot:").append(i * 2).append(",item:{id:\"minecraft:").append(what[i]).append("\",count:").append(i % 4 == 1 ? 32 : 1).append("}}");
+		world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:purple_shulker_box[minecraft:container=[" + in + "]]");
+		c.waitTicks(4);
+		c.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+		c.waitTicks(4);
+		c.getInput().setCursorPos((125 + 8 + 18 + 8) * 3, (37 + 142 + 8) * 3);
+		c.waitTicks(4);
+		shot("details-box");
+		c.getInput().setCursorPos((125 + 8 + 8) * 3, (37 + 142 + 8) * 3);
+		c.waitTicks(4);
+		shot("details-tool");
+		c.runOnClient(mc -> {
+			mc.gui.setScreen(null);
+			for (Feature f : Features.ALL) f.set(false);
+		});
+		world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:air");
+		world.getServer().runCommand("effect give @p minecraft:instant_health 1 5");
+		c.waitTicks(5);
 	}
 
 	private volatile byte[] lastSkin;
@@ -559,10 +599,18 @@ public class ScreensTest implements FabricClientGameTest {
 			size(new int[]{1280, 720, 3});
 			world.getServer().runCommand("bossbar remove test:one");
 			c.runOnClient(mc -> { for (HudFeature f : Features.HUD) f.set(false); });
+			world.getServer().runCommand("scoreboard objectives setdisplay list test");
+			c.runOnClient(mc -> Features.PINGS.set(true));
+			c.getInput().holdKey(InputConstants.KEY_TAB);
+			c.waitTicks(4);
+			shot("pings");
+			c.getInput().releaseKey(InputConstants.KEY_TAB);
+			c.runOnClient(mc -> Features.PINGS.set(false));
 			world.getServer().runCommand("scoreboard objectives remove test");
 			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~2 minecraft:air");
 			world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
 			world.getServer().runCommand("effect clear @p");
+			more(world);
 			world.getServer().runCommand("gamemode survival @p");
 			world.getServer().runCommand("setblock ~ ~ ~ minecraft:fire");
 			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~ minecraft:lava");

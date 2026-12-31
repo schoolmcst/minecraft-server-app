@@ -32,7 +32,7 @@ public final class Features {
 	public static final List<HudFeature> HUD = new ArrayList<>();
 	public static HudFeature POTIONS;
 	public static HudFeature STOPWATCH;
-	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK;
+	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK, PINGS, TNT, DETAILS, LOW_HEALTH, FLAT;
 
 	private static final long STARTED = System.currentTimeMillis();
 	private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
@@ -137,6 +137,13 @@ public final class Features {
 				new Option.Act("Saved places here", "Open", () -> Oxygen.mc().gui.setScreen(new WaypointsScreen(Oxygen.mc().gui.screen())))));
 
 		CHAT_CLOCK = add(new Feature("chatclock", Sign.CHAT, Group.PLAY, "Chat times", "When somebody wrote it").with(new Option.Flip("f.clock.day24", "24-hour clock", false)));
+		PINGS = add(new Feature("pings", Sign.BARS, Group.PLAY, "Ping in numbers", "In the list of players"));
+		TNT = add(new Feature("tnt", Sign.BOLT, Group.PLAY, "TNT timer", "Seconds until it goes off"));
+		DETAILS = add(new Feature("details", Sign.BOOK, Group.PLAY, "Item details", "What a box holds, what a tool has left"));
+		add(new Feature("light", Sign.SPARKLE, Group.PLAY, "Dark spots", "Where monsters can appear") {
+			@Override
+			public void tick(Minecraft mc) { Light.tick(mc); }
+		});
 
 		// ------------------------------------------------ view
 		OUTLINE = add(new Feature("outline", Sign.OUTLINE, Group.VIEW, "Block outline", "Your color and size").with(
@@ -147,18 +154,21 @@ public final class Features {
 				new Option.Pick("f.time.of", "What you see", List.of("Noon", "Sunset", "Midnight", "Sunrise"), 0)));
 		NO_BOARD = add(new Feature("noboard", Sign.LIST, Group.VIEW, "Hide scoreboard", "The list at the right edge"));
 		MY_NAME = add(new Feature("myname", Sign.USER, Group.VIEW, "Your own name", "Above you when you press F5"));
-		add(new Feature("noshake", Sign.HEART, Group.VIEW, "No hurt shake", "The view stays level") {
+		add(new Feature("noshake", Sign.EYE, Group.VIEW, "No hurt shake", "The view stays level") {
 			@Override
 			protected void changed(boolean on) {
 				Oxygen.mc().options.damageTiltStrength().set(on ? 0.0 : 1.0);
 				Oxygen.mc().options.save();
 			}
 		});
+		LOW_HEALTH = add(new Feature("lowhealth", Sign.HEART, Group.VIEW, "Low health glow", "Red edges at three hearts"));
+		FLAT = add(new Feature("flat", Sign.LAYERS, Group.VIEW, "Items lie flat", "They don't float and turn"));
 		BRIGHT = add(new Feature("bright", Sign.LAMP, Group.VIEW, "Full brightness", "See in the dark"));
 		LOW_FIRE = add(new Feature("lowfire", Sign.FLAME, Group.VIEW, "Low fire", "Flames out of view"));
 		NO_RAIN = add(new Feature("norain", Sign.RAIN, Group.VIEW, "No rain or snow", "Clear air in any weather"));
 
 		Combo.init();
+		Details.init();
 	}
 
 	public static void tick(Minecraft mc) {
@@ -241,7 +251,7 @@ public final class Features {
 		private static boolean runs;
 
 		Watch() {
-			super("watch", Sign.STOPWATCH, "Stopwatch", "Start and stop with K", 0.5f, 0.09f, mc -> {
+			super("watch", Sign.STOPWATCH, "Stopwatch", "Start and stop with J", 0.5f, 0.09f, mc -> {
 				long ms = runs ? System.currentTimeMillis() - from : stood;
 				return List.of(String.format(Locale.ROOT, "%d:%02d.%d", ms / 60000, ms / 1000 % 60, ms / 100 % 10));
 			});
