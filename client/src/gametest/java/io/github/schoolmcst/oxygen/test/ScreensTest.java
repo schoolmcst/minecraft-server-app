@@ -264,12 +264,12 @@ public class ScreensTest implements FabricClientGameTest {
 		shot("dark-items-tnt");
 		world.getServer().runCommand("kill @e[type=minecraft:tnt]");
 		c.waitTicks(5);
-		world.getServer().runCommand("execute as @p at @s run damage @s 13 minecraft:out_of_world");
+		world.getServer().runCommand("execute as @p at @s run damage @s 15 minecraft:out_of_world");
 		c.waitTicks(14);
 		shot("low-health");
 		c.runOnClient(mc -> mc.player.setXRot(0));
 		StringBuilder in = new StringBuilder();
-		String[] what = {"diamond", "torch", "oak_log", "cooked_beef", "golden_apple", "ender_pearl", "iron_ingot", "bread", "stone", "water_bucket", "bow", "arrow"};
+		String[] what = {"diamond", "torch", "oak_log", "cooked_beef", "golden_apple", "ender_pearl", "iron_ingot", "bread", "stone", "cobblestone", "bow", "arrow"};
 		for (int i = 0; i < what.length; i++) in.append(i == 0 ? "" : ",").append("{slot:").append(i * 2).append(",item:{id:\"minecraft:").append(what[i]).append("\",count:").append(i % 4 == 1 ? 16 : 1).append("}}");
 		world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:purple_shulker_box[minecraft:container=[" + in + "]]");
 		c.waitTicks(4);
