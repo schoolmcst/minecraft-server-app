@@ -425,6 +425,8 @@ def leave(n):
     g.win.find()
     g.win.escape()
     time.sleep(2)
+    if n == 1:
+        g.win.picture('pause-server')
     g.press('leave')
     h.times(WENT, n, 30)
     g.until('ServersScreen', 30)

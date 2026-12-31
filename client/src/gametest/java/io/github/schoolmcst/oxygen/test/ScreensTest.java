@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
@@ -41,6 +42,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /** Opens every OXYGEN screen in the real game and takes a picture of it. */
@@ -92,6 +94,19 @@ public class ScreensTest implements FabricClientGameTest {
 		}
 	}
 
+	/** For things that other threads do: the ticks of these tests can be much faster than real ones. */
+	private void wait(Predicate<Minecraft> what) {
+		for (int i = 0; i < 300 && !c.computeOnClient(what::test); i++) {
+			try {
+				Thread.sleep(50);
+			} catch (InterruptedException e) {
+				throw new AssertionError(e);
+			}
+			c.waitTick();
+		}
+		if (!c.computeOnClient(what::test)) throw new AssertionError("It never happened");
+	}
+
 	/** Gets a skin by name, tries it on, wears it, with a stand-in for Minecraft's servers. */
 	private void skins() {
 		List<String> sent = Collections.synchronizedList(new ArrayList<>());
@@ -127,14 +142,14 @@ public class ScreensTest implements FabricClientGameTest {
 			throw new AssertionError("No stand-in for the skin server", e);
 		}
 		c.runOnClient(mc -> Skins.get("Juno"));
-		c.waitFor(mc -> !Skins.busy, 200);
+		wait(mc -> !Skins.busy);
 		c.runOnClient(mc -> Skins.get("Maple"));
-		c.waitFor(mc -> !Skins.busy, 200);
+		wait(mc -> !Skins.busy);
 		c.runOnClient(mc -> Skins.get("Nobody"));
-		c.waitFor(mc -> !Skins.busy, 200);
+		wait(mc -> !Skins.busy);
 		if (!c.computeOnClient(mc -> "Nobody is called Nobody.".equals(Skins.said()))) throw new AssertionError("A name that nobody has");
 		press("w:SKINS");
-		c.waitFor(mc -> Skins.all.size() >= 5, 200); // two of them and the three that come along
+		wait(mc -> Skins.all.size() >= 5); // two of them and the three that come along
 		c.waitTicks(60);
 		press("skinadd");
 		shot("skins-get");
@@ -143,7 +158,7 @@ public class ScreensTest implements FabricClientGameTest {
 		press("skinJuno");
 		shot("skins-try");
 		press("wearit");
-		c.waitFor(mc -> !Skins.busy && Skins.worn() != null, 200);
+		wait(mc -> !Skins.busy && Skins.worn() != null);
 		shot("skins-worn");
 		System.out.println("OXYGEN test: sent " + sent);
 		if (sent.size() != 1 || !sent.get(0).matches("POST Bearer \\S+ multipart/form-data (classic|slim) true")) throw new AssertionError("The skin was sent like this: " + sent);
@@ -276,7 +291,7 @@ public class ScreensTest implements FabricClientGameTest {
 		press("first");
 		c.waitTicks(40);
 		shot("create-world");
-		open("options", t -> new OptionsScreen(t, net.minecraft.client.Minecraft.getInstance().options));
+		open("options", t -> new OptionsScreen(t, Minecraft.getInstance().options));
 		System.out.println("OXYGEN test: video " + c.tryClickScreenButton("options.video"));
 		shot("options-video");
 		c.getInput().pressKey(InputConstants.KEY_ESCAPE);
