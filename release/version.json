@@ -1,20 +1,20 @@
 {
   "launcher": {
-    "version": "0.6.1",
+    "version": "0.7.0",
     "file": "oxygen-launcher.jar",
-    "sha256": "6952a1ee46edf5d0e1edfcd2c4081071acdd651028007926dadb3d4f14f6e49e"
+    "sha256": "c58f81832faf0d97acfad25edcb40f0a47f35a329aedcaf19efd5e7fe362cf24"
   },
   "clients": {
     "26.4.1": {
-      "version": "0.5.2",
-      "file": "oxygen-client-0.5.2-mc26.4.1.jar",
-      "sha256": "ba3f391bc9c41e4d9aff80ddd2671009600554449bde812cf0b420e1ab32b0b0"
+      "version": "0.6.0",
+      "file": "oxygen-client-0.6.0-mc26.4.1.jar",
+      "sha256": "8ae1564cdb3581d9b87c85f28f4611773d60851f041df8cbffe29b26f0b54af0"
     }
   },
   "notes": [
-    "New Year's Eve: a countdown, and fireworks in your game at midnight.",
-    "New in the game: pause menu, world list, skins, hats and little pets.",
-    "Graphics with one click: Fast, Balanced or Beautiful (Client, Look).",
-    "Sets: the right features for exploring, building or fighting."
+    "Friends see your cape, hat, pet and wings, on every server: Cosmetics, Show friends.",
+    "16 dances: hold X in the game and pick one.",
+    "Give a friend all your mods in one small file: Mods, Share.",
+    "Also new: 2027 glasses, a TNT timer, what a box holds, and \"Keep trying\" when a server is off."
   ]
 }
