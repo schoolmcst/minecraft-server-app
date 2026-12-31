@@ -14,6 +14,7 @@ import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudEditor;
 import io.github.schoolmcst.oxygen.features.HudFeature;
 import io.github.schoolmcst.oxygen.features.Option;
+import io.github.schoolmcst.oxygen.features.Quality;
 import io.github.schoolmcst.oxygen.features.Sets;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
@@ -604,6 +605,7 @@ public final class ClientMenu extends OxScreen {
 	private void look(Ui ui) {
 		int y = cy - ui.startScroll("look", cx, cy, cw, ch + FOOT), start = y, all = cw;
 		cw -= 7; // room for the bar at the side
+		y = graphics(ui, y);
 		y = option(ui, new Option.Pick("look.sky", "Time of day in the menus", Sky.TIMES, 0), y);
 		y = option(ui, new Option.Color("look.accent", "Accent color", 0), y);
 		y = option(ui, new Option.Flip("look.title", "OXYGEN main menu", true), y);
@@ -612,10 +614,37 @@ public final class ClientMenu extends OxScreen {
 		y = option(ui, new Option.Flip("look.letters", "Smooth letters in every menu", true), y);
 		y = option(ui, new Option.Flip("look.skyAll", "The lake behind the game's own menus", true), y);
 		y = option(ui, new Option.Slide("hud.back", "Dark plates behind the HUD", 0, 100, 5, 45, v -> Math.round(v) + "%"), y);
-		y = option(ui, new Option.Act("Shaders", "Open", () -> ShaderScreen.open(this)), y);
 		y += 5 + ui.wrap("The buttons in the game's own menus are a resource pack. Turn it off in Options, Resource Packs.", cx + 2, y + 5, cw - 12, Skin.MUTED, 3);
 		cw = all;
 		ui.endScroll("look", cx, cy, cw, ch + FOOT, y - start, FOOT);
+	}
+
+	/** The game's video settings in three steps, and shaders as the one after them. */
+	private int graphics(Ui ui, int y) {
+		List<Quality.Step> all = Quality.all();
+		int n = all.size() + 1, cols = cw < 330 ? (n + 1) / 2 : n, w = (cw - (cols - 1) * 5) / cols, h = 56;
+		ui.text(Skin.heavy("Graphics"), cx + 2, y + 2, Skin.TEXT);
+		if (minecraft.level != null) ui.right(Skin.small(minecraft.getFps() + " FPS"), cx + cw - 2, y + 2, Skin.MUTED);
+		y += 16;
+		for (int i = 0; i < n; i++) {
+			int x = cx + i % cols * (w + 5), ty = y + i / cols * (h + 5);
+			if (i == n - 1) step(ui, "q:shaders", Sign.SUN, "Shaders", "Light and shadow", false, x, ty, w, h, () -> ShaderScreen.open(this));
+			else {
+				Quality.Step q = all.get(i);
+				step(ui, "q:" + q.id(), q.sign(), q.name(), q.blurb(), Quality.on(q), x, ty, w, h, () -> Quality.use(q));
+			}
+		}
+		return y + (n + cols - 1) / cols * (h + 5) + 5;
+	}
+
+	private void step(Ui ui, String id, Sign sign, String name, String blurb, boolean on, int x, int y, int w, int h, Runnable act) {
+		ui.card(id, x, y, w, h);
+		if (on) ui.lit(x, y, w, h, 0.30f, 1f);
+		ui.sign(sign, x + w / 2f, y + 15, 16, Skin.TEXT);
+		ui.center(Skin.heavy(ui.trimHeavy(name, w - 6)), x + w / 2, y + 27, Skin.TEXT);
+		ui.center(Skin.small(ui.trimSmall(blurb, w - 6)), x + w / 2, y + h - 15, Skin.MUTED);
+		ui.focus(id, x, y, w, h);
+		ui.zone(id, x, y, w, h, act);
 	}
 
 	// ---------------------------------------------------------------- turning the character

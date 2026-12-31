@@ -1,0 +1,28 @@
+package io.github.schoolmcst.oxygen.features;
+
+import java.util.Arrays;
+
+/**
+ * Where the game draws something of its own at the edges of the screen: pictures of effects, boss bars, the scores at the side and the list
+ * of players. Every frame it is noted anew (see the mixins with "Room" in their name), so that our things can make room for it.
+ */
+public final class Room {
+	public enum Of { EFFECTS, BOSSES, SCORES, PLAYERS }
+
+	private static final int[][] SEEN = new int[Of.values().length][];
+
+	private Room() { }
+
+	/** The game has drawn here, as part of one of its own things. */
+	public static void note(Of what, int x, int y, int w, int h) {
+		int[] r = SEEN[what.ordinal()];
+		SEEN[what.ordinal()] = r == null ? new int[]{x, y, x + w, y + h} : new int[]{Math.min(r[0], x), Math.min(r[1], y), Math.max(r[2], x + w), Math.max(r[3], y + h)};
+	}
+
+	/** What has been noted in this frame, by {@link Of}: left, top, right, bottom, or null. The next frame starts empty again. */
+	static int[][] take() {
+		int[][] all = SEEN.clone();
+		Arrays.fill(SEEN, null);
+		return all;
+	}
+}

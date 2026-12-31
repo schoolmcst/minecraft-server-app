@@ -9,6 +9,8 @@ import io.github.schoolmcst.oxygen.cosmetics.Skins;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudEditor;
+import io.github.schoolmcst.oxygen.features.HudFeature;
+import io.github.schoolmcst.oxygen.features.Quality;
 import io.github.schoolmcst.oxygen.features.Sets;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
 import io.github.schoolmcst.oxygen.menu.PauseMenu;
@@ -94,6 +96,15 @@ public class ScreensTest implements FabricClientGameTest {
 
 	private void press(String button) {
 		c.runOnClient(mc -> { if (!((OxScreen) mc.gui.screen()).ui.press(button)) System.out.println("OXYGEN test: no button " + button); });
+	}
+
+	private static Quality.Step step(String id) { return Quality.all().stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow(); }
+
+	/** The video settings that the three steps change. */
+	private static String video(Minecraft mc) {
+		return List.of(mc.options.renderDistance().get(), mc.options.simulationDistance().get(), mc.options.entityDistanceScaling().get(), mc.options.cloudStatus().get(),
+				mc.options.particles().get(), mc.options.entityShadows().get(), mc.options.ambientOcclusion().get(), mc.options.cutoutLeaves().get(), mc.options.biomeBlendRadius().get(),
+				mc.options.weatherRadius().get(), mc.options.enableVsync().get(), mc.options.framerateLimit().get()).toString();
 	}
 
 	private void set(String key, Object value) { c.runOnClient(mc -> Config.set(key, value)); }
@@ -361,6 +372,17 @@ public class ScreensTest implements FabricClientGameTest {
 			shot("menu-in-game");
 			c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.LOOK)));
 			shot("look-in-game");
+			String before = c.computeOnClient(mc -> video(mc));
+			press("q:fast");
+			c.waitTicks(20);
+			c.runOnClient(mc -> { if (!Quality.on(step("fast")) || mc.options.renderDistance().get() != 8) throw new AssertionError("Fast does not set the video settings: " + video(mc)); });
+			shot("look-fast");
+			press("q:pretty");
+			c.waitTicks(3);
+			c.runOnClient(mc -> { if (!Quality.on(step("pretty"))) throw new AssertionError("Beautiful does not set the video settings: " + video(mc)); });
+			press("q:mine");
+			c.waitTicks(20);
+			c.runOnClient(mc -> { if (!video(mc).equals(before)) throw new AssertionError("The video settings did not come back: " + before + " -> " + video(mc)); });
 			c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.FEATURES)));
 			c.waitTicks(3);
 			press("set:fight");
@@ -400,6 +422,20 @@ public class ScreensTest implements FabricClientGameTest {
 			shot("outline-wide");
 			c.runOnClient(mc -> Features.OUTLINE.set(false));
 			c.runOnClient(mc -> Features.NO_BOARD.set(false));
+
+			// everything of ours, and everything that the game itself draws at the edges
+			for (String who : new String[]{"Robin", "Ash", "Wren", "Moss", "Pip", "Somebody_with_a_long_name"}) world.getServer().runCommand("scoreboard players set " + who + " test " + who.length());
+			world.getServer().runCommand("bossbar add test:one \"The first boss\"");
+			world.getServer().runCommand("bossbar set test:one players @a");
+			for (String e : new String[]{"speed", "haste", "slowness"}) world.getServer().runCommand("effect give @p " + e + " 60 0");
+			c.runOnClient(mc -> { for (HudFeature f : Features.HUD) f.set(f != Features.POTIONS); });
+			for (int[] s : new int[][]{{1920, 1080, 4}, {1280, 720, 3}, {1280, 720, 2}}) {
+				size(s);
+				shot("crowded-" + s[0] + "-" + s[2]);
+			}
+			size(new int[]{1280, 720, 3});
+			world.getServer().runCommand("bossbar remove test:one");
+			c.runOnClient(mc -> { for (HudFeature f : Features.HUD) f.set(false); });
 			world.getServer().runCommand("scoreboard objectives remove test");
 			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~2 minecraft:air");
 			world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
