@@ -10,6 +10,7 @@
 		"ClockMixin",
 		"EditBoxMixin",
 		"FontAccessor",
+		"FontMixin",
 		"GuiGraphicsMixin",
 		"GuiMixin",
 		"LevelRendererMixin",
