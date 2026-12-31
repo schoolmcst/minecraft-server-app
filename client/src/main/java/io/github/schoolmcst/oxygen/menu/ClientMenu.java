@@ -628,7 +628,7 @@ public final class ClientMenu extends OxScreen {
 		y += 16;
 		for (int i = 0; i < n; i++) {
 			int x = cx + i % cols * (w + 5), ty = y + i / cols * (h + 5);
-			if (i == n - 1) step(ui, "q:shaders", Sign.SUN, "Shaders", "Light and shadow", false, x, ty, w, h, () -> ShaderScreen.open(this));
+			if (i == n - 1) step(ui, "q:shaders", Sign.SUN, "Shaders", "Real shadows", false, x, ty, w, h, () -> ShaderScreen.open(this));
 			else {
 				Quality.Step q = all.get(i);
 				step(ui, "q:" + q.id(), q.sign(), q.name(), q.blurb(), Quality.on(q), x, ty, w, h, () -> Quality.use(q));

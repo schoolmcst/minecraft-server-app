@@ -33,7 +33,7 @@ public final class HudLayer {
 			Spot p = spot(ui, mc, f, sw, sh, false);
 			if (p != null) spots.add(p);
 		});
-		Oxygen.guard("Making room", () -> makeRoom(spots, game, sh));
+		Oxygen.guard("Making room", () -> makeRoom(spots, game, sw, sh));
 		for (Spot p : spots) Oxygen.guard(p.f.name, () -> paint(ui, mc, p, false));
 	}
 
@@ -94,23 +94,25 @@ public final class HudLayer {
 
 	/**
 	 * What lies where the game draws something of its own steps aside for as long as that is there: to the left of the scores, and down under
-	 * everything else, together with whatever is in its way then. Under the list of players, which is only there while its key is held, it
-	 * is left out.
+	 * everything else, together with whatever is in its way then. The crosshair stays free. Under the list of players, which is only there
+	 * while its key is held, it is left out.
 	 */
-	static void makeRoom(List<Spot> spots, int[][] game, int sh) {
+	static void makeRoom(List<Spot> spots, int[][] game, int sw, int sh) {
 		int[] players = game[Room.Of.PLAYERS.ordinal()], scores = game[Room.Of.SCORES.ordinal()];
 		if (players != null) spots.removeIf(p -> p.hits(players));
 		List<int[]> taken = new ArrayList<>();
 		for (Room.Of o : new Room.Of[]{Room.Of.SCORES, Room.Of.EFFECTS, Room.Of.BOSSES}) if (game[o.ordinal()] != null) taken.add(game[o.ordinal()]);
 		if (taken.isEmpty()) return;
-		List<Spot> order = new ArrayList<>(spots), stand = new ArrayList<>();
+		List<Spot> order = new ArrayList<>(spots);
+		List<int[]> stand = new ArrayList<>(); // in the way only of what moves
+		stand.add(new int[]{sw / 2 - 16, sh / 2 - 16, sw / 2 + 16, sh / 2 + 16});
 		order.sort(Comparator.comparingInt(p -> p.y));
 		for (Spot p : order) {
 			int x = p.x, y = p.y;
 			boolean moved = false;
 			for (int i = 0; i < 20; i++) {
 				int[] in = taken.stream().filter(p::hits).findFirst().orElse(null);
-				if (in == null && moved) in = stand.stream().map(Spot::area).filter(p::hits).findFirst().orElse(null);
+				if (in == null && moved) in = stand.stream().filter(p::hits).findFirst().orElse(null);
 				if (in == null) break;
 				moved = true;
 				if (in == scores) p.x = in[0] - p.w - 2;
@@ -121,8 +123,7 @@ public final class HudLayer {
 				p.y = y;
 				moved = false;
 			}
-			if (moved) taken.add(p.area());
-			else stand.add(p);
+			(moved ? taken : stand).add(p.area());
 		}
 	}
 }
