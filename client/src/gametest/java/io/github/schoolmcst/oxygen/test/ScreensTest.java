@@ -40,6 +40,7 @@ import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
@@ -47,6 +48,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.client.renderer.texture.SkinTextureDownloader;
@@ -283,6 +285,27 @@ public class ScreensTest implements FabricClientGameTest {
 		c.getInput().setCursorPos((125 + 8 + 8) * 3, (37 + 8 + 8) * 3); // the helmet has been used
 		c.waitTicks(4);
 		shot("details-tool");
+		c.runOnClient(mc -> Config.set("look.glass", true));
+		c.getInput().setCursorPos(900, 60);
+		c.waitTicks(3);
+		shot("glass-inventory");
+		c.getInput().setCursorPos((125 + 8 + 18 + 8) * 3, (37 + 142 + 8) * 3);
+		c.waitTicks(3);
+		shot("glass-inventory-tip");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		world.getServer().runCommand("execute as @p at @s run setblock ~1 ~ ~2 minecraft:chest[facing=north]{Items:[{Slot:3b,id:\"minecraft:diamond\",count:12},{Slot:11b,id:\"minecraft:oak_log\",count:64},{Slot:24b,id:\"minecraft:apple\",count:5}]}");
+		world.getServer().runOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+			p.openMenu(p.level().getBlockState(p.blockPosition().offset(1, 0, 2)).getMenuProvider(p.level(), p.blockPosition().offset(1, 0, 2)));
+		});
+		wait(mc -> mc.gui.screen() instanceof ContainerScreen);
+		c.waitTicks(4);
+		shot("glass-chest");
+		c.runOnClient(mc -> {
+			mc.player.closeContainer();
+			Config.set("look.glass", null);
+		});
+		c.waitTicks(3);
 		c.runOnClient(mc -> {
 			mc.gui.setScreen(null);
 			for (Feature f : Features.ALL) f.set(false);

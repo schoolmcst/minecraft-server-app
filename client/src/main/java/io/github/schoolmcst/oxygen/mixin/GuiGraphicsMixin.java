@@ -2,10 +2,13 @@ package io.github.schoolmcst.oxygen.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import io.github.schoolmcst.oxygen.ui.Glass;
 import io.github.schoolmcst.oxygen.ui.Letters;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -17,7 +20,21 @@ public abstract class GuiGraphicsMixin {
 	private void oxygen$text(Font font, FormattedCharSequence s, int x, int y, int color, boolean shadow, Operation<Void> original) {
 		Font f = Letters.of(font);
 		boolean smooth = Letters.smooth(f);
-		original.call(f, smooth ? Letters.bold(s) : s, x, y, color, shadow && !smooth);
+		original.call(f, smooth ? Letters.bold(s) : s, x, y, Glass.ink(color), shadow && !smooth);
+	}
+
+	@ModifyVariable(method = {
+			"blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V",
+			"blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIII)V"
+	}, at = @At("HEAD"), argsOnly = true)
+	private Identifier oxygen$glass(Identifier picture) { return Glass.swap(picture); }
+
+	/** The digits on a stack keep their pixels and their shadow, or nobody could read them on the item. */
+	@WrapMethod(method = "itemCount")
+	private void oxygen$count(Font font, ItemStack item, int x, int y, String text, Operation<Void> original) {
+		boolean was = Letters.pause(true);
+		original.call(font, item, x, y, text);
+		Letters.pause(was);
 	}
 
 	@ModifyVariable(method = {

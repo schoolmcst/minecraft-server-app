@@ -1,6 +1,7 @@
 package io.github.schoolmcst.oxygen.mixin;
 
 import io.github.schoolmcst.oxygen.Config;
+import io.github.schoolmcst.oxygen.ui.Glass;
 import io.github.schoolmcst.oxygen.ui.Letters;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Sky;
@@ -35,10 +36,16 @@ public abstract class ScreenMixin {
 	}
 
 	@Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
-	private void oxygen$enter(GuiGraphicsExtractor g, CallbackInfo ci) { Letters.enter(this); }
+	private void oxygen$enter(GuiGraphicsExtractor g, CallbackInfo ci) {
+		Glass.enter(this);
+		Letters.enter(this);
+	}
 
 	@Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("RETURN"))
-	private void oxygen$leave(GuiGraphicsExtractor g, CallbackInfo ci) { Letters.leave(); }
+	private void oxygen$leave(GuiGraphicsExtractor g, CallbackInfo ci) {
+		Letters.leave();
+		Glass.leave();
+	}
 
 	@Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
 	private void oxygen$sky(GuiGraphicsExtractor g, CallbackInfo ci) {

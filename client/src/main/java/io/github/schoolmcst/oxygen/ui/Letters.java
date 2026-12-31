@@ -22,7 +22,7 @@ import net.minecraft.util.FormattedCharSequence;
 public final class Letters {
 	private Letters() { }
 
-	private static boolean inside;
+	private static boolean inside, paused;
 
 	public static boolean on() { return Config.bool("look.letters", true); }
 
@@ -33,14 +33,21 @@ public final class Letters {
 	}
 
 	/** From here to {@link #leave} a menu is being drawn. */
-	public static void enter(Object screen) { inside = menu(screen); }
+	public static void enter(Object screen) { inside = menu(screen) || on() && Glass.inside(); }
+
+	/** Stops it for a moment, or lets it go on. Says whether it was stopped before. */
+	public static boolean pause(boolean stop) {
+		boolean was = paused;
+		paused = stop;
+		return was;
+	}
 
 	public static void leave() { inside = false; }
 
 	public static boolean inside() { return inside; }
 
 	/** The lettering tool to use in place of this one. */
-	public static Font of(Font f) { return inside && f == Minecraft.getInstance().font ? Skin.menus() : f; }
+	public static Font of(Font f) { return inside && !paused && f == Minecraft.getInstance().font ? Skin.menus() : f; }
 
 	/** Bold words get letters that were drawn bold. The game would take the thin ones twice, a little apart. */
 	public static FormattedCharSequence bold(FormattedCharSequence s) {
