@@ -6,15 +6,15 @@
   },
   "clients": {
     "26.4.1": {
-      "version": "0.4.0",
-      "file": "oxygen-client-0.4.0-mc26.4.1.jar",
-      "sha256": "15a95d6caebed35817103511ea6414a37898c2535cb752d5f21aa6c4be16dd7c"
+      "version": "0.5.0",
+      "file": "oxygen-client-0.5.0-mc26.4.1.jar",
+      "sha256": "ac4c88305ea009d01de93c0df33c5579b8d7535cc070b8f693ff72e23dc2b5b4"
     }
   },
   "notes": [
-    "Your server and your last world are next to Play: one click and you're in.",
-    "Shaders and texture packs with pictures, one click each.",
-    "OXYGEN picks the version that a server needs.",
+    "New in the game: pause menu, world list, skins, hats and little pets.",
+    "11 more features to switch on, like block outline and compass.",
+    "Your world and server are next to Play: one click and you're in.",
     "Click on your character for your 2026 in Minecraft. Happy New Year!"
   ]
 }
