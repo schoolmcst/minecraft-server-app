@@ -40,6 +40,7 @@ public final class Oxygen implements ClientModInitializer {
 	public static KeyMapping menuKey;
 	public static KeyMapping zoomKey;
 	public static KeyMapping waypointKey;
+	public static KeyMapping watchKey;
 
 	public static Identifier id(String path) { return Identifier.fromNamespaceAndPath(ID, path); }
 
@@ -66,6 +67,8 @@ public final class Oxygen implements ClientModInitializer {
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.menu", InputConstants.KEY_RSHIFT, keys));
 		zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.zoom", InputConstants.KEY_C, keys));
 		waypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.waypoint", InputConstants.KEY_B, keys));
+
+		watchKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.watch", InputConstants.KEY_K, keys));
 
 		HudElementRegistry.addLast(id("hud"), HudLayer::draw);
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, Crosshair::replace);

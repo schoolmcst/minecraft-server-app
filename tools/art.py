@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path[1:1] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scene')]
-import icons, letters, pixel, signs
+import icons, letters, pixel, signs, wear
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'src', 'main', 'resources')
 A = os.path.join(ROOT, 'assets', 'oxygen')
@@ -626,13 +626,13 @@ def words():
                 json.dump({'providers': [ttf(file, float(px), 1.0)]}, out)
     os.makedirs(os.path.join(A, 'lang'), exist_ok=True)
     with open(os.path.join(A, 'lang', 'en_us.json'), 'w') as o:
-        json.dump({'key.category.oxygen.keys': 'OXYGEN', 'key.oxygen.menu': 'Open the OXYGEN menu', 'key.oxygen.zoom': 'Zoom', 'key.oxygen.waypoint': 'Mark this place'}, o, indent='\t')
+        json.dump({'key.category.oxygen.keys': 'OXYGEN', 'key.oxygen.menu': 'Open the OXYGEN menu', 'key.oxygen.zoom': 'Zoom', 'key.oxygen.waypoint': 'Mark this place', 'key.oxygen.watch': 'Stopwatch'}, o, indent='\t')
 
 
 def launcher():
     """The launcher shows the same pictures and letters."""
     for n in os.listdir(RES):
-        if n != 'icon.png':
+        if n not in ('icon.png', 'protocols.txt'):
             os.remove(os.path.join(RES, n))
     for n in ('regular', 'medium', 'bold', 'chunky'):
         shutil.copy(os.path.join(A, 'font', n + '.ttf'), RES)
@@ -657,5 +657,5 @@ def check():
 
 if __name__ == '__main__':
     check()
-    capes(), wings(), menus(), scenery(), words(), launcher()
+    capes(), wings(), menus(), scenery(), words(), wear.write(A), launcher()
     print('drawn')

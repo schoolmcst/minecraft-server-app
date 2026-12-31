@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
-/** Draws the orbiting atoms, the halo and the wings on your own character, in a world and in the menus. */
+/** Draws the orbiting atoms, the halo, the wings, hats and pets on your own character, in a world and in the menus. */
 public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	private static final Identifier WHITE = Oxygen.id("textures/cosmetic/white.png");
 	private static final int BRIGHT = 0xF000F0;
@@ -26,9 +26,24 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
 		Minecraft mc = Minecraft.getInstance();
 		boolean you = state.id == Person.ID || mc.player != null && state.id == mc.player.getId();
 		if (!you || state.isInvisible || state.isSpectator) return;
+		float t = state.ageInTicks;
+		Wear.Thing hat = Wear.find(Wear.HATS, Cosmetics.worn("hat")), pet = Wear.find(Wear.PETS, Cosmetics.worn("pet"));
+		if (hat != null) {
+			pose.pushPose();
+			getParentModel().getHead().translateAndRotate(pose);
+			if (!state.headEquipment.isEmpty()) pose.scale(1.14f, 1.14f, 1.14f); // over a helmet
+			Wear.draw(pose, out, hat, t, light);
+			pose.popPose();
+		}
+		if (pet != null) { // next to your shoulder, a little behind you
+			pose.pushPose();
+			pose.translate(-0.70 + 0.03 * Math.sin(t * 0.05), -0.42 + 0.05 * Math.sin(t * 0.11), 0.10 + 0.03 * Math.cos(t * 0.05));
+			pose.rotate(Axis.YP.rotationDegrees(8 * (float) Math.sin(t * 0.04f)));
+			Wear.draw(pose, out, pet, t, light);
+			pose.popPose();
+		}
 		String what = Cosmetics.worn("extra");
 		if (what.isEmpty()) return;
-		float t = state.ageInTicks;
 		pose.pushPose();
 		switch (what) {
 			case "orbit" -> {

@@ -31,7 +31,8 @@ public final class Features {
 	public static final List<Feature> ALL = new ArrayList<>();
 	public static final List<HudFeature> HUD = new ArrayList<>();
 	public static HudFeature POTIONS;
-	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS;
+	public static HudFeature STOPWATCH;
+	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK;
 
 	private static final long STARTED = System.currentTimeMillis();
 	private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
@@ -95,6 +96,14 @@ public final class Features {
 		add(new HudFeature("day", Sign.SUN, "Day counter", "Days in this world", 1f, 0.085f, mc -> mc.level == null ? null : List.of("Day " + (mc.level.getOverworldClockTime() / 24000 + 1))));
 		add(new HudFeature("played", Sign.HOURGLASS, "Play timer", "Since you started", 1f, 0.17f, mc -> List.of(span((System.currentTimeMillis() - STARTED) / 1000))));
 		add(new HudFeature("server", Sign.RACK, "Server name", "Where you play", 1f, 0.255f, mc -> List.of(server(mc.getCurrentServer()))));
+		add(new Compass());
+		add(new Speed());
+		add(new HudFeature("reach", Sign.REACH, "Reach", "How far your last hit went", 0.5f, 0.67f, mc -> Combo.reach() == null ? null : List.of(String.format(Locale.ROOT, "%.2f blocks", Combo.reach()))));
+		STOPWATCH = add(new Watch());
+		add(new HudFeature("biome", Sign.MAP, "Biome", "What kind of place it is", 1f, 0.425f, mc -> {
+			if (mc.player == null || mc.level == null) return null;
+			return mc.level.getBiome(mc.player.blockPosition()).unwrapKey().map(k -> List.of(I18n.get(k.identifier().toLanguageKey("biome")))).orElse(null);
+		}));
 		add(new HudFeature("memory", Sign.CHIP, "Memory", "What the game uses", 1f, 0.34f, mc -> {
 			Runtime r = Runtime.getRuntime();
 			long used = (r.totalMemory() - r.freeMemory()) >> 20, max = r.maxMemory() >> 20;
@@ -127,7 +136,24 @@ public final class Features {
 				new Option.Flip("f.waypoints.death", "Mark where I die", true),
 				new Option.Act("Saved places here", "Open", () -> Oxygen.mc().gui.setScreen(new WaypointsScreen(Oxygen.mc().gui.screen())))));
 
+		CHAT_CLOCK = add(new Feature("chatclock", Sign.CHAT, Group.PLAY, "Chat times", "When somebody wrote it").with(new Option.Flip("f.clock.day24", "24-hour clock", false)));
+
 		// ------------------------------------------------ view
+		OUTLINE = add(new Feature("outline", Sign.OUTLINE, Group.VIEW, "Block outline", "Your color and size").with(
+				new Option.Color("f.outline.color", "Color", 0),
+				new Option.Slide("f.outline.wide", "Thickness", 1, 8, 1, 3, v -> String.valueOf(Math.round(v))),
+				new Option.Flip("f.outline.rainbow", "Rainbow", false)));
+		TIME = add(new Feature("time", Sign.MOON, Group.VIEW, "Time of day", "Only for your eyes").with(
+				new Option.Pick("f.time.of", "What you see", List.of("Noon", "Sunset", "Midnight", "Sunrise"), 0)));
+		NO_BOARD = add(new Feature("noboard", Sign.LIST, Group.VIEW, "Hide scoreboard", "The list at the right edge"));
+		MY_NAME = add(new Feature("myname", Sign.USER, Group.VIEW, "Your own name", "Above you when you press F5"));
+		add(new Feature("noshake", Sign.HEART, Group.VIEW, "No hurt shake", "The view stays level") {
+			@Override
+			protected void changed(boolean on) {
+				Oxygen.mc().options.damageTiltStrength().set(on ? 0.0 : 1.0);
+				Oxygen.mc().options.save();
+			}
+		});
 		BRIGHT = add(new Feature("bright", Sign.LAMP, Group.VIEW, "Full brightness", "See in the dark"));
 		LOW_FIRE = add(new Feature("lowfire", Sign.FLAME, Group.VIEW, "Low fire", "Flames out of view"));
 		NO_RAIN = add(new Feature("norain", Sign.RAIN, Group.VIEW, "No rain or snow", "Clear air in any weather"));
@@ -141,7 +167,94 @@ public final class Features {
 		for (Feature f : ALL) if (f.on()) f.tick(mc);
 	}
 
+	/** The moment of the day that {@link #TIME} shows, in ticks. */
+	public static long shownTime() { return new long[]{6000, 12600, 18000, 23300}[Math.floorMod(Config.integer("f.time.of", 0), 4)]; }
+
+	/** The color of the block outline right now. */
+	public static int outlineColor() {
+		if (Config.bool("f.outline.rainbow", false)) return 0xFF000000 | java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 6000) / 6000f, 0.75f, 1f);
+		return 0xFF000000 | Skin.ACCENTS[Math.floorMod(Config.integer("f.outline.color", 0), Skin.ACCENTS.length)];
+	}
+
+	public static float outlineWidth() { return (float) Config.num("f.outline.wide", 3); }
+
+	/** In front of a line in the chat. */
+	public static String chatTime() { return "[" + clock() + "] "; }
+
 	// ---------------------------------------------------------------- the ones with their own drawing
+
+	/** A strip with the directions that slides as you turn. */
+	private static final class Compass extends HudFeature {
+		private static final String[] NAMES = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+		private static final int W = 170, SPAN = 130; // so many degrees are in sight
+
+		Compass() { super("compass", Sign.COMPASS, "Compass", "Which way you look", 0.5f, 0f, mc -> null); }
+
+		@Override
+		public int[] measure(Ui ui, Minecraft mc, boolean sample) { return mc.player == null && !sample ? null : new int[]{W, 21}; }
+
+		@Override
+		public void paint(Ui ui, Minecraft mc, int w, int h, boolean sample) {
+			back(ui, w, h);
+			float yaw = mc.player == null ? 0 : mc.player.getYRot(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+			for (int d = 0; d < 360; d += 15) {
+				float off = ((d - yaw) % 360 + 540) % 360 - 180;
+				if (Math.abs(off) > SPAN / 2f - 3) continue;
+				int x = Math.round(w / 2f + off * w / SPAN);
+				float a = Math.clamp((SPAN / 2f - Math.abs(off)) / 22f, 0f, 1f);
+				if (d % 45 == 0) ui.center(Skin.hud(NAMES[d / 45]), x, 6, Skin.alpha(d == 180 ? Skin.CORAL : ink(), d % 90 == 0 ? a : a * 0.75f));
+				else ui.fill(x, 8, 1, 4, Skin.alpha(ink(), a * 0.45f));
+			}
+			ui.fill(w / 2, h - 4, 1, 3, Skin.SUN);
+		}
+	}
+
+	private static final class Speed extends HudFeature {
+		private static double x, y, z, now;
+
+		Speed() {
+			super("speed", Sign.GAUGE, "Speed", "Blocks per second", 0f, 0.74f, mc -> mc.player == null ? null : List.of(String.format(Locale.ROOT, "%.1f blocks/s", now)));
+			with(new Option.Flip("f.speed.up", "Count up and down, too", false));
+		}
+
+		@Override
+		public void tick(Minecraft mc) {
+			if (mc.player == null) return;
+			double dx = mc.player.getX() - x, dy = Config.bool("f.speed.up", false) ? mc.player.getY() - y : 0, dz = mc.player.getZ() - z, v = Math.sqrt(dx * dx + dy * dy + dz * dz) * 20;
+			if (v < 400) now += (v - now) * 0.35;
+			if (now < 0.05) now = 0;
+			x = mc.player.getX();
+			y = mc.player.getY();
+			z = mc.player.getZ();
+		}
+	}
+
+	/** Its key starts it, stops it, and sets it back. */
+	private static final class Watch extends HudFeature {
+		private static long from, stood;
+		private static boolean runs;
+
+		Watch() {
+			super("watch", Sign.STOPWATCH, "Stopwatch", "Start and stop with K", 0.5f, 0.09f, mc -> {
+				long ms = runs ? System.currentTimeMillis() - from : stood;
+				return List.of(String.format(Locale.ROOT, "%d:%02d.%d", ms / 60000, ms / 1000 % 60, ms / 100 % 10));
+			});
+		}
+
+		@Override
+		public void tick(Minecraft mc) {
+			while (Oxygen.watchKey.consumeClick()) {
+				if (runs) {
+					stood = System.currentTimeMillis() - from;
+					runs = false;
+				} else if (stood > 0) stood = 0;
+				else {
+					from = System.currentTimeMillis();
+					runs = true;
+				}
+			}
+		}
+	}
 
 	private static final class Keys extends HudFeature {
 		Keys() { super("keys", Sign.KEYS, "Keystrokes", "Keys you press", 0f, 0.40f, mc -> null); }

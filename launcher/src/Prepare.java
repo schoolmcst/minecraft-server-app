@@ -145,6 +145,7 @@ final class Prepare {
         if (game == null) throw new IOException("Mojang's file about " + s.game.id + " can't be read right now. Try again in a minute.");
         Map<String, Object> p = new LinkedHashMap<>();
         for (String k : List.of("type", "time", "releaseTime", "mainClass")) if (Kit.Json.str(game, k) != null) p.put(k, Kit.Json.str(game, k));
+        p.put("libraries", new ArrayList<>());
         return p;
     }
 
