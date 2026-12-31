@@ -350,10 +350,10 @@ public final class ClientMenu extends OxScreen {
 		}
 		String said = rail == Rail.SKINS ? Skins.said() : null;
 		if (said != null) {
-			int nw = Math.min(pw - 20, ui.width(Skin.body(said)) + 24);
-			ui.slab(width / 2f - nw / 2f, py + ph - 27, nw, 19, 0xF5151A30);
-			ui.lit(width / 2f - nw / 2f, py + ph - 27, nw, 19, 0.25f, 1f);
-			ui.center(Skin.body(ui.trim(said, nw - 16)), width / 2, py + ph - 21, Skin.TEXT);
+			int nw = Math.min(gw - 4, ui.width(Skin.body(said)) + 24), mid = cx + gw / 2;
+			ui.slab(mid - nw / 2f, py + ph - 27, nw, 19, 0xF5151A30);
+			ui.lit(mid - nw / 2f, py + ph - 27, nw, 19, 0.25f, 1f);
+			ui.center(Skin.body(ui.trim(said, nw - 16)), mid, py + ph - 21, Skin.TEXT);
 		}
 	}
 
