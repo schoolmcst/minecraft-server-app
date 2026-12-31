@@ -1,6 +1,6 @@
 # What's new
 
-- New Year's Eve: a countdown, and fireworks in your game at midnight.
-- New in the game: pause menu, world list, skins, hats and little pets.
-- Graphics with one click: Fast, Balanced or Beautiful (Client, Look).
-- Sets: the right features for exploring, building or fighting.
+- Friends see your cape, hat, pet and wings, on every server: Cosmetics, Show friends.
+- 16 dances. Hold X in the game and pick one.
+- New to switch on: dark spots, TNT timer, what a box holds, low health glow.
+- Happy New Year! Click on your character for your 2026 in Minecraft.

@@ -33,18 +33,21 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Pause menu**: one gold button back into the game, your servers, options and cosmetics as large tiles, and on a server everybody
   who is on. Buttons that other mods add are there too.
 - **Your worlds** with their pictures: one click and you're in. Rename, back up or delete from the same page.
-- **Client menu** (Right Shift): 33 features, **all off** until you turn them on.
+- **Client menu** (Right Shift): 39 features, **all off** until you turn them on.
   - On screen: FPS, ping, coordinates, compass, speed, biome, keystrokes, clicks per second, reach, armor, effect timers, food, combo,
     item count, clock, stopwatch (J), day counter, play timer, server name, memory. Drag them anywhere, scroll to change the size.
-  - Playing: zoom (C), always sprint, toggle sneak, waypoints (B) with a marker where you died, the time in front of chat lines.
+  - Playing: zoom (C), always sprint, toggle sneak, waypoints (B) with a marker where you died, the time in front of chat lines,
+    ping in numbers, a timer over TNT, pictures of what is in a shulker box, marks where it is dark enough for monsters.
   - View: block outline in your color and thickness, time of day (only for your eyes), full brightness, low fire, no hurt shake, hide rain
-    and snow, hide the scoreboard, your own name above you.
+    and snow, hide the scoreboard, your own name above you, a glow at low health, items that lie on the ground.
   - **Sets**: Explorer, Builder, Fighter, Racer or Numbers switch on what goes well together, with one click. "Yours" brings back what you had.
   - They make room by themselves when the game shows effects, boss bars or a scoreboard in the same place.
 - **Graphics** with one click (Client, Look): Fast, Balanced or Beautiful, with your FPS next to it. "Yours" brings back your own settings.
 - **New Year's Eve**: the menus count down, and at midnight there are fireworks over your world, only on your own screen.
 - **Crosshair**: seven shapes with your own size, gap, thickness and color.
-- **Cosmetics**: capes, hats, little pets, wings, a halo and trails. They are drawn on your own screen, so other players don't see them.
+- **Cosmetics**: capes, hats, little pets, wings, a halo and trails. Press **Show friends**, and everybody who plays with OXYGEN sees them, on every
+  server. For that a small code goes into a corner of your skin that isn't on your body. It says only what you wear, and you can take it out again.
+- **Dances**: 16 of them, from a wave to a floor spin. Hold **X**, move the mouse to one, let go. Any step ends it. Only you see them.
 - **Skins**: keep all of yours in one place, try one on, and wear it with one click. Get the skin of any player by name, or drop a skin
   file onto the game. This changes the skin of your Minecraft account, on Minecraft's own server, so everybody sees it.
 
@@ -78,7 +81,8 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **FPS boost** gets the best speed mods there are for the version and the loader (Sodium, Lithium, FerriteCore, ModernFix, Entity
   Culling and others, or Embeddium on older Forge) and tells Java how to use its memory well. They only change how fast the game is,
   not how it plays. For Forge on 1.21 and newer there are hardly any; Fabric and NeoForge are much faster there.
-- **Mods**: switch them off and on, update all of them, or get new ones from Modrinth with one click. What a mod needs comes along.
+- **Mods**: switch them off and on, update all of them, or get new ones from Modrinth with one click. What a mod needs comes along. **Share** puts all of yours into one
+  small file. A friend drops it onto their OXYGEN and has the same mods.
 - **Worlds**: play one with a click, back it up with another, and get that back with one more.
 - **Screenshots** of all versions and packs in one place.
 - **Crash helper**: when a mod keeps Minecraft from starting, OXYGEN says which one and switches it off for you.

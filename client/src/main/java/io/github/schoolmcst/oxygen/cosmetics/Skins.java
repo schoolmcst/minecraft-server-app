@@ -325,7 +325,7 @@ public final class Skins {
 			String bad;
 			boolean full = false;
 			try {
-				byte[] png = Files.readAllBytes(s.file), with = look.equals(Look.NONE) ? png : coded(png, look);
+				byte[] png = Files.readAllBytes(s.file), with = look.equals(Look.NONE) && !Look.in(png) ? png : coded(png, look); // a friend's skin comes with their look
 				full = with == null;
 				bad = send(full ? png : with, slim, token);
 				if (bad == null) Person.keep(s.file, slim);

@@ -83,7 +83,7 @@ the game (own pause menu and world list, skins, hats and pets, more features to 
 - Without the window: `--on <server>`, `--into <world>`, `--ask <server>`, `--shader <name>`, `--texture <name>`, `--year <year>` after `--prepare`.
 - Tests: `join:<loader>:<version>` and `looks:<loader>:<version>` in `kinds.py`, and the last part of `chain.py`. Played on Linux and Windows: joining with Vanilla
   1.8.9 and 26.4.1, Forge 1.12.2, 1.20.1 and 26.4.1, NeoForge 1.21.1, Fabric 1.21.11; shader and texture pack with Fabric 26.4.1, Forge 1.20.1 and NeoForge 1.21.1.
-- Ideas that nobody has asked for yet: a pack to share with friends as one file, an own CurseForge key, playing with friends without a server.
+- Ideas that nobody has asked for yet: an own CurseForge key.
 
 ## Game 0.5 (31 Dec 2026)
 The second half of "add more to the thing make it even better".
@@ -109,6 +109,21 @@ The second half of "add more to the thing make it even better".
   from midnight; switch on the Look page from 26 December to 1 January) and **`Eve`** (the launcher's character counts down). `NewYear.pretend` and
   `-Doxygen.now=2026-12-31T23:59:50` set the clock for tests.
 - The game puts shapes that are one pixel high into the wrong layer, so round things never have a straight part of one pixel (`Ui.open`).
+
+## Game 0.6 (31 Dec 2026)
+"Do more".
+- **`Look`**: what somebody wears, as a short text (`c=aurora;h=crown`) with a checksum in one of two 8 by 16 corners of the skin that are on no part of the body.
+  `Skins.share` writes it into the skin that is worn now and sends that to Minecraft's skin server, only after a click on "Show friends"; `SkinDownloadMixin` reads it
+  out of every skin that the game gets. So it works on every server, and the owner's server app has nothing to do with it. `AvatarRendererMixin` hangs the look
+  onto the character that is drawn (`Look.KEY`), and `CosmeticLayer` draws from that, for you and for others. Only names from our own lists count.
+- **`Dance`**: 16 moves, each a function of time for the whole body, the hips and the limbs. `HumanoidModelMixin` poses the body, its armor and its cape,
+  `AvatarRendererMixin` moves the whole of it. `DanceWheel` opens while X is held. All made up here, none taken from another game. Nobody else sees them: for that the server
+  would have to pass them on, and that would be the server app's part, which the owner has to say yes to first.
+- Six more features: `Light` (marks through the game's own gizmos), `Details` (tooltips), `TntMixin`, `PingMixin`, `ItemEntityMixin`, the glow in `HudLayer`.
+- Launcher 0.7: **`Share`** ("Share" on the page of the mods). It writes a normal `.mrpack` with one more file, `oxygen.json`, to the desktop. Mods from Modrinth are only
+  named in it, others are inside. Dropped onto another OXYGEN, the mods go to the ones of the same kind and version (an older version of the same mod is replaced); in
+  other launchers it is a modpack.
+- The stopwatch moved from K to J, because Iris switches shaders with K (and reloads them with R, and lists them with I).
 
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the

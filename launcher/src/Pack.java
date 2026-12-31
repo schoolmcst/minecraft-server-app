@@ -20,6 +20,15 @@ final class Pack {
     /** Where files of a pack may come from; Modrinth has the same list. */
     private static final Set<String> HOSTS = System.getProperty("oxygen.modrinth") != null ? Set.of("localhost") : Set.of("cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitlab.com");
 
+    /** Whether a file may be downloaded from there. */
+    static boolean known(String url) {
+        try {
+            return url != null && HOSTS.contains(String.valueOf(java.net.URI.create(url).getHost()));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     String id, name, mc, build, icon;
     Loader loader = Loader.FABRIC;
     Path folder;
@@ -223,7 +232,7 @@ final class Pack {
                 String path = Kit.Json.str(f, "path").replace('\\', '/');
                 long size = Kit.Json.get(f, "fileSize") instanceof Number n ? n.longValue() : 0;
                 List<?> places = Kit.Json.list(f, "downloads");
-                if (places.isEmpty() || !HOSTS.contains(String.valueOf(java.net.URI.create(places.get(0).toString()).getHost()))) throw new IOException(path + " comes from a place that OXYGEN doesn't know.");
+                if (places.isEmpty() || !known(places.get(0).toString())) throw new IOException(path + " comes from a place that OXYGEN doesn't know.");
                 now.put(path, size);
                 if (!gone.contains(path) && !Files.exists(inside(path + ".disabled"))) wants.add(new Kit.Get(places.get(0).toString(), inside(path), "SHA-512", Kit.Json.str(f, "hashes", "sha512"), size));
             }

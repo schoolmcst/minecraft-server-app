@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.player.PlayerSkin;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -105,6 +106,13 @@ public record Look(String cape, String hat, String pet, String extra, String tra
 			if (b != null) return decode(new String(b.array(), 8, b.get(7), StandardCharsets.UTF_8));
 		}
 		return null;
+	}
+
+	/** Whether this picture has a code in it. */
+	static boolean in(byte[] png) throws IOException {
+		try (NativeImage i = NativeImage.read(png)) {
+			return read(i) != null;
+		}
 	}
 
 	/** What is written in this corner, if it is one of our codes and all of it is there. */

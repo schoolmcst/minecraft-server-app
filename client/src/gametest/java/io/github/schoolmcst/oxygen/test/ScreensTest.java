@@ -262,7 +262,8 @@ public class ScreensTest implements FabricClientGameTest {
 			world.getServer().runCommand("execute as @p at @s run " + cmd);
 		c.waitTicks(24);
 		shot("dark-items-tnt");
-		c.waitTicks(60);
+		world.getServer().runCommand("kill @e[type=minecraft:tnt]");
+		c.waitTicks(5);
 		world.getServer().runCommand("execute as @p at @s run damage @s 13 minecraft:out_of_world");
 		c.waitTicks(14);
 		shot("low-health");

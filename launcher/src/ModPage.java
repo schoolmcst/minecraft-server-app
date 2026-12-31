@@ -23,6 +23,8 @@ final class ModPage extends Page {
     });
     private final Look.Btn folder = new Look.Btn("", Look.Icon.FOLDER, false, this::folder);
     private final Look.Btn renew = new Look.Btn("Update all", Look.Icon.REFRESH, false, this::renew);
+    private final Look.Btn share = new Look.Btn("Share", Look.Icon.SHARE, false, this::share);
+    private final java.util.function.Consumer<java.nio.file.Path> shared;
     private final Timer wait = new Timer(300, e -> look());
     private Setup setup;
     private int tab, asked, all;
@@ -67,13 +69,15 @@ final class ModPage extends Page {
         }
     };
 
-    ModPage(Look.Air air, Runnable closed) {
+    ModPage(Look.Air air, java.util.function.Consumer<java.nio.file.Path> shared, Runnable closed) {
         super(air, "Mods", closed);
+        this.shared = shared;
+        share.setToolTipText("All your mods in one file for a friend");
         wait.setRepeats(false);
         folder.setToolTipText("Open the folder with these mods");
         folder.getAccessibleContext().setAccessibleName("Open the folder");
         list.scroll.getVerticalScrollBar().addAdjustmentListener(e -> { if (list.scroll.atEnd()) further(); });
-        for (JComponent c : List.of(search, tabs, folder, renew, list.scroll)) add(c);
+        for (JComponent c : List.of(search, tabs, folder, renew, share, list.scroll)) add(c);
     }
 
     /** {@code find} is what to look for right away, or an empty text. */
@@ -104,7 +108,9 @@ final class ModPage extends Page {
         tabs.setBounds(r.x + PAD, r.y + 76, tabs.need(), 34);
         folder.setBounds(r.x + r.width - PAD - 36, r.y + 75, 36, 36);
         Dimension d = renew.getPreferredSize();
-        renew.setBounds(r.x + r.width - PAD - 36 - 8 - d.width, r.y + 74, d.width, d.height);
+        Dimension e = share.getPreferredSize();
+        share.setBounds(r.x + r.width - PAD - 36 - 8 - e.width, r.y + 74, e.width, e.height);
+        renew.setBounds(r.x + r.width - PAD - 36 - 16 - e.width - d.width, r.y + 74, d.width, d.height);
         list.place(r.x + PAD, r.y + HEAD, r.width - 2 * PAD, r.height - HEAD - 1, 330);
     }
 
@@ -136,6 +142,7 @@ final class ModPage extends Page {
         trouble = null;
         tabs.set(q.isEmpty() ? tab : -1);
         renew.setVisible(q.isEmpty() && tab == 0 && !newer.isEmpty());
+        share.setVisible(q.isEmpty() && tab == 0 && setup.pack == null && mine.stream().anyMatch(m -> m.on && !m.ours));
         if (q.isEmpty() && tab == 0) {
             note = "No mods here yet. Pick some under Popular, or drop a mod file onto this window.";
             list.fill(mine.stream().map(m -> new Item(m, null)).toList(), null);
@@ -276,6 +283,28 @@ final class ModPage extends Page {
                 read(false);
             });
         }, "updates").start();
+    }
+
+    private void share() {
+        Setup s = setup;
+        trouble = null;
+        share.setEnabled(false);
+        new Thread(() -> {
+            java.nio.file.Path f = null;
+            IOException bad = null;
+            try {
+                f = Share.pack(s);
+            } catch (IOException e) {
+                bad = e;
+            } catch (InterruptedException ignored) { }
+            java.nio.file.Path file = f;
+            IOException why = bad;
+            SwingUtilities.invokeLater(() -> {
+                share.setEnabled(true);
+                if (why != null) wrong(why);
+                else if (file != null) shared.accept(file);
+            });
+        }, "share").start();
     }
 
     private void folder() {

@@ -17,7 +17,7 @@ final class Window extends JFrame {
     private final Look.Air all = new Look.Air();
     private final Versions versions = new Versions(all, this::version, this::back);
     private final PackPage packs = new PackPage(all, this::pack, this::take, this::back);
-    private final ModPage modPage = new ModPage(all, this::back);
+    private final ModPage modPage = new ModPage(all, this::shared, this::back);
     private final LooksPage looksPage = new LooksPage(all, this::boosted, this::back);
     private final WorldPage worldPage = new WorldPage(all, this::enter, this::back);
     private final ServerPage serverPage = new ServerPage(all, this::join, this::back);
@@ -289,6 +289,12 @@ final class Window extends JFrame {
         Setup s = chosen;
         new Thread(() -> {
             try {
+                Share.Got friend = f.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".mrpack") ? friend(f) : null;
+                if (friend != null) {
+                    SwingUtilities.invokeLater(() -> choose(friend.setup(), friend.mods() == 0 ? "You have all of these mods already." : "Got it. " + (friend.mods() == 1 ? "One new mod is" : friend.mods() + " new mods are")
+                            + " in, for " + friend.setup().below() + ". Press Play."));
+                    return;
+                }
                 Drop.Found got = Drop.take(f, s);
                 SwingUtilities.invokeLater(() -> {
                     if (got.pack() != null) pack(got.pack());
@@ -297,8 +303,28 @@ final class Window extends JFrame {
                 });
             } catch (IOException e) {
                 say(trouble(e), -1, true);
-            }
+            } catch (InterruptedException ignored) { }
         }, "drop").start();
+    }
+
+    /** The mods of a friend, if this file is from their OXYGEN. */
+    private Share.Got friend(Path f) throws IOException, InterruptedException {
+        say("Getting the mods of your friend…", -1, false);
+        Share.Got g = Share.take(f, (l, game) -> {
+            Catalog.Version v = catalog.find(game);
+            return v == null || !v.with(l) ? null : new Setup(v, l);
+        });
+        if (g == null) say(null, -1, false);
+        return g;
+    }
+
+    /** All mods are in one file now. */
+    private void shared(Path f) {
+        modPage.close();
+        line = "All your mods are in one file on your desktop. Send it to a friend. They drop it onto their OXYGEN, and have the same mods.";
+        bad = false;
+        share = -1;
+        offer("Show me", () -> Share.show(f));
     }
 
     // ------------------------------------------------------------------ the settings

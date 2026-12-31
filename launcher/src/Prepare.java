@@ -122,19 +122,22 @@ final class Prepare {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> fabric(Setup s, BiConsumer<String, Double> tell) throws IOException, InterruptedException {
         tell.accept("Looking up what " + s.said() + " needs", 0.02);
-        String meta = s.loader == Loader.QUILT ? QUILT : Catalog.FABRIC, build = s.build();
-        if (build == null) {
-            for (Object o : Kit.Json.list(Kit.cached("loader-" + s.game.id, meta + "/loader/" + Kit.enc(s.game.id)))) {
-                if (build == null) build = Kit.Json.str(o, "loader", "version");
-                if (!Boolean.TRUE.equals(Kit.Json.get(o, "loader", "stable"))) continue;
-                build = Kit.Json.str(o, "loader", "version");
-                break;
-            }
-            if (build == null) throw new IOException("Fabric has no loader for " + s.game.id);
-        }
+        String meta = s.loader == Loader.QUILT ? QUILT : Catalog.FABRIC, build = loader(s);
         Object o = Kit.cached("profile-" + s.loader.mods() + "-" + s.game.id + "-" + build, meta + "/loader/" + Kit.enc(s.game.id) + "/" + Kit.enc(build) + "/profile/json");
         if (o instanceof Map<?, ?> m) return (Map<String, Object>) m;
         throw new IOException("Fabric's answer made no sense");
+    }
+
+    /** The build of Fabric (or Quilt) for it: the one it asks for, or the newest finished one. */
+    static String loader(Setup s) throws IOException, InterruptedException {
+        String build = s.build();
+        if (build != null) return build;
+        for (Object o : Kit.Json.list(Kit.cached("loader-" + s.game.id, (s.loader == Loader.QUILT ? QUILT : Catalog.FABRIC) + "/loader/" + Kit.enc(s.game.id)))) {
+            if (build == null) build = Kit.Json.str(o, "loader", "version");
+            if (Boolean.TRUE.equals(Kit.Json.get(o, "loader", "stable"))) return Kit.Json.str(o, "loader", "version");
+        }
+        if (build == null) throw new IOException("Fabric has no loader for " + s.game.id);
+        return build;
     }
 
     private static final String QUILT = System.getProperty("oxygen.quilt", "https://meta.quiltmc.org/v3/versions");
