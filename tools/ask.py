@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Not a test. Looks things up on a machine that has the whole internet, because the place where OXYGEN is written hasn't.
-Runs with "[ask]" in the commit message; everything it writes into the folder is shared on the branch oxygen-pictures.
+Runs with "[ask]" in the commit message; everything it writes into the folder is shared on the branch oxygen-look.
       ask.py <folder for the answers>"""
 import concurrent.futures, io, json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request, zipfile
 
@@ -119,6 +119,38 @@ def protocols():
         h = r['hits'][0]
         save(f'{kind}-versions.json', js(f"https://api.modrinth.com/v2/project/{h['project_id']}/version")[:3])
     save('categories.json', [c for c in js('https://api.modrinth.com/v2/tag/category') if c['project_type'] in ('shader', 'resourcepack')])
+
+
+def skins():
+    """Which of Minecraft's servers tell who has a name, and in which form (cosmetics/Skins.java). Dinnerbone and jeb_ make the game."""
+    out = []
+
+    def ask(what, url):
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Java-http-client/25'}), timeout=30)
+            b, code = r.read(), r.status
+        except urllib.error.HTTPError as e:
+            b, code = e.read(), e.code
+        except OSError as e:
+            b, code = repr(e).encode(), 0
+        out.append(f'{what}: {code}, {len(b)} bytes, {b[:120] if b[:4] != bytes([137, 80, 78, 71]) else "a PNG"}')
+        return b if code == 200 else None
+    for name in ('jeb_', 'Dinnerbone', 'nobody_has_this1'):
+        ids = []
+        for host in ('https://api.minecraftservices.com/minecraft/profile/lookup/name/', 'https://api.mojang.com/users/profiles/minecraft/', 'https://api.mojang.com/minecraft/profile/lookup/name/'):
+            b = ask(host + name, host + name)
+            if b:
+                ids.append(json.loads(b)['id'])
+        out.append(f'   all the same: {len(set(ids)) == 1}, {len(ids)} answers')
+        if ids:
+            b = ask('profile', 'https://sessionserver.mojang.com/session/minecraft/profile/' + ids[0])
+            if b:
+                import base64
+                t = json.loads(base64.b64decode(next(p['value'] for p in json.loads(b)['properties'] if p['name'] == 'textures')))['textures']
+                out.append(f"   {sorted(t)} {t.get('SKIN', {}).get('metadata')} {t.get('SKIN', {}).get('url', '')[:38]}")
+                if 'SKIN' in t:
+                    ask('skin', t['SKIN']['url'].replace('http://', 'https://'))
+    save('skins.txt', '\n'.join(out))
 
 
 if len(sys.argv) > 2:
