@@ -82,10 +82,11 @@ final class Window extends JFrame {
     }
 
     private String eve; // what was said last about New Year
+    private boolean enough; // and closed by hand
 
     /** On New Year's Eve you count down, as long as there is nothing else to say. */
     private void eve() {
-        if (busy || chosen == null || line != null && !line.equals(eve)) return;
+        if (enough || busy || chosen == null || !quiet()) return;
         String s = Eve.line(Eve.now());
         if (s == null || s.equals(line)) return;
         line = eve = s;
@@ -460,6 +461,7 @@ final class Window extends JFrame {
                         return;
                     }
                     if (!on(e)) return;
+                    if (line != null && line.equals(eve)) enough = true;
                     line = null;
                     cure = null;
                     setCursor(null);

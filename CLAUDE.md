@@ -105,6 +105,9 @@ The second half of "add more to the thing make it even better".
   keep what was there before as "Yours", and only touch the features and settings that they list. **`Room`** notes where the game draws effects, boss
   bars, the scores and the list of players in this frame (`RoomMixin`, `RoomBossMixin`, `RoomPlayersMixin`), and `HudLayer.makeRoom` moves our things out
   of the way: left of the scores, down under the rest, never onto the crosshair. The test's `crowded-*` pictures show it.
+- 0.5.2 / launcher 0.6.1: **`NewYear`** (menus count down on 31 December, large numbers for the last ten seconds, client-side fireworks for 80 seconds
+  from midnight; switch on the Look page from 26 December to 1 January) and **`Eve`** (the launcher's character counts down). `NewYear.pretend` and
+  `-Doxygen.now=2026-12-31T23:59:50` set the clock for tests.
 - The game puts shapes that are one pixel high into the wrong layer, so round things never have a straight part of one pixel (`Ui.open`).
 
 ## The look (0.4, 29 Dec 2026)

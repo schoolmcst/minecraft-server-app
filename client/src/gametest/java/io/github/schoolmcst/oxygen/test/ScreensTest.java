@@ -436,7 +436,7 @@ public class ScreensTest implements FabricClientGameTest {
 			c.waitTicks(4);
 			shot("eve-pause");
 			c.runOnClient(mc -> mc.gui.setScreen(null));
-			for (double at : new double[]{3.6, -0.7, -3, -7}) {
+			for (double at : new double[]{3.6, -2, -7}) {
 				wait(mc -> NewYear.left() < at);
 				shot("eve" + at);
 			}

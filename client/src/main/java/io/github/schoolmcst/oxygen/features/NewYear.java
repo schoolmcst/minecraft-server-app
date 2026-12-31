@@ -72,14 +72,14 @@ public final class NewYear {
 
 	static void draw(Ui ui, int sw, int sh) {
 		Double left = left();
-		if (left == null || left > 10 || left < -9) return;
-		float mid = sw / 2f, base = sh * 0.36f;
+		if (left == null || left > 10 || left < -6) return;
+		float mid = sw / 2f, base = sh * 0.32f;
 		if (left > 0) {
 			float part = (float) (Math.ceil(left) - left);
-			ui.huge(String.valueOf((int) Math.ceil(left)), mid, base, 72, Skin.alpha(Skin.SUN, Math.clamp(Math.min(part / 0.1f, (1 - part) / 0.3f), 0.02f, 1)));
+			ui.huge(String.valueOf((int) Math.ceil(left)), mid, base, 64, Skin.alpha(Skin.SUN, Math.clamp(Math.min(part / 0.1f, (1 - part) / 0.3f), 0.02f, 1)));
 		} else {
-			float light = (float) Math.clamp(Math.min(-left / 0.2, (9 + left) / 1.5), 0.02, 1);
-			ui.huge(String.valueOf(now().getYear()), mid, base, 72, Skin.alpha(Skin.SUN, light));
+			float light = (float) Math.clamp(Math.min(-left / 0.2, (6 + left) / 1.5), 0.02, 1);
+			ui.huge(String.valueOf(now().getYear()), mid, base, 58, Skin.alpha(Skin.SUN, light));
 			ui.largeOnSky("Happy New Year!", mid, base + 24, 15, Face.MEDIUM, Skin.white(light), 0.5f, sw - 20);
 		}
 	}
