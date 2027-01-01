@@ -5,6 +5,7 @@ import io.github.schoolmcst.oxygen.cosmetics.CosmeticLayer;
 import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
 import io.github.schoolmcst.oxygen.cosmetics.Dance;
 import io.github.schoolmcst.oxygen.cosmetics.Depth;
+import io.github.schoolmcst.oxygen.features.Bags;
 import io.github.schoolmcst.oxygen.features.Crosshair;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudLayer;
@@ -107,6 +108,7 @@ public final class Oxygen implements ClientModInitializer {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			PauseButtons.add(mc, screen);
 			guard("Trying again", () -> Again.add(mc, screen));
+			guard("Inventory helper", () -> Bags.add(mc, screen));
 		});
 
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> addLayer(renderer, helper));

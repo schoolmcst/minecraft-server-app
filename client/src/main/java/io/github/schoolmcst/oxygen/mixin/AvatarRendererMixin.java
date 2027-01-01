@@ -56,7 +56,7 @@ public abstract class AvatarRendererMixin {
 	/** Your own arm in front of you: with depth, the sleeve on it is ours and not the game's flat one. */
 	@ModifyVariable(method = "submitHand", at = @At("HEAD"), argsOnly = true)
 	private boolean oxygen$flat(boolean sleeve, @Local(argsOnly = true) Identifier picture) {
-		oxygen$sleeve = sleeve && Depth.has(picture);
+		oxygen$sleeve = Depth.has(picture); // the game asks your character, whose flat sleeves are off then
 		return sleeve && !oxygen$sleeve;
 	}
 

@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerModelType;
 
 import java.io.InputStream;
@@ -226,8 +227,10 @@ public final class Depth {
 	/** Whether your own sleeves, in front of you, are ours. */
 	public static boolean has(Identifier picture) { return Features.DEPTH.on() && paint(picture).length > 0; }
 
+	/** The sleeve on it, or null for none. */
 	public static Mesh sleeve(Identifier picture, boolean right) {
 		Minecraft mc = Minecraft.getInstance();
+		if (!mc.options.isModelPartEnabled(right ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE)) return null;
 		Mesh[] all = of(picture, mc.player != null && mc.player.getSkin().model() == PlayerModelType.SLIM);
 		return all.length == 0 ? null : all[right ? RIGHT_SLEEVE : LEFT_SLEEVE];
 	}

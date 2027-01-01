@@ -52,7 +52,7 @@ jobs:
             break
           done
       # "[speed]": with the mods that OXYGEN's launcher adds and a few that many people have, because they bring their own menus along.
-      # "[shaders]": with Iris and a shader pack switched on. "[only outlines]": only that part of ScreensTest
+      # "[shaders]": with Iris and a shader pack switched on. "[only outlines bags]": only those parts of ScreensTest
       - name: Pictures
         env: { LOOK: '1' } # also takes every inventory the way the game draws it, for comparing
         run: |
@@ -62,7 +62,7 @@ jobs:
           if ${{ contains(github.event.head_commit.message, '[shaders]') }}; then
             ADD="-Dfabric.addMods=$(python3 tools/speedmods.py /tmp/mods sodium iris)"; export SHADERS="$(python3 tools/speedmods.py /tmp/shaders shader:makeup-ultra-fast-shaders shader:complementary-reimagined shader:bsl-shaders)"; echo "$ADD $SHADERS"
           fi
-          export ONLY="$(git log -1 --format=%s | sed -n 's/.*\[only \([a-z]*\)\].*/\1/p')"
+          export ONLY="$(git log -1 --format=%s | sed -n 's/.*\[only \([a-z ]*\)\].*/\1/p')"
           cd client && JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true $ADD" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
       - name: Share them
         if: always()

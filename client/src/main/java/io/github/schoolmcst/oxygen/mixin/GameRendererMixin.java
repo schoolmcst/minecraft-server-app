@@ -19,6 +19,9 @@ public abstract class GameRendererMixin {
 	@WrapWithCondition(method = "renderLevel", require = 0, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V"))
 	private boolean oxygen$steady(GameRenderer me, CameraRenderState camera, PoseStack pose) { return !Features.STEADY.on(); }
 
+	@Inject(method = "update", at = @At("TAIL"))
+	private void oxygen$ask(CallbackInfo ci) { Lens.ask(Minecraft.getInstance().gameRenderer.getRequestedPostEffects()); }
+
 	/** Motion blur and colors get their numbers for this frame. */
 	@Inject(method = "applyPostEffects", at = @At("HEAD"))
 	private void oxygen$lens(CallbackInfo ci) { Oxygen.guard("Motion blur and colors", () -> Lens.set(Minecraft.getInstance())); }

@@ -35,10 +35,10 @@ public final class Features {
 	public static HudFeature POTIONS;
 	public static HudFeature STOPWATCH;
 	public static HudFeature PICKED;
-	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK, PINGS, TNT, DETAILS, LOW_HEALTH, FLAT, HAND, HIT_COLOR, STEADY, HINTS, QUICK, BADGE, FACES, MEAL, DEPTH, MOTION, COLORS;
+	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK, PINGS, TNT, DETAILS, LOW_HEALTH, FLAT, HAND, HIT_COLOR, STEADY, HINTS, QUICK, BADGE, FACES, MEAL, DEPTH, MOTION, COLORS, BAGS;
 
 	/** What came with this version, for the chip "New" in the menu. */
-	public static final Set<String> NEW = Set.of("depth", "motion", "colors", "meal", "picked", "outline");
+	public static final Set<String> NEW = Set.of("depth", "motion", "colors", "meal", "picked", "bags", "outline");
 
 	private static final long STARTED = System.currentTimeMillis();
 	private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
@@ -153,6 +153,11 @@ public final class Features {
 		HINTS = add(new Feature("hints", Sign.COPY, Group.PLAY, "Scroll long hints", "When one is higher than the window"));
 		PINGS = add(new Feature("pings", Sign.BARS, Group.PLAY, "Ping in numbers", "In the list of players"));
 		TNT = add(new Feature("tnt", Sign.BOLT, Group.PLAY, "TNT timer", "Seconds until it goes off"));
+		BAGS = add(new Feature("bags", Sign.GRID, Group.PLAY, "Inventory helper", "Sort, search and move things faster").with(
+				new Option.Flip("f.bags.sort", "Sort button (or press the wheel)", true),
+				new Option.Flip("f.bags.find", "Search (Ctrl + F)", true),
+				new Option.Flip("f.bags.drag", "Shift + drag moves everything", true),
+				new Option.Flip("f.bags.wheel", "The wheel moves one at a time", true)));
 		MEAL = add(new Feature("meal", Sign.FOOD, Group.PLAY, "Food preview", "What a food gives you, before you eat it").with(
 				new Option.Flip("f.meal.held", "What is in your hand", true),
 				new Option.Flip("f.meal.spare", "Gold line for the hidden reserve", true),
@@ -220,7 +225,6 @@ public final class Features {
 	public static void tick(Minecraft mc) {
 		Combo.tick(mc);
 		Hits.tick();
-		Lens.tick(mc);
 		if (WAYPOINTS.on()) Waypoints.tick(mc);
 		for (Feature f : ALL) if (f.on()) f.tick(mc);
 	}

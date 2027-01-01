@@ -11,6 +11,8 @@ import io.github.schoolmcst.oxygen.cosmetics.Dance;
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.Shine;
 import io.github.schoolmcst.oxygen.cosmetics.Skins;
+import io.github.schoolmcst.oxygen.features.Bags;
+import net.minecraft.world.item.ItemStack;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.Outline;
@@ -675,6 +677,104 @@ public class ScreensTest implements FabricClientGameTest {
 		c.runOnClient(mc -> Skins.pretend(null));
 	}
 
+	/** New in game 1.0, part two: chests and the bag get sorted, searched, and moved by dragging and with the wheel. */
+	private void bags(TestSingleplayerContext world) {
+		world.getServer().runCommand("gamemode survival @p");
+		world.getServer().runCommand("execute as @p at @s align xyz run tp @s ~0.5 ~ ~0.5 0 30");
+		run(world, "setblock ~ ~ ~2 minecraft:chest[facing=north,type=right]");
+		run(world, "setblock ~-1 ~ ~2 minecraft:chest[facing=north,type=left]");
+		String[] things = {"cobblestone 40", "diamond 3", "oak_log 12", "cobblestone 30", "iron_ingot 64", "apple 2", "oak_log 60", "torch 20", "diamond 1", "iron_ingot 10", "stone_pickaxe 1", "bread 5", "apple 9", "torch 50",
+				"white_wool 7", "red_wool 30", "white_wool 64", "cobblestone 64", "iron_sword[damage=40] 1", "iron_sword 1", "ender_pearl 9", "ender_pearl 16"};
+		int[] where = {1, 4, 5, 9, 11, 13, 17, 20, 22, 26, 3, 8, 15, 24, 0, 6, 12, 19, 25, 10, 2, 23};
+		for (int i = 0; i < things.length; i++) run(world, "item replace block ~" + (where[i] % 2 == 0 ? "" : "-1") + " ~ ~2 container." + where[i] + " with minecraft:" + things[i]);
+		for (int i = 0; i < 14; i++) world.getServer().runCommand("item replace entity @p inventory." + (i * 5 + 2) % 27 + " with minecraft:" + things[(i * 3 + 1) % things.length]);
+		world.getServer().runCommand("item replace entity @p hotbar.0 with minecraft:stick 3");
+		set("f.bags", true);
+		c.waitTicks(10);
+		for (boolean glass : new boolean[]{false, true}) {
+			set("look.glass", glass);
+			c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			c.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+			c.waitTicks(5);
+			c.takeScreenshot("bags-before" + (glass ? "-glass" : ""));
+			if (!glass) {
+				List<String> had = things(), bar = bar();
+				bag("sortCONTAINER");
+				c.waitTicks(4);
+				bag("sortINVENTORY");
+				c.waitTicks(8);
+				if (!had.equals(things())) throw new AssertionError("Sorting has lost or made something: " + had + " / " + things());
+				if (!bar.equals(bar())) throw new AssertionError("The bar at the bottom is not as it was: " + bar + " / " + bar());
+				c.takeScreenshot("bags-sorted");
+				bag("find");
+				c.getInput().typeChars("wool");
+				c.waitTicks(4);
+				c.takeScreenshot("bags-search");
+				c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+				c.waitTicks(3);
+				over(0);
+				c.getInput().scroll(-1);
+				c.waitTicks(2);
+				c.getInput().scroll(-1);
+				c.waitTicks(4);
+				c.takeScreenshot("bags-wheel");
+				c.getInput().holdShift();
+				for (int i = 2; i < 7; i++) {
+					over(i);
+					if (i == 2) c.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+					c.waitTicks(2);
+				}
+				c.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+				c.getInput().releaseShift();
+				c.waitTicks(4);
+				c.takeScreenshot("bags-dragged");
+				if (!had.equals(things())) throw new AssertionError("Moving has lost or made something");
+			}
+			c.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			c.waitTicks(5);
+		}
+		c.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+		c.waitTicks(5);
+		c.takeScreenshot("bags-own-glass");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		set("look.glass", false);
+		c.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+		c.waitTicks(5);
+		c.takeScreenshot("bags-own");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.FEATURES)));
+		c.waitTicks(3);
+		press("g:PLAY");
+		c.waitTicks(3);
+		press("o:bags");
+		shot("settings-bags");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		set("f.bags", false);
+	}
+
+	/** Everything in the chest and the bag, by name and number. */
+	private List<String> things() {
+		return c.computeOnClient(mc -> {
+			Map<String, Integer> all = new java.util.TreeMap<>();
+			for (ItemStack s : mc.player.containerMenu.getItems()) if (!s.isEmpty()) all.merge(s.getItem() + " " + s.getDamageValue(), s.getCount(), Integer::sum);
+			return all.entrySet().stream().map(Object::toString).toList();
+		});
+	}
+
+	private List<String> bar() { return c.computeOnClient(mc -> mc.player.getInventory().getNonEquipmentItems().subList(0, 9).stream().map(Object::toString).toList()); }
+
+	private void bag(String button) {
+		if (!c.computeOnClient(mc -> Bags.press(button))) throw new AssertionError("No button " + button);
+		c.waitTicks(2);
+	}
+
+	/** The mouse over this place of what is open. */
+	private void over(int slot) {
+		int[] at = c.computeOnClient(mc -> Bags.place(slot));
+		c.getInput().setCursorPos(at[0], at[1]);
+		c.waitTicks(2);
+	}
+
 	/** The block outline: its settings, every way it can look in the world, how it glides to the next block, and mining. */
 	private void outlines(TestSingleplayerContext world) {
 		String[] keys = {"style", "paint", "color", "color.hue", "color.tone", "fill", "wide", "breathe", "tool", "glide", "whole", "mine"};
@@ -1080,13 +1180,14 @@ public class ScreensTest implements FabricClientGameTest {
 				world.getConnection().waitForChunksRender();
 				c.waitTicks(20);
 				if (packs().length > 0) shaders(packs()[0]);
-				switch (only) {
+				for (String part : only.trim().split(" +")) switch (part) {
 					case "shining" -> shining(world);
 					case "outlines" -> outlines(world);
 					case "lenses" -> lenses(world);
+					case "bags" -> bags(world);
 					case "photos" -> photos(world);
 					case "helpers" -> helpers(world);
-					default -> throw new AssertionError("There is no part called " + only);
+					default -> throw new AssertionError("There is no part called " + part);
 				}
 			}
 			return;

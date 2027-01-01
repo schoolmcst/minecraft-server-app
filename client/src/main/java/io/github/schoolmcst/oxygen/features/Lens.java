@@ -45,16 +45,10 @@ public final class Lens {
 
 	static List<String> names() { return LOOKS.stream().map(Mix::name).toList(); }
 
-	/** The game keeps a list of the effects that are asked for. What doesn't work it leaves out by itself. */
-	static void tick(Minecraft mc) {
-		ask(mc, MOTION, Features.MOTION.on());
-		ask(mc, COLORS, Features.COLORS.on());
-	}
-
-	private static void ask(Minecraft mc, Identifier effect, boolean on) {
-		List<Identifier> all = mc.gameRenderer.getRequestedPostEffects();
-		if (on && !all.contains(effect)) all.add(effect);
-		if (!on) all.remove(effect);
+	/** The game writes a new list for every frame of what is asked for. What doesn't work it leaves out by itself. */
+	public static void ask(List<Identifier> all) {
+		if (Features.MOTION.on()) all.add(MOTION);
+		if (Features.COLORS.on()) all.add(COLORS);
 	}
 
 	private static long last;
