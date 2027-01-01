@@ -17,7 +17,7 @@ import java.util.function.LongConsumer;
 final class Kit {
     private Kit() { }
 
-    static final String VERSION = "0.7.1";
+    static final String VERSION = "0.7.2";
     static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
     static final boolean MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
 

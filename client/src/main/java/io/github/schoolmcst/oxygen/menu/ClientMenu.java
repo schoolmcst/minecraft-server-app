@@ -65,7 +65,7 @@ public final class ClientMenu extends OxScreen {
 
 	private static Page lastPage = Page.FEATURES;
 	private static Feature.Group group;
-	private static boolean sets;
+	private static boolean sets, fresh;
 	private static Rail rail = Rail.CAPES;
 
 	private Page page;
@@ -181,7 +181,11 @@ public final class ClientMenu extends OxScreen {
 
 	private void features(Ui ui) {
 		int x = cx, sw = Math.min(108, cw / 3);
-		x += ui.chip("g:all", "All", group == null && !sets, x, cy + 2, () -> pick(null)) + 2;
+		x += ui.chip("g:all", "All", group == null && !sets && !fresh, x, cy + 2, () -> pick(null)) + 2;
+		x += ui.chip("g:new", "New", fresh, x, cy + 2, () -> {
+			pick(null);
+			fresh = true;
+		}) + 2;
 		for (Feature.Group g : Feature.Group.values()) x += ui.chip("g:" + g, g.label, group == g && !sets, x, cy + 2, () -> pick(g)) + 2;
 		x += ui.chip("g:sets", "Sets", sets, x, cy + 2, () -> {
 			pick(null);
@@ -205,7 +209,7 @@ public final class ClientMenu extends OxScreen {
 		}
 		List<Feature> list = new ArrayList<>();
 		for (Feature f : Features.ALL) {
-			if (group != null && f.group != group && q.isEmpty()) continue;
+			if (q.isEmpty() && (group != null && f.group != group || fresh && !Features.NEW.contains(f.id))) continue;
 			if (q.isEmpty() || (f.name + " " + f.blurb).toLowerCase(Locale.ROOT).contains(q)) list.add(f);
 		}
 		int ly = cy + 26, lh = ch - 26 + FOOT, cols = Math.max(2, (cw - 3) / 86), colW = (cw - 7 - (cols - 1) * 5) / cols, rowH = 62;
@@ -237,7 +241,7 @@ public final class ClientMenu extends OxScreen {
 	}
 
 	private void pick(Feature.Group g) {
-		sets = false;
+		sets = fresh = false;
 		group = g;
 		ui.resetScroll("features");
 	}

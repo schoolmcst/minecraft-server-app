@@ -24,6 +24,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /** The whole list. The order here is the order in the menu. */
 public final class Features {
@@ -34,6 +35,9 @@ public final class Features {
 	public static HudFeature POTIONS;
 	public static HudFeature STOPWATCH;
 	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK, PINGS, TNT, DETAILS, LOW_HEALTH, FLAT, HAND, HIT_COLOR, STEADY, HINTS, QUICK, BADGE, FACES;
+
+	/** What came with this version, for the chip "New" in the menu. */
+	public static final Set<String> NEW = Set.of("seen", "breaking", "faces", "quick", "hints", "hand", "hitcolor", "steady", "badge");
 
 	private static final long STARTED = System.currentTimeMillis();
 	private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};

@@ -919,6 +919,9 @@ public class ScreensTest implements FabricClientGameTest {
 			press("set:fight");
 			c.runOnClient(mc -> { if (!Features.ZOOM.on() || Features.ALL.stream().filter(Feature::on).noneMatch(f -> f.id.equals("cps"))) throw new AssertionError("A set switches the wrong things"); });
 			shot("menu-sets-fight");
+			press("g:new");
+			shot("menu-new");
+			press("g:all");
 			c.runOnClient(mc -> mc.gui.setScreen(null));
 			c.getInput().holdKey(InputConstants.KEY_W);
 			shot("game-fight");
