@@ -793,6 +793,11 @@ public class ScreensTest implements FabricClientGameTest {
 	/** New in game 1.0, part three: friends in a world of your own. This goes through the real service; when that doesn't answer, the pages are looked at without it. */
 	private void together(TestSingleplayerContext world) {
 		set("together.friends", null);
+		c.runOnClient(mc -> { // a key of ours that the game itself needs would do two things
+			java.util.Map<String, String> keys = new java.util.TreeMap<>();
+			for (net.minecraft.client.KeyMapping k : mc.options.keyMappings) keys.merge(k.getDefaultKey().getName(), k.getName(), (a, b) -> a + " " + b);
+			System.out.println("OXYGEN test: keys " + keys);
+		});
 		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
 		c.waitTicks(20);
 		c.takeScreenshot("together-pause");
@@ -830,7 +835,7 @@ public class ScreensTest implements FabricClientGameTest {
 		c.runOnClient(mc -> mc.gui.setScreen(null));
 		c.waitTicks(5);
 		c.takeScreenshot("together-door");
-		c.getInput().pressKey(InputConstants.KEY_Y);
+		c.getInput().pressKey(Oxygen.letInKey);
 		c.waitTicks(4);
 		if (c.computeOnClient(mc -> Together.knock(new NameAndId(id, "Maple"))) != null) throw new AssertionError("The one who was let in can't come in");
 		if (st == Together.State.OPEN) {
