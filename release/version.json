@@ -6,15 +6,12 @@
   },
   "clients": {
     "26.4.1": {
-      "version": "0.7.0",
-      "file": "oxygen-client-0.7.0-mc26.4.1.jar",
-      "sha256": "ae11975c70bc994ea08bdca5685b1a4cd9f7c23f624485374ca67c96d45f0154"
+      "version": "0.7.1",
+      "file": "oxygen-client-0.7.1-mc26.4.1.jar",
+      "sha256": "cc9c1aa3bdb3513d1d62cd5c39f148e60547a710964b926e7a35ea6e2f28f8ce"
     }
   },
   "notes": [
-    "Inventories, chests, furnaces, the hotbar and more in dark glass. It's off until you switch it on: Client, Look.",
-    "25 new things to wear: butterfly, dragon, angel and ice wings, a cat, a fox and a small dragon, shades, six capes and more.",
-    "Surprise me: the button next to your character picks an outfit.",
-    "Your character in the launcher wears your hat, pet and wings too."
+    "The Surprise me button next to your character now works with the mouse. Before, only the keyboard could press it."
   ]
 }
