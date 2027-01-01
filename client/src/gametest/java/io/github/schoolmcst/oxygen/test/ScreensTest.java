@@ -532,42 +532,31 @@ public class ScreensTest implements FabricClientGameTest {
 		c.runOnClient(mc -> { if (!Shine.shaders()) throw new AssertionError("The shader pack is not on: " + pack); });
 	}
 
-	/** Not in a whole run: what shines, with several shader packs, and drawn in the three ways that there are. */
+	/** Not in a whole run: what shines, with several shader packs. First drawn as it is then, and then the way the game would without them. */
 	private void shining(TestSingleplayerContext world) {
 		size(new int[]{854, 480, 2});
-		world.getServer().runCommand("execute as @p at @s align xyz run tp @s ~0.5 ~ ~0.5 27 27");
-		run(world, "setblock ~-1 ~ ~2 minecraft:stone");
+		c.runOnClient(mc -> mc.gui.hud.toggle());
+		world.getServer().runCommand("execute as @p at @s align xyz run tp @s ~0.5 ~ ~0.5 27 -28"); // from the front the view is from above then
 		for (String pack : packs()) {
 			shaders(pack);
 			String name = pack.substring(pack.lastIndexOf('/') + 1).replaceAll("[^A-Za-z].*", "").toLowerCase(Locale.ROOT);
-			for (int k = 0; k < 3; k++) {
-				int kind = k;
+			c.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			for (int kind : new int[]{-1, 0}) {
 				c.runOnClient(mc -> Shine.pretend(kind));
-				world.getServer().runCommand("time set noon");
-				set("f.outline.fill", 0.35);
-				set("f.outline.style", 0);
-				c.runOnClient(mc -> Features.OUTLINE.set(true));
-				c.waitTicks(8);
-				c.takeScreenshot("shine-" + name + "-" + k + "-day");
-				set("f.outline.style", 1);
-				world.getServer().runCommand("time set midnight");
-				c.waitTicks(8);
-				c.takeScreenshot("shine-" + name + "-" + k + "-night");
-				world.getServer().runCommand("time set noon");
-				c.runOnClient(mc -> {
-					Features.OUTLINE.set(false);
-					mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-				});
-				for (String aura : new String[]{"blossoms", "galaxy"}) {
-					set("wear.aura", aura);
-					c.waitTicks(8);
-					c.takeScreenshot("shine-" + name + "-" + k + "-" + aura);
+				for (String time : new String[]{"noon", "midnight"}) {
+					world.getServer().runCommand("time set " + time);
+					for (String aura : new String[]{"blossoms", "galaxy"}) {
+						set("wear.aura", aura);
+						c.waitTicks(8);
+						c.takeScreenshot("shine-" + name + "-" + (kind < 0 ? "ours" : "plain") + "-" + time + "-" + aura);
+					}
 				}
-				set("wear.aura", "");
-				c.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 			}
+			set("wear.aura", "");
+			c.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 		}
 		c.runOnClient(mc -> Shine.pretend(-1));
+		c.runOnClient(mc -> mc.gui.hud.toggle());
 	}
 
 	/** The block outline: its settings, and every way it can look in the world. */

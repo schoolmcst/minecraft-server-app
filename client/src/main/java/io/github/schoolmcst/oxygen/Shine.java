@@ -38,14 +38,10 @@ public final class Shine {
 		}
 	}
 
-	/** For comparing in the picture tests: 0 is the game's own way, 1 like everything else, 2 plain color, -1 again what is best. */
+	/** For comparing in the picture tests: 0 is the game's own way, 1 like everything else, -1 again what is best. */
 	public static void pretend(int kind) { pretend = kind; }
 
 	public static RenderType of(Identifier picture) {
-		return switch (pretend >= 0 ? pretend : shaders() ? 1 : 0) {
-			case 1 -> RenderTypes.entityTranslucent(picture);
-			case 2 -> RenderTypes.debugQuads();
-			default -> RenderTypes.entityTranslucentEmissive(picture);
-		};
+		return (pretend >= 0 ? pretend == 1 : shaders()) ? RenderTypes.entityTranslucent(picture) : RenderTypes.entityTranslucentEmissive(picture);
 	}
 }
