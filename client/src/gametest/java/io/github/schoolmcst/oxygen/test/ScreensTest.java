@@ -509,15 +509,19 @@ public class ScreensTest implements FabricClientGameTest {
 		String pack = System.getenv("SHADERS");
 		if (pack == null || pack.isBlank()) return;
 		c.runOnClient(mc -> {
-			Path zip = Path.of(pack), to = mc.gameDirectory.toPath().resolve("shaderpacks");
-			Files.createDirectories(to);
-			Files.copy(zip, to.resolve(zip.getFileName()));
-			Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
-			Object config = iris.getMethod("getIrisConfig").invoke(null);
-			config.getClass().getMethod("setShaderPackName", String.class).invoke(config, zip.getFileName().toString());
-			config.getClass().getMethod("setShadersEnabled", boolean.class).invoke(config, true);
-			config.getClass().getMethod("save").invoke(config);
-			iris.getMethod("reload").invoke(null);
+			try {
+				Path zip = Path.of(pack), to = mc.gameDirectory.toPath().resolve("shaderpacks");
+				Files.createDirectories(to);
+				Files.copy(zip, to.resolve(zip.getFileName()));
+				Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
+				Object config = iris.getMethod("getIrisConfig").invoke(null);
+				config.getClass().getMethod("setShaderPackName", String.class).invoke(config, zip.getFileName().toString());
+				config.getClass().getMethod("setShadersEnabled", boolean.class).invoke(config, true);
+				config.getClass().getMethod("save").invoke(config);
+				iris.getMethod("reload").invoke(null);
+			} catch (ReflectiveOperationException | IOException e) {
+				throw new AssertionError("No shader pack", e);
+			}
 		});
 		c.waitTicks(20);
 	}
