@@ -53,7 +53,9 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Skins**: keep all of yours in one place, try one on, and wear it with one click. Get the skin of any player by name, or drop a skin
   file onto the game. This changes the skin of your Minecraft account, on Minecraft's own server, so everybody sees it.
 
-![The wardrobe: hats as tiles with pictures, and your character wearing a crown](docs/wardrobe.png)
+![The wardrobe: capes as tiles with pictures, and your character wearing a cape, a cowboy hat and a pet](docs/wardrobe.png)
+
+![The inventory and the recipe book in dark glass](docs/inventory.png)
 
 - **Modded worlds**: name a world, pick mods from [Modrinth](https://modrinth.com) and play. Mods can only load while the
   game starts, so it restarts once. Every modded world has its own folder and mods, and your normal worlds stay as they are.
