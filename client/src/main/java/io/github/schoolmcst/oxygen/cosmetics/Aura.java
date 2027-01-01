@@ -3,10 +3,10 @@ package io.github.schoolmcst.oxygen.cosmetics;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.schoolmcst.oxygen.Oxygen;
+import io.github.schoolmcst.oxygen.Shine;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -124,7 +124,7 @@ public final class Aura {
 	/** One of the two squares of its picture, turned, on every piece of the ground. {@code r} is half as wide as what is drawn in it. */
 	private static void square(PoseStack pose, SubmitNodeCollector out, Thing a, List<Piece> ground, int half, float degrees, float r, float much, int above) {
 		float angle = (float) Math.toRadians(degrees % 360), k = 0.5f / (r * 1.41422f), c = (float) Math.cos(angle) * k, s = (float) Math.sin(angle) * k;
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(a.picture()), (p, v) -> {
+		out.submitCustomGeometry(pose, Shine.of(a.picture()), (p, v) -> {
 			for (Piece g : ground) {
 				float x0 = Math.max(g.x0, -r), z0 = Math.max(g.z0, -r), x1 = Math.min(g.x1, r), z1 = Math.min(g.z1, r), y = g.y + 0.012f + 0.004f * above;
 				if (x1 <= x0 || z1 <= z0) continue;
@@ -149,7 +149,7 @@ public final class Aura {
 	private static void floor(PoseStack pose, SubmitNodeCollector out, List<Piece> ground, float r, float t) {
 		int n = 6, beat = (int) Math.floor(t * 2.1f);
 		float one = 2 * r / n, gap = one * 0.06f, fresh = 1 - Math.min(1, (t * 2.1f - beat) * 1.6f);
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE), (p, v) -> {
+		out.submitCustomGeometry(pose, Shine.of(WHITE), (p, v) -> {
 			for (int i = 0; i < n * n; i++) {
 				int mix = (i * 7 + beat * 5 + (i / n) * (beat % 3 + 1)) * 31 >>> 2, lamp = LAMPS[mix % 6];
 				float x0 = -r + i % n * one + gap, z0 = -r + i / n * one + gap, x1 = x0 + one - 2 * gap, z1 = z0 + one - 2 * gap, a = (mix / 6 % 3 == 0 ? 0.92f : 0.55f) + 0.25f * fresh;

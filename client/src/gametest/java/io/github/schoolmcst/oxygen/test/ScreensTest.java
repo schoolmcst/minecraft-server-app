@@ -9,6 +9,7 @@ import io.github.schoolmcst.oxygen.cosmetics.Person;
 import io.github.schoolmcst.oxygen.cosmetics.Look;
 import io.github.schoolmcst.oxygen.cosmetics.Dance;
 import io.github.schoolmcst.oxygen.Oxygen;
+import io.github.schoolmcst.oxygen.Shine;
 import io.github.schoolmcst.oxygen.cosmetics.Skins;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
@@ -505,15 +506,18 @@ public class ScreensTest implements FabricClientGameTest {
 		world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:air");
 	}
 
-	/** With "[shaders]" the run brings a shader pack and Iris along. */
-	private void shaders() {
-		String pack = System.getenv("SHADERS");
-		if (pack == null || pack.isBlank()) return;
+	/** With "[shaders]" the run brings Iris and a few shader packs along. */
+	private static String[] packs() {
+		String all = System.getenv("SHADERS");
+		return all == null || all.isBlank() ? new String[0] : all.split(":");
+	}
+
+	private void shaders(String pack) {
 		c.runOnClient(mc -> {
 			try {
 				Path zip = Path.of(pack), to = mc.gameDirectory.toPath().resolve("shaderpacks");
 				Files.createDirectories(to);
-				Files.copy(zip, to.resolve(zip.getFileName()));
+				if (!Files.exists(to.resolve(zip.getFileName()))) Files.copy(zip, to.resolve(zip.getFileName()));
 				Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
 				Object config = iris.getMethod("getIrisConfig").invoke(null);
 				config.getClass().getMethod("setShaderPackName", String.class).invoke(config, zip.getFileName().toString());
@@ -525,6 +529,45 @@ public class ScreensTest implements FabricClientGameTest {
 			}
 		});
 		c.waitTicks(20);
+		c.runOnClient(mc -> { if (!Shine.shaders()) throw new AssertionError("The shader pack is not on: " + pack); });
+	}
+
+	/** Not in a whole run: what shines, with several shader packs, and drawn in the three ways that there are. */
+	private void shining(TestSingleplayerContext world) {
+		size(new int[]{854, 480, 2});
+		world.getServer().runCommand("execute as @p at @s align xyz run tp @s ~0.5 ~ ~0.5 27 27");
+		run(world, "setblock ~-1 ~ ~2 minecraft:stone");
+		for (String pack : packs()) {
+			shaders(pack);
+			String name = pack.substring(pack.lastIndexOf('/') + 1).replaceAll("[^A-Za-z].*", "").toLowerCase(Locale.ROOT);
+			for (int k = 0; k < 3; k++) {
+				int kind = k;
+				c.runOnClient(mc -> Shine.pretend(kind));
+				world.getServer().runCommand("time set noon");
+				set("f.outline.fill", 0.35);
+				set("f.outline.style", 0);
+				c.runOnClient(mc -> Features.OUTLINE.set(true));
+				c.waitTicks(8);
+				c.takeScreenshot("shine-" + name + "-" + k + "-day");
+				set("f.outline.style", 1);
+				world.getServer().runCommand("time set midnight");
+				c.waitTicks(8);
+				c.takeScreenshot("shine-" + name + "-" + k + "-night");
+				world.getServer().runCommand("time set noon");
+				c.runOnClient(mc -> {
+					Features.OUTLINE.set(false);
+					mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				});
+				for (String aura : new String[]{"blossoms", "galaxy"}) {
+					set("wear.aura", aura);
+					c.waitTicks(8);
+					c.takeScreenshot("shine-" + name + "-" + k + "-" + aura);
+				}
+				set("wear.aura", "");
+				c.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			}
+		}
+		c.runOnClient(mc -> Shine.pretend(-1));
 	}
 
 	/** The block outline: its settings, and every way it can look in the world. */
@@ -931,8 +974,9 @@ public class ScreensTest implements FabricClientGameTest {
 			try (TestSingleplayerContext world = c.worldBuilder().create()) {
 				world.getConnection().waitForChunksRender();
 				c.waitTicks(20);
-				shaders();
+				if (packs().length > 0) shaders(packs()[0]);
 				switch (only) {
+					case "shining" -> shining(world);
 					case "outlines" -> outlines(world);
 					case "photos" -> photos(world);
 					case "helpers" -> helpers(world);

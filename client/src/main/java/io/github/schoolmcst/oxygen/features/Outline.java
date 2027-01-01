@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
+import io.github.schoolmcst.oxygen.Shine;
 import io.github.schoolmcst.oxygen.mixin.GameModeAccessor;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
@@ -222,7 +223,7 @@ public final class Outline {
 			sides(sides, b, o, size, 0.002f, 1, paint, one, t, fill);
 			if (mined > 0.01) sides(sides, b, o, size, 0.0035f, (float) mined, paint, one, t, (0.24f + 0.24f * (float) mined) * there);
 		}
-		if (sides.n > 0) c.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE), (p, v) -> {
+		if (sides.n > 0) c.submitNodeCollector().submitCustomGeometry(pose, Shine.of(WHITE), (p, v) -> {
 			for (int i = 0; i < sides.n; i++) v.addVertex(p, sides.at[i * 3], sides.at[i * 3 + 1], sides.at[i * 3 + 2]).setColor(sides.color[i]).setUv(i % 4 < 2 ? 0 : 1, i % 4 == 1 || i % 4 == 2 ? 1 : 0)
 					.setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(p, 0, 1, 0);
 		});
