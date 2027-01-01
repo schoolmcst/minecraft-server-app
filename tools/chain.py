@@ -192,7 +192,9 @@ def kill():
 class Game:
     def __init__(self, name, cmd):
         self.name, self.log = name, os.path.join(PICS, name + '.log')
-        self.p = subprocess.Popen(cmd, cwd=MC, stdout=open(self.log, 'wb'), stderr=subprocess.STDOUT)
+        # Like the Minecraft Launcher: every game in its own folder, or two of them would write into the same logs/latest.log
+        self.place = cmd[cmd.index('--gameDir') + 1] if name == 'host' else MC
+        self.p = subprocess.Popen(cmd, cwd=self.place, stdout=open(self.log, 'wb'), stderr=subprocess.STDOUT)
         self.win = Window(self.p.pid, PICS)
         running.append(self.p)
 
@@ -205,7 +207,7 @@ class Game:
             if re.search(what, self.text()):
                 return
             if self.p.poll() is not None:
-                native_crash(self.name, MC)
+                native_crash(self.name, self.place)
                 print(self.text()[-4000:])
                 fail(f'{self.name}: the game closed early ({self.p.returncode})')
             time.sleep(1)

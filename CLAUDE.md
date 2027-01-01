@@ -160,6 +160,8 @@ Still "Do more".
   the game's own "quick actions"), `Hints`, `Hits` (a second `OverlayTexture` in your color; the game's own can't be written to later), `HandsMixin`, `GameRendererMixin` (steady
   view), `Badge`.
 - Launcher 0.7.2: every download tries again up to three times when a server breaks off or is busy (`Kit.send`; Forge's did that in a test run), the aura under your character, and `EditPage`. `Page.show` hides itself once first, otherwise a page that follows another one has no size.
+- The year page reads Minecraft's logs, which have no dates in them: only a step back of more than two hours is midnight (`Year.Log`); smaller ones are the clock change in autumn or two
+  games in one file. The first test run in 2027 failed because of that: `tools/chain.py` had started two games in one folder. Every game gets its own working folder now.
 
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the

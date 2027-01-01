@@ -71,8 +71,11 @@ final class Year {
                 if (g.player != null) y.player = g.player;
                 long a = LocalDate.of(year, 1, 1).toEpochDay() * 86400, b = LocalDate.of(year + 1, 1, 1).toEpochDay() * 86400;
                 for (long[] q : g.open) if (Math.min(b, g.start + q[1]) > Math.max(a, g.start + q[0])) open.add(new long[]{Math.max(a, g.start + q[0]), Math.min(b, g.start + q[1])});
+                for (Stay q : g.stays) {
+                    long s = Math.min(b, g.start + q.to) - Math.max(a, g.start + q.from);
+                    if (s > 0) where.merge(q.place, s, Long::sum);
+                }
                 if (from < a || from >= b) continue;
-                g.where.forEach((k, v) -> where.merge(k, v, Long::sum));
                 g.how.forEach((k, v) -> how.merge(k, v, Integer::sum));
                 y.deaths += g.deaths;
                 y.advancements += g.advancements;
@@ -156,10 +159,13 @@ final class Year {
             + "suffocated in a wall|was squi|was squashed|starved to death|was pricked to death|was poked to death|froze to death|was frozen to death|withered away|was impaled|was skewered|was stung to death|was fireballed|was pummeled|was struck by lightning|went off with a bang|"
             + "experienced kinetic energy|didn't want to live|left the confines of this world|was obliterated|was roasted|was smashed by|was speared by)(.*)");
 
+    /** On one server or in one world, from when to when. */
+    private record Stay(String place, long from, long to) { }
+
     /** What stands in one file, in seconds from the first midnight in it. */
     private static final class Log {
         final List<long[]> open = new ArrayList<>();
-        final Map<String, Long> where = new HashMap<>();
+        final List<Stay> stays = new ArrayList<>();
         final Map<String, Integer> how = new HashMap<>();
         String player;
         long start, first = -1, last = -1;
@@ -178,11 +184,11 @@ final class Year {
                     long t = Integer.parseInt(m.group(1)) * 3600L + Integer.parseInt(m.group(2)) * 60 + Integer.parseInt(m.group(3));
                     if (first < 0) first = last = from = t;
                     t += Math.floorDiv(last, 86400L) * 86400;
-                    if (t < last - 5) t += 86400; // midnight
+                    if (t < last - 7200) t += 86400; // midnight; a smaller step back is the clock being changed, or two games writing into one file
                     t = Math.max(t, last);
                     if (t - last > NOTHING) {
                         open.add(new long[]{from, last + REST});
-                        if (place != null) where.merge(place, last + REST - since, Long::sum);
+                        if (place != null) stays.add(new Stay(place, since, last + REST));
                         from = since = t;
                     }
                     last = t;
@@ -199,14 +205,14 @@ final class Year {
                     } else if (l.contains("Stopping singleplayer server") || l.contains("]: Stopping server")) next = null;
                     else if (player == null && (m = USER.matcher(l)).find()) player = m.group(1);
                     if (Objects.equals(next, place)) continue;
-                    if (place != null) where.merge(place, t - since, Long::sum);
+                    if (place != null) stays.add(new Stay(place, since, t));
                     place = next;
                     since = t;
                 }
             }
             if (first < 0) return;
-            if (place != null) where.merge(place, last - since, Long::sum);
-            where.remove("world ?");
+            if (place != null) stays.add(new Stay(place, since, last));
+            stays.removeIf(q -> q.place.equals("world ?"));
             open.add(new long[]{from, last});
             start = dated ? LocalDate.parse(named.group(1)).toEpochDay() * 86400
                     : LocalDateTime.ofInstant(Files.getLastModifiedTime(f).toInstant(), ZoneId.systemDefault()).toEpochSecond(ZoneOffset.UTC) - last;
