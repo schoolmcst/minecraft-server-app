@@ -269,6 +269,26 @@ def loved():
     print('\n'.join(say)[:6000])
 
 
+def post():
+    """What goes into and out of the game's own post effect shaders, by name. Only names and types are written down, not the shaders."""
+    m = js('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')
+    v = js(next(x['url'] for x in m['versions'] if x['id'] == '26.4.1'))
+    z = zipfile.ZipFile(io.BytesIO(get(v['downloads']['client']['url'])))
+    out = []
+    for n in sorted(z.namelist()):
+        if re.search(r'shaders/(post/|core/(screentriangle|blit_screen|glint)|include/(fullscreen|globals|dynamictransforms))', n) and not n.endswith('/'):
+            t = z.read(n).decode()
+            out.append('== ' + n)
+            out += [l.strip() for l in t.split('\n') if re.match(r'\s*(#version|#include|#moj_import|#extension|(layout.*)?(in|out|uniform)\b|layout|(float|int|vec[234]|mat4|bool|ivec[234]) \w+;)', l)]
+            out.append('   uses ' + ' '.join(sorted(set(re.findall(r'gl_\w+', t)))))
+        if re.search(r'post_effect/.*json$', n):
+            j = json.loads(z.read(n))
+            out.append(f"== {n}: targets {json.dumps(j.get('targets'))}")
+            for p in j['passes']:
+                out.append('   ' + json.dumps({k: (v if k != 'uniforms' else {b: [(u['name'], u['type']) for u in us] for b, us in v.items()}) for k, v in p.items()}))
+    save('post.txt', '\n'.join(out))
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
