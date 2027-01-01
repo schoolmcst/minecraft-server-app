@@ -821,17 +821,18 @@ public class ScreensTest implements FabricClientGameTest {
 			c.runOnClient(Together::close);
 			c.runOnClient(mc -> Together.pretend = true);
 			c.runOnClient(Together::open);
-			if (Together.knock(new NameAndId(id, "Maple")) == null) throw new AssertionError("Somebody came in without a yes");
+			if (c.computeOnClient(mc -> Together.knock(new NameAndId(id, "Maple"))) == null) throw new AssertionError("Somebody came in without a yes");
 		}
 		shot("together-open");
-		Together.knock(new NameAndId(UUID.nameUUIDFromBytes(new byte[]{1}), "Juno"));
+		c.runOnClient(mc -> mc.gui.toastManager().clear());
+		c.computeOnClient(mc -> Together.knock(new NameAndId(UUID.nameUUIDFromBytes(new byte[]{1}), "Juno")));
 		shot("together-asked");
 		c.runOnClient(mc -> mc.gui.setScreen(null));
 		c.waitTicks(5);
 		c.takeScreenshot("together-door");
 		c.getInput().pressKey(InputConstants.KEY_Y);
 		c.waitTicks(4);
-		if (Together.knock(new NameAndId(id, "Maple")) != null) throw new AssertionError("The one who was let in can't come in");
+		if (c.computeOnClient(mc -> Together.knock(new NameAndId(id, "Maple"))) != null) throw new AssertionError("The one who was let in can't come in");
 		if (st == Together.State.OPEN) {
 			String yes = answer(Stranger.come(at, SharedConstants.getCurrentVersion().protocolVersion(), "Maple", id));
 			System.out.println("OXYGEN test: after a yes the door says " + yes);

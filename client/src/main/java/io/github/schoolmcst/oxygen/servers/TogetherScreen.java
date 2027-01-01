@@ -86,7 +86,7 @@ public final class TogetherScreen extends OxScreen {
 			ui.slab(cx, y, cw, 22, 5, Skin.alpha(Skin.SUN, 0.13f));
 			ui.frame(cx, y, cw, 22, 5, Skin.alpha(Skin.SUN, 0.5f));
 			ui.text(Skin.heavy(ui.trimHeavy(g.name(), 90)), cx + 10, y + 7, Skin.TEXT);
-			ui.small("wants to come in", cx + 16 + ui.width(Skin.heavy(ui.trimHeavy(g.name(), 90))), y + 8, Skin.MUTED);
+			ui.small("wants to come in", cx + 16 + ui.width(Skin.heavy(ui.trimHeavy(g.name(), 90))), y + 7, Skin.MUTED);
 			ui.button("yes" + g.name(), "Let in", cx + cw - 52, y + 2, 49, 18, Ui.Kind.PRIMARY, true, () -> Together.letIn(g));
 			ui.button("no" + g.name(), "No", cx + cw - 84, y + 2, 29, 18, Ui.Kind.GLASS, true, () -> Together.turnAway(g));
 			y += 26;
