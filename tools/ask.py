@@ -442,6 +442,56 @@ def newer():
                     shutil.copy(os.path.join(d, f), to)
 
 
+def doors():
+    """How the playit plugin makes the address for voice chat, where ViaVersion's finished versions are, and what the voice chat writes into the log."""
+    def grep(root, words, name, around=6):
+        out = []
+        for d, dirs, fs in os.walk(root):
+            if '.git' in d.split(os.sep):
+                continue
+            for f in fs:
+                if not f.endswith(('.java', '.rs', '.kt', '.json', '.yml', '.md', '.properties')):
+                    continue
+                t = open(os.path.join(d, f), encoding='utf-8', errors='replace').read().split('\n')
+                hits = [i for i, l in enumerate(t) if any(w in l for w in words)]
+                shown = -1
+                for i in hits[:12]:
+                    if i <= shown:
+                        continue
+                    a, b = max(0, i - around), min(len(t), i + around + 1)
+                    out.append(f'=== {os.path.relpath(os.path.join(d, f), root)}:{a + 1}')
+                    out += [l[:220] for l in t[a:b]]
+                    shown = b
+        save(name, '\n'.join(out))
+    for name, url in (('pp', 'https://github.com/playit-cloud/playit-minecraft-plugin'), ('svc', 'https://github.com/henkelmax/simple-voice-chat')):
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', url, '/tmp/' + name], capture_output=True, text=True)
+        print(name, r.returncode, r.stderr[-300:])
+    grep('/tmp/pp', ['voice-chat', 'VoiceChat', 'voice_host', 'tunnels/create', 'allow_user_create'], 'playit-plugin.txt')
+    grep('/tmp/svc', ['LOGGER.info('], 'svc-log.txt', 1)
+    grep('/tmp/svc', ['VoiceHostEvent', 'BukkitVoicechatService', 'interface VoicechatPlugin', 'interface EventRegistration'], 'svc-api.txt', 8)
+    for n in ('NetManager.java', 'FabricNetManager.java', 'Server.java', 'LegacyCompatibility.java'):
+        r = subprocess.run(['find', '/tmp/svc', '-name', n], capture_output=True, text=True)
+        for f in r.stdout.split():
+            to = os.path.join(OUT, 'svc', os.path.relpath(f, '/tmp/svc'))
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            shutil.copy(f, to)
+    for name in ('ViaVersion', 'ViaBackwards', 'SimpleVoiceChat', 'GrimAnticheat'):
+        try:
+            v = get(f'https://hangar.papermc.io/api/v1/projects/{name}/latestrelease').decode().strip()
+            print(name, v)
+            save(f'hangar-{name}.json', js(f'https://hangar.papermc.io/api/v1/projects/{name}/versions/{v}'))
+        except Exception as e:
+            print(name, 'hangar', e)
+    out = []
+    for slug, mc in (('viaversion', '26.4.1'), ('viaversion', '26.3'), ('grimac', '26.3'), ('grimac', '26.4.1'), ('9eGKb6K1', '26.3')):
+        b = get(f'https://api.modrinth.com/v2/project/{slug}/version?include_changelog=false&loaders=%5B%22paper%22%5D&game_versions=%5B%22{mc}%22%5D')
+        vs = json.loads(b)
+        out.append(f'== {slug} {mc}: {len(vs)} in {len(b)} bytes')
+        out += [f"  {x['id']} {x['version_number']} {x['version_type']} {x['date_published'][:10]} {x['files'][0]['filename']} {x['files'][0]['size']} {x['game_versions'][-3:]} {len(x.get('changelog') or '')}" for x in vs[:3] + [x for x in vs if x['version_type'] == 'release'][:3]]
+    save('small.txt', '\n'.join(out))
+    print('\n'.join(out))
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
