@@ -132,7 +132,7 @@ public final class Outline {
 		long time = time();
 		double dt = Math.clamp((time - last) / 1e9, 0, 0.1);
 		last = time;
-		if (o == null || mc.player == null) {
+		if (o == null || o.shape().isEmpty() || mc.player == null) {
 			there = mc.gui.hud.isHidden() ? 0 : near(there, 0, dt, 14);
 			mined = 0;
 			return;

@@ -86,11 +86,20 @@ final class Loaders {
     private static Object modern(Catalog.Version v, Loader l, Path jar, Path home, Path list, BiConsumer<String, Double> tell, String what) throws IOException, InterruptedException {
         Path work = home.resolve("work"), client = Kit.MINECRAFT.resolve("versions").resolve(v.id).resolve(v.id + ".jar"), copy = work.resolve("versions").resolve(v.id).resolve(v.id + ".jar");
         String said = null;
+        Path stock = home.resolve("stock");
+        stock(jar, stock, d -> tell.accept("Getting the files of " + what + " (only the first time)", 0.03 + 0.25 * d));
         // The Java of the game first. Forge 1.13.2 checks what it made down to the last bit, and the old one that Windows has for that packs files a little differently.
         for (Object with : List.of(v.game(), Map.of("javaVersion", Map.of("component", "java-runtime-beta")), Map.of("javaVersion", Map.of("component", "java-runtime-epsilon")))) {
-            Path java = Game.java(with, (s, d) -> tell.accept(s, 0.03 + 0.25 * d));
+            Path java = Game.java(with, (s, d) -> tell.accept(s, 0.28 + 0.05 * d));
             remove(work);
             Files.createDirectories(work);
+            try (Stream<Path> all = Files.walk(stock)) {
+                for (Path p : all.filter(Files::isRegularFile).toList()) {
+                    Path there = work.resolve("libraries").resolve(stock.relativize(p).toString());
+                    Files.createDirectories(there.getParent());
+                    Files.copy(p, there);
+                }
+            }
             Files.writeString(work.resolve("launcher_profiles.json"), "{\"profiles\":{}}"); // it only works where a launcher has been
             if (Files.exists(client)) { // spares it a download; it looks at the checksum itself
                 Files.createDirectories(copy.getParent());
@@ -124,8 +133,44 @@ final class Loaders {
         }
         if (Files.exists(copy) && !Files.exists(client)) move(copy, client);
         remove(work);
+        remove(stock);
         Files.write(list, made);
         return own;
+    }
+
+    /**
+     * The files that the installer would get by itself. It gives up on each after five seconds, and Forge's server often takes longer than that. So they are
+     * fetched here, with more patience and several at once, and the installer finds them in their places. What can't be had now is left to the installer.
+     */
+    static void stock(Path jar, Path to, java.util.function.DoubleConsumer share) throws IOException, InterruptedException {
+        Files.createDirectories(to);
+        try {
+            Map<Path, Kit.Get> all = new LinkedHashMap<>();
+            Object profile = Kit.Json.parse(inside(jar, "install_profile.json"));
+            String own = Kit.Json.str(profile, "json");
+            List<Object> libraries = new ArrayList<>(Kit.Json.list(profile, "libraries"));
+            libraries.addAll(Kit.Json.list(Kit.Json.parse(inside(jar, own == null ? "version.json" : own.replaceFirst("^/", ""))), "libraries"));
+            for (Object l : libraries) {
+                Object f = Kit.Json.get(l, "downloads", "artifact");
+                String url = Kit.Json.str(f, "url"), path = Kit.Json.str(f, "path"), sum = Kit.Json.str(f, "sha1");
+                if (url == null || url.isEmpty() || path == null || sum == null) continue; // that one is in the installer
+                Path here = to.resolve(path).normalize(), had = Kit.MINECRAFT.resolve("libraries").resolve(path);
+                if (!here.startsWith(to)) continue;
+                if (Files.exists(had) && !Files.exists(here) && Kit.hash(had, "SHA-1").equalsIgnoreCase(sum)) {
+                    Files.createDirectories(here.getParent());
+                    Files.copy(had, here);
+                }
+                all.put(here, new Kit.Get(url, here, "SHA-1", sum, Kit.Json.get(f, "size") instanceof Number n ? n.longValue() : 0));
+            }
+            List<Kit.Get> gets = new ArrayList<>(all.values());
+            try {
+                Kit.fetch(gets, 8, share);
+            } catch (IOException e) {
+                Kit.fetch(gets, 8, share); // once more: what is there by now isn't fetched again
+            }
+        } catch (IOException | RuntimeException e) {
+            System.out.println("not everything for " + jar.getParent().getFileName() + " could be had: " + e);
+        }
     }
 
     private static void move(Path from, Path to) throws IOException {
@@ -151,7 +196,7 @@ final class Loaders {
         try {
             while (!p.waitFor(400, TimeUnit.MILLISECONDS)) {
                 double t = (System.nanoTime() - start) / 1e9;
-                tell.accept("Setting up " + what + " (only the first time)", 0.3 + 0.64 * (1 - Math.exp(-t / 60)));
+                tell.accept("Setting up " + what + " (only the first time)", 0.33 + 0.61 * (1 - Math.exp(-t / 60)));
                 if (t > 1500) {
                     p.destroyForcibly();
                     said.add("It took too long.");

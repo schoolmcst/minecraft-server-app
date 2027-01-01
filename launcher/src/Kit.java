@@ -17,7 +17,7 @@ import java.util.function.LongConsumer;
 final class Kit {
     private Kit() { }
 
-    static final String VERSION = "0.7.2";
+    static final String VERSION = "0.7.3";
     static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
     static final boolean MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
 
@@ -26,7 +26,7 @@ final class Kit {
     /** The player's normal Minecraft folder. */
     static final Path MINECRAFT = minecraft();
 
-    static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(15)).build();
+    static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(25)).build();
 
     private static Path home() {
         String t = System.getProperty("oxygen.home");

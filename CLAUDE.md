@@ -178,6 +178,8 @@ Still "Do more".
 - **Shaders**: `entityTranslucentEmissive` is drawn like the eyes of spiders by shader packs, which turned the fill (and the auras of 0.8) blindingly white. `Shine` takes the ordinary
   translucent way while a pack is on, checked with MakeUp, Complementary and BSL. `debugQuads` is no way out: two of them draw each half of a square in one flat color. Whatever is new in the
   world has to be tried with a pack: `[look] [only shining] [shaders]` or `[look] [only outlines] [shaders]`; `[only ...]` takes a part of `ScreensTest` and is done in four minutes.
+- Launcher 0.7.3: **`Loaders.stock`** gets the files that Forge's and NeoForge's installers would download, eight at once and with patience. The installers give up on a file after five
+  seconds, and on 1 January Forge's server took 10 to 18 for each, so nothing with Forge could be set up (the test run said so). They find the files in their places then.
 
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the

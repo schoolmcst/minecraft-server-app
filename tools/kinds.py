@@ -182,8 +182,12 @@ READY = r'Sound engine started|SoundSystem|Sound Library|Created: \d+x\d+.*(gui|
 
 def launcher(*args):
     """The launcher without its window."""
-    return subprocess.run(['java', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8094/', '-Doxygen.noupdate=true', '-jar', os.path.join(DIST, 'oxygen-launcher.jar'),
+    r = subprocess.run(['java', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-Doxygen.home=' + HOME, '-Doxygen.minecraft=' + MC, '-Doxygen.release=http://localhost:8094/', '-Doxygen.noupdate=true', '-jar', os.path.join(DIST, 'oxygen-launcher.jar'),
                            *args], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode:
+        for f in glob.glob(os.path.join(glob.escape(HOME), 'loaders', '*', 'installer.txt')):
+            print(f, open(f, encoding='utf-8', errors='replace').read()[-2500:])
+    return r
 
 
 class Server:
@@ -416,8 +420,6 @@ def play(what):
     print(r.stdout[-1800:], r.stderr[-2500:])
     m = re.search(r'^start (\S+) in (.*)$', r.stdout, re.M)
     if r.returncode or not m:
-        for f in glob.glob(os.path.join(glob.escape(HOME), 'loaders', '*', 'installer.txt')):
-            print(f, open(f, encoding='utf-8', errors='replace').read()[-2500:])
         return 'the launcher could not set it up'
     print(f'set up in {time.time() - start:.0f} s')
     mods = os.path.join(m[2], 'mods') if m[2] != MC else os.path.join(MC, 'oxygen', v, 'mods')
