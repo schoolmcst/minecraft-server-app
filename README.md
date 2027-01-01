@@ -47,7 +47,8 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
   at the corner, all smooth and dark like the menus. Everything stays where it is, and a resource pack with inventories of its own wins.
 - **New Year's Eve**: the menus count down, and at midnight there are fireworks over your world, only on your own screen.
 - **Crosshair**: seven shapes with your own size, gap, thickness and color.
-- **Cosmetics**: 18 capes, 17 hats, 12 little pets, 8 pairs of wings and other things around you, and 13 trails. **Surprise me** picks an outfit for you. Press **Show friends**, and everybody who plays with OXYGEN sees them, on every
+- **Cosmetics**: 18 capes, 17 hats, 12 little pets, 8 pairs of wings and other things around you, and 13 trails. **Surprise me** picks an outfit for you, and your
+  character in the launcher wears it too. Press **Show friends**, and everybody who plays with OXYGEN sees them, on every
   server. For that a small code goes into a corner of your skin that isn't on your body. It says only what you wear, and you can take it out again.
 - **Dances**: 16 of them, from a wave to a floor spin. Hold **X**, move the mouse to one, let go. Any step ends it. Only you see them.
 - **Skins**: keep all of yours in one place, try one on, and wear it with one click. Get the skin of any player by name, or drop a skin

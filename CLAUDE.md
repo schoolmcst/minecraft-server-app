@@ -138,6 +138,9 @@ Still "Do more".
 - **More to wear**: `tools/cloth.py` has the newer capes and wings (SVG), `tools/wear.py` the boxes for hats and pets. How boxes can move: `Wear.move` (left, right, tail,
   drop, flame, spin, sway). `Cosmetics.EXTRAS` and `TRAILS` are in the order of `wear.marks()`. Names must never change, they are in people's skins.
 - `Cosmetics.surprise`: an outfit by chance, `back` undoes it (only while the game runs).
+- Launcher 0.7.1: **`Wear`** puts hat, pet, wings, halo and atoms onto your character on the bank (`You`), from the same `wear.json` and wing pictures (`tools/art.py` copies
+  them to `launcher/res`). It reads `wear.*` in `.minecraft/config/oxygen.json` every two seconds. Boxes show their front and right side, sorted from far to near; what is
+  behind the middle of the head is drawn before it. New ways for boxes to move go into `cosmetics/Wear` and here.
 
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the

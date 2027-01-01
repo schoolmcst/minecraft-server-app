@@ -65,7 +65,7 @@ final class Look {
         }
     }
 
-    private static BufferedImage image(String n) {
+    static BufferedImage image(String n) {
         try (InputStream in = Look.class.getResourceAsStream("/" + n)) {
             BufferedImage i = ImageIO.read(in), o = new BufferedImage(i.getWidth(), i.getHeight(), BufferedImage.TYPE_INT_ARGB_PRE);
             Graphics2D g = o.createGraphics();
@@ -689,6 +689,7 @@ final class Look {
         private final float[][] b = new float[8][];
         private final long start = System.nanoTime() - 1_000_000_000L;
         private final You you = You.find();
+        private final Wear wear = new Wear();
         private int standX = 500, floorY = 330, sunX = 430, tall = 200; // in Swing's pixels, set by whoever puts something onto the bank
         private boolean calm, asleep;
         private int beat;
@@ -1000,10 +1001,14 @@ final class Look {
             }
             if (tall > 0 && you == null) explorer(p, time);
             else if (tall > 0) {
-                int n = Math.max(1, (int) Math.round(Math.clamp(Math.min(tall / 33, 4 + tall / 100), 1, 9) * p.k));
+                wear.look();
+                int n = Math.max(1, (int) Math.round(Math.clamp(Math.min((int) (tall / (33 + wear.up())), 4 + tall / 100), 1, 9) * p.k));
                 g.setColor(new Color(4, 6, 15, 110));
                 g.fillRect(madeStand - 6 * n, madeFloor - n / 3, 12 * n, n * 2 / 3);
-                you.draw(g, madeStand, madeFloor, n, 0.38 + 0.12 * Math.sin(time * 0.6));
+                double turn = 0.38 + 0.12 * Math.sin(time * 0.6);
+                wear.behind(g, madeStand, madeFloor, n, turn, time);
+                you.draw(g, madeStand, madeFloor, n, turn);
+                wear.front(g, madeStand, madeFloor, n, turn, time);
             }
             for (Glass q : glass) g.drawImage(panes.computeIfAbsent(q, z -> pane(z, p)), p.atX(q.at.x) - p.px(AIR), p.atY(q.at.y) - p.px(AIR), null);
             p.done();

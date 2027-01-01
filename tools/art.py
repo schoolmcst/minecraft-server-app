@@ -645,6 +645,9 @@ def launcher():
         if not n.startswith('soft_'):  # it makes these itself, for exactly the panes it has
             shutil.copy(os.path.join(A, 'textures', 'scene', n), RES)
     save(explorer(), RES, 'explorer.png')
+    shutil.copy(os.path.join(A, 'wear.json'), RES)  # what you wear in the game, the character in the launcher wears too
+    for n in ('glasswings', 'emberwings', *cloth.WINGS):
+        save(Image.open(os.path.join(A, 'textures', 'cosmetic', n + '.png')).resize((156, 221), Image.LANCZOS), RES, 'wings_' + n + '.png')
 
 
 def check():
