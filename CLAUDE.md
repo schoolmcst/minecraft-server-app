@@ -144,6 +144,23 @@ Still "Do more".
   them to `launcher/res`). It reads `wear.*` in `.minecraft/config/oxygen.json` every two seconds. Boxes show their front and right side, sorted from far to near; what is
   behind the middle of the head is drawn before it. New ways for boxes to move go into `cosmetics/Wear` and here.
 
+## Game 0.8 (1 Jan 2027)
+"Add more", right after 0.7.
+- **Photo mode** (`photo/`, key F8, also in the pause menu and the client menu): `Studio` holds what it changes (pose, turn, lens, light) and the mixins ask it; `StudioScreen`
+  is the live page; `PrintScreen` the one after the shot; **`Darkroom`** makes looks, frames and shapes with plain Java 2D and knows nothing of the game, so the launcher compiles
+  the same file (`launcher/build.sh`) for its **`EditPage`** (the brush on a screenshot). Try it without the game: a small `main` with `Darkroom.make`.
+  The camera stays the game's own view from the front; it only goes a little lower (`Studio.lift`, at most 1.2 blocks). No free camera: servers count that as cheating.
+  The picture is taken in `tick` from the last frame that was drawn without any button. F1's switch hides the HUD and is put back.
+- **Auras** (`cosmetics/Aura`, `tools/aura.py`): two squares per picture that turn against each other, drawn in `LivingEntityRendererMixin` before the body moves. In a world they
+  are cut into pieces that lie on whatever block is there; in menus one flat piece. The order of `Aura.ALL` is the one of the wardrobe's sheet; names must never change. The
+  sheet `marks.png` is 3968 wide now: with one more thing on it, it needs a second row (old graphics cards stop at 4096).
+- `Look` has a sixth part, `a=` for the aura. Older versions skip what they don't know.
+- **Dances and poses** are one list (`Dance.ALL`, poses have `still()`). A tiny renderer with stand-ins for the game's classes is the quickest way to see a new one.
+- New features: `Seen`, `Breaking`, `Faces` (the game can put a player's face into a text: `PlayerSprite`), `Quick` with `QuickWheel` (`Wheel` is what both wheels have in common; H, because G is
+  the game's own "quick actions"), `Hints`, `Hits` (a second `OverlayTexture` in your color; the game's own can't be written to later), `HandsMixin`, `GameRendererMixin` (steady
+  view), `Badge`.
+- Launcher 0.7.2: the aura under your character, and `EditPage`. `Page.show` hides itself once first, otherwise a page that follows another one has no size.
+
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the
 character in the middle, a gold Play button and a servers panel; northern lights over a lake, dark see-through buttons and an

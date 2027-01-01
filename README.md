@@ -33,13 +33,16 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Pause menu**: one gold button back into the game, your servers, options and cosmetics as large tiles, and on a server everybody
   who is on. Buttons that other mods add are there too.
 - **Your worlds** with their pictures: one click and you're in. Rename, back up or delete from the same page.
-- **Client menu** (Right Shift): 39 features, **all off** until you turn them on.
+- **Client menu** (Right Shift): 48 features, **all off** until you turn them on.
   - On screen: FPS, ping, coordinates, compass, speed, biome, keystrokes, clicks per second, reach, armor, effect timers, food, combo,
-    item count, clock, stopwatch (J), day counter, play timer, server name, memory. Drag them anywhere, scroll to change the size.
+    item count, clock, stopwatch (J), day counter, play timer, server name, memory. **What is this?** names the block or animal you look at, how far a
+    crop has grown, how fast a horse runs. **Breaking soon** warns you before a tool breaks. Drag them anywhere, scroll to change the size.
   - Playing: zoom (C), always sprint, toggle sneak, waypoints (B) with a marker where you died, the time in front of chat lines,
-    ping in numbers, a timer over TNT, pictures of what is in a shulker box, marks where it is dark enough for monsters.
+    faces in the chat, quick messages on a wheel (hold H), ping in numbers, a timer over TNT, pictures of what is in a shulker box, marks where it is
+    dark enough for monsters, long hints that scroll.
   - View: block outline in your color and thickness, time of day (only for your eyes), full brightness, low fire, no hurt shake, hide rain
-    and snow, hide the scoreboard, your own name above you, a glow at low health, items that lie on the ground.
+    and snow, hide the scoreboard, your own name above you, a glow at low health, items that lie on the ground, a smaller hand, your own hit color,
+    a steady view while you walk, a small sign next to friends who play with OXYGEN.
   - **Sets**: Explorer, Builder, Fighter, Racer or Numbers switch on what goes well together, with one click. "Yours" brings back what you had.
   - They make room by themselves when the game shows effects, boss bars or a scoreboard in the same place.
 - **Graphics** with one click (Client, Look): Fast, Balanced or Beautiful, with your FPS next to it. "Yours" brings back your own settings.
@@ -47,12 +50,16 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
   and the messages at the corner, all smooth and dark like the menus. Everything stays where it is, and a resource pack with inventories of its own wins.
 - **New Year's Eve**: the menus count down, and at midnight there are fireworks over your world, only on your own screen.
 - **Crosshair**: seven shapes with your own size, gap, thickness and color.
-- **Cosmetics**: 18 capes, 17 hats, 12 little pets, 8 pairs of wings and other things around you, and 13 trails. **Surprise me** picks an outfit for you, and your
+- **Photo mode** (F8): you from the front in any of 16 poses or 24 dances, with the light of any time of day. Drag to turn, scroll to get closer. Then give the
+  picture one of ten looks, a frame with your words on it and a shape, and save it. The launcher can do the same with every screenshot you have.
+- **Cosmetics**: 18 capes, 17 hats, 12 little pets, 8 pairs of wings and other things around you, 10 auras for the ground at your feet, and 13 trails. **Surprise me** picks an outfit for you, and your
   character in the launcher wears it too. Press **Show friends**, and everybody who plays with OXYGEN sees them, on every
   server. For that a small code goes into a corner of your skin that isn't on your body. It says only what you wear, and you can take it out again.
-- **Dances**: 16 of them, from a wave to a floor spin. Hold **X**, move the mouse to one, let go. Any step ends it. Only you see them.
+- **Dances**: 24 of them, from a wave to a backflip, and 16 poses. Hold **X**, move the mouse to one, let go. Any step ends it. Only you see them.
 - **Skins**: keep all of yours in one place, try one on, and wear it with one click. Get the skin of any player by name, or drop a skin
   file onto the game. This changes the skin of your Minecraft account, on Minecraft's own server, so everybody sees it.
+
+![The photo mode: your character with a crown and a ring of runes, poses at the side, one big button](docs/photo.png)
 
 ![The wardrobe: capes as tiles with pictures, and your character wearing a cape, a cowboy hat and a pet](docs/wardrobe.png)
 

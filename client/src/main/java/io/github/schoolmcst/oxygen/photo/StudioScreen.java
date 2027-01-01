@@ -218,7 +218,7 @@ public final class StudioScreen extends OxScreen {
 		int at = y + 5;
 		at = flip(ui, "eyes", "Look here", Studio.eyes, x, at, w, () -> Studio.eyes = !Studio.eyes);
 		at = flip(ui, "armor", "Armor", Studio.armor, x, at, w, () -> Studio.armor = !Studio.armor);
-		at = flip(ui, "hands", "In your hand", Studio.hands, x, at, w, () -> Studio.hands = !Studio.hands);
+		at = flip(ui, "hands", "Held item", Studio.hands, x, at, w, () -> Studio.hands = !Studio.hands);
 		flip(ui, "lamp", "Light on you", Studio.lamp, x, at, w, () -> Studio.lamp = !Studio.lamp);
 	}
 

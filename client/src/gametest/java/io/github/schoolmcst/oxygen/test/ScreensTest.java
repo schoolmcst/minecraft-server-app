@@ -383,12 +383,12 @@ public class ScreensTest implements FabricClientGameTest {
 		click("cut2");
 		c.waitTicks(12);
 		shot("print-shape");
-		long had = pictures();
+		long had = c.computeOnClient(mc -> pictures());
 		click("save");
 		wait(mc -> pictures() > had);
 		c.waitTicks(3);
 		shot("print-saved");
-		if (pictures() != had + 1) throw new AssertionError("The picture is not with the screenshots");
+		if (c.computeOnClient(mc -> pictures()) != had + 1) throw new AssertionError("The picture is not with the screenshots");
 		click("back");
 		c.waitTicks(3);
 		c.runOnClient(mc -> { if (!(mc.gui.screen() instanceof StudioScreen)) throw new AssertionError("Not back in the photo mode: " + mc.gui.screen()); });
@@ -400,11 +400,11 @@ public class ScreensTest implements FabricClientGameTest {
 		world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
 	}
 
-	/** Turns the wheel over the row of small pictures until this one is in sight. */
+	/** Turns the wheel over the small pictures until this one is in sight. */
 	private void reveal(String button) {
 		for (int i = 0; i < 24 && !c.computeOnClient(mc -> places(mc).containsKey(button)); i++) {
 			int down = i < 12 ? -1 : 1;
-			c.runOnClient(mc -> mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, mc.gui.screen().height - 30, 0, down));
+			c.runOnClient(mc -> mc.gui.screen().mouseScrolled(mc.gui.screen().width - 70, mc.gui.screen().height / 2.0, 0, down));
 			c.waitTicks(4);
 		}
 	}

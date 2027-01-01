@@ -28,19 +28,17 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 
 /** What became of a picture: it gets a look, a frame and a shape here, and then goes to the screenshots, where the launcher shows it too. */
 public final class PrintScreen extends OxScreen {
 	private enum Part {
-		LOOK("Look", Sign.BRUSH), FRAME("Frame", Sign.PHOTO), SHAPE("Shape", Sign.SCREEN);
+		LOOK("Look"), FRAME("Frame"), SHAPE("Shape");
 
 		final String label;
-		final Sign sign;
 
-		Part(String label, Sign sign) {
-			this.label = label;
-			this.sign = sign;
-		}
+		Part(String label) { this.label = label; }
 	}
 
 	private static final int THUMB_W = 132, THUMB_H = 84;
@@ -48,7 +46,6 @@ public final class PrintScreen extends OxScreen {
 	private static String said = "";
 
 	private final BufferedImage raw;
-	private final Strip strip = new Strip();
 	private final List<Darkroom.Frame> frames = Arrays.stream(Darkroom.Frame.values()).filter(f -> f != Darkroom.Frame.YEAR || NewYear.near()).toList();
 	private final long since = Util.getMillis();
 	private Darkroom.Tone tone = pick(Darkroom.Tone.values(), "photo.tone");
@@ -189,42 +186,59 @@ public final class PrintScreen extends OxScreen {
 	@Override
 	protected void paint(Ui ui) {
 		header(ui, "Your picture", null, 12, 10);
-		ui.button("folder", Sign.FOLDER, null, width - 12 - 82 - 24, 10, 20, 19, Ui.Kind.GLASS, true, () -> Blaze3D.openPath(folder()));
-		if (ui.hover(width - 118, 10, 20, 19)) ui.tip("Your screenshots");
-		ui.button("save", saved != null ? Sign.CHECK : Sign.SAVE, saving ? "One moment…" : saved != null ? "Saved" : failed ? "Try again" : "Save", width - 12 - 82, 10, 82, 19, saved != null ? Ui.Kind.GLASS : Ui.Kind.PRIMARY, !saving && saved == null, this::save);
+		int side = 134, px = width - 12 - side, py = 38, ph = height - py - 12;
+		ui.button("folder", Sign.FOLDER, null, px, 10, 20, 19, Ui.Kind.GLASS, true, () -> Blaze3D.openPath(folder()));
+		if (ui.hover(px, 10, 20, 19)) ui.tip("Your screenshots");
+		ui.button("save", saved != null ? Sign.CHECK : Sign.SAVE, saving ? "One moment…" : saved != null ? "Saved" : failed ? "Try again" : "Save", px + 25, 10, side - 25, 19, saved != null ? Ui.Kind.GLASS : Ui.Kind.PRIMARY, !saving && saved == null, this::save);
 
-		int th = 57, y = height - th - 12, row = y - 24, x = 12, w = width - 24;
-		for (Part p : Part.values()) x = tab(ui, p, x, row);
+		// ---- what there is to choose from
+		ui.pane(px, py, side, ph, 1, 0);
+		int tab = (side - 10) / 3;
+		for (Part p : Part.values()) tab(ui, p, px + 5 + p.ordinal() * tab, py + 5, tab);
+		int x = px + 6, y = py + 28, w = side - 8, h = ph - 29;
+		switch (part) {
+			case LOOK -> tiles(ui, "look", Darkroom.Tone.values().length, tone.ordinal(), i -> Darkroom.Tone.values()[i].label, looks, x, y, w, h, i -> {
+				tone = Darkroom.Tone.values()[i];
+				keep("photo.tone", tone);
+			});
+			case FRAME -> tiles(ui, "frame", frames.size(), frames.indexOf(frame), i -> frames.get(i).label, framed, x, y, w, h, i -> {
+				frame = frames.get(i);
+				keep("photo.frame", frame);
+			});
+			case SHAPE -> {
+				tiles(ui, "cut", Darkroom.Cut.values().length, cut.ordinal(), i -> Darkroom.Cut.values()[i].label, null, x, y, w, h, i -> {
+					cut = Darkroom.Cut.values()[i];
+					keep("photo.cut", cut);
+				});
+				if (cut != Darkroom.Cut.WHOLE) {
+					ui.small("Which part of it", x + 3, y + 112, Skin.MUTED);
+					ui.slider("shift", x + 1, y + 123, w - 6, shift, v -> {
+						if (Math.abs(v - shift) < 0.002) return;
+						shift = (float) v;
+						again();
+					});
+				}
+			}
+		}
+
+		// ---- the picture, and what is written on it
+		int left = 12, room = px - 12 - left, high = ph;
 		boolean write = frame.words();
 		words.setVisible(write);
 		if (write) {
-			int bw = Math.min(170, width - 12 - x - 10);
-			words.setX(width - 12 - bw + 10);
-			words.setY(row + 5);
-			words.setWidth(bw - 18);
-			ui.field(words, width - 12 - bw, row, bw, 19);
+			high -= 27;
+			int bw = Math.min(room, 220), bx = left + (room - bw) / 2, by = py + ph - 20;
+			words.setX(bx + 11);
+			words.setY(by + 6);
+			words.setWidth(bw - 20);
+			ui.field(words, bx, by, bw, 20);
 		}
-		switch (part) {
-			case LOOK -> strip.draw(ui, "look", Darkroom.Tone.values().length, tone.ordinal(), 12, y, w, 62, th, (i, tx, ty) -> thumb(ui, looks, i, Darkroom.Tone.values().length, Darkroom.Tone.values()[i].label, tx, ty, tone.ordinal() == i), i -> {
-				tone = Darkroom.Tone.values()[i];
-				keep("photo.tone", tone);
-				again();
-			});
-			case FRAME -> strip.draw(ui, "frame", frames.size(), frames.indexOf(frame), 12, y, w, 62, th, (i, tx, ty) -> thumb(ui, framed, i, frames.size(), frames.get(i).label, tx, ty, frames.get(i) == frame), i -> {
-				frame = frames.get(i);
-				keep("photo.frame", frame);
-				again();
-			});
-			case SHAPE -> shapes(ui, y, w, th);
-		}
-
-		int ay = 38, ah = row - 9 - ay;
 		if (shown != null) {
-			double k = Math.min(w / (double) shown.wide, ah / (double) shown.high);
-			int pw = (int) Math.round(shown.wide * k), ph = (int) Math.round(shown.high * k), px = (width - pw) / 2, py = ay + (ah - ph) / 2;
-			ui.g.fill(px - 2, py - 1, px + pw + 2, py + ph + 3, 0x50020410);
-			shown.draw(ui, px, py, pw, ph);
-		} else ui.center(Skin.body(working ? "One moment…" : "That did not work."), width / 2, ay + ah / 2, Skin.MUTED);
+			double k = Math.min(room / (double) shown.wide, high / (double) shown.high);
+			int iw = (int) Math.round(shown.wide * k), ih = (int) Math.round(shown.high * k), ix = left + (room - iw) / 2, iy = py + (high - ih) / 2;
+			ui.g.fill(ix - 2, iy - 1, ix + iw + 2, iy + ih + 3, 0x50020410);
+			shown.draw(ui, ix, iy, iw, ih);
+		} else ui.center(Skin.body(working ? "One moment…" : "That did not work."), left + room / 2, py + high / 2, Skin.MUTED);
 		float flash = 1 - (Util.getMillis() - since) / 320f;
 		if (flash > 0) {
 			ui.g.nextStratum();
@@ -232,57 +246,41 @@ public final class PrintScreen extends OxScreen {
 		}
 	}
 
-	private int tab(Ui ui, Part p, int x, int y) {
+	private void tab(Ui ui, Part p, int x, int y, int w) {
 		boolean on = part == p;
 		String id = "part" + p;
-		int w = ui.width(Skin.heavy(p.label)) + 31, h = 19;
+		int h = 18;
 		float t = ui.anim("n:" + id, ui.hover(x, y, w, h) || ui.focused(id), 18);
 		if (on) ui.lit(x, y, w, h, 0.42f, 1f);
 		else if (t > 0) ui.slab(x, y, w, h, Skin.white(0.12f * t));
-		int ink = Skin.white(on ? 1f : 0.80f + 0.20f * t);
-		ui.sign(p.sign, x + 12, y + h / 2f, 11, ink);
-		ui.heavy(p.label, x + 22, y + 6, ink);
+		ui.center(Skin.heavy(p.label), x + w / 2, y + 5, Skin.white(on ? 1f : 0.80f + 0.20f * t));
 		ui.focus(id, x, y, w, h);
 		ui.zone(id, x, y, w, h, () -> part = p);
-		return x + w + 3;
 	}
 
-	private void thumb(Ui ui, Print from, int i, int n, String name, int x, int y, boolean on) {
-		if (from != null) from.draw(ui, x + 4, y + 5, 54, 34, i, n);
-		ui.center(Skin.small(ui.trimSmall(name, 58)), x + 31, y + 44, on ? Skin.TEXT : Skin.MUTED);
-	}
-
-	private void shapes(Ui ui, int y, int w, int th) {
-		Darkroom.Cut[] all = Darkroom.Cut.values();
-		int tw = 58, gap = 4, right = cut == Darkroom.Cut.WHOLE ? 0 : Math.min(150, w - 4 * (tw + gap) - 16), x = 12 + (w - 4 * (tw + gap) + gap - (right > 0 ? right + 16 : 0)) / 2;
-		for (int i = 0; i < all.length; i++) {
-			Darkroom.Cut c = all[i];
-			String id = "cut" + i;
-			double wide = c == Darkroom.Cut.WHOLE ? raw.getWidth() / (double) raw.getHeight() : c.wide, k = Math.min(40 / wide, 30);
-			ui.card(id, x, y, tw, th);
-			if (c == cut) ui.lit(x, y, tw, th, 0.30f, 1f);
-			float cw = (float) (k * wide), ch = (float) k;
-			ui.frame(x + tw / 2f - cw / 2, y + 22 - ch / 2, cw, ch, 3, Skin.white(0.9f));
-			ui.center(Skin.small(c.label), x + tw / 2, y + 44, c == cut ? Skin.TEXT : Skin.MUTED);
-			ui.focus(id, x, y, tw, th);
-			ui.zone(id, x, y, tw, th, () -> {
-				cut = c;
-				keep("photo.cut", c);
+	/** Small pictures, two next to each other. Without {@code from} they are the outlines of the shapes. */
+	private void tiles(Ui ui, String kind, int n, int now, IntFunction<String> name, Print from, int x, int y, int w, int h, IntConsumer pick) {
+		int gap = 4, tw = (w - 5 - gap) / 2, th = 51, off = ui.startScroll(kind, x, y, w, h);
+		for (int i = 0; i < n; i++) {
+			int tx = x + i % 2 * (tw + gap), ty = y - off + i / 2 * (th + gap), k = i;
+			if (ty + th < y || ty > y + h) continue;
+			String id = kind + i;
+			ui.card(id, tx, ty, tw, th);
+			if (i == now) ui.lit(tx, ty, tw, th, 0.30f, 1f);
+			if (from != null) from.draw(ui, tx + (tw - 52) / 2, ty + 4, 52, 33, i, n);
+			else if (kind.equals("cut")) {
+				double wide = i == 0 ? raw.getWidth() / (double) raw.getHeight() : Darkroom.Cut.values()[i].wide, one = Math.min(40 / wide, 28);
+				ui.frame(tx + tw / 2f - (float) (one * wide / 2), ty + 20 - (float) one / 2, (float) (one * wide), (float) one, 3, Skin.white(0.9f));
+			}
+			ui.center(Skin.small(ui.trimSmall(name.apply(i), tw - 4)), tx + tw / 2, ty + 39, i == now ? Skin.TEXT : Skin.MUTED);
+			ui.focus(id, tx, ty, tw, th);
+			ui.zone(id, tx, ty, tw, th, () -> {
+				pick.accept(k);
 				again();
 			});
-			x += tw + gap;
 		}
-		if (right <= 40) return;
-		ui.small("Which part", x + 16, y + 17, Skin.MUTED);
-		ui.slider("shift", x + 14, y + 29, right, shift, v -> {
-			if (Math.abs(v - shift) < 0.002) return;
-			shift = (float) v;
-			again();
-		});
+		ui.endScroll(kind, x, y, w, h, (n + 1) / 2 * (th + gap) - gap, 5);
 	}
-
-	@Override
-	public boolean mouseScrolled(double x, double y, double h, double v) { return part != Part.SHAPE && strip.over(x, y) && strip.scroll(v) || super.mouseScrolled(x, y, h, v); }
 
 	@Override
 	public boolean keyPressed(KeyEvent e) {
