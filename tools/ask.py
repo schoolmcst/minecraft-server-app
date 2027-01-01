@@ -2,7 +2,7 @@
 """Not a test. Looks things up on a machine that has the whole internet, because the place where OXYGEN is written hasn't.
 Runs with "[ask]" in the commit message; everything it writes into the folder is shared on the branch oxygen-look.
       ask.py <folder for the answers>"""
-import concurrent.futures, io, json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request, zipfile
+import hashlib, concurrent.futures, io, json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request, zipfile
 
 OUT = os.path.abspath(sys.argv[1])
 os.makedirs(OUT, exist_ok=True)
@@ -191,6 +191,34 @@ public class Try {
     r = subprocess.run([java + '/bin/java', '-cp', '/tmp/try/out:' + here + 'resources', 'Try', OUT], capture_output=True, text=True)
     save('darkroom.txt', '\n'.join(out) + '\n' + r.stdout + r.stderr)
     print('\n'.join(out) + '\n' + r.stdout + r.stderr)
+
+
+def forge12():
+    """What Forge's installer for 1.12.2 says, and which of its files can be had."""
+    v = '1.12.2-14.23.5.2859'
+    data = get(f'https://maven.minecraftforge.net/net/minecraftforge/forge/{v}/forge-{v}-installer.jar')
+    z = zipfile.ZipFile(io.BytesIO(data))
+    out, prof = [], json.loads(z.read('install_profile.json'))
+    libs = prof.get('libraries', []) + json.loads(z.read(prof.get('json', '/version.json').lstrip('/')))['libraries']
+    for l in {l['name']: l for l in libs}.values():
+        u = l.get('downloads', {}).get('artifact', {}).get('url')
+        if not u:
+            continue
+        t = time.time()
+        try:
+            got = get(u)
+            ok = hashlib.sha1(got).hexdigest() == l['downloads']['artifact'].get('sha1')
+            say = f"{len(got)} bytes, {'right' if ok else 'WRONG'}"
+        except Exception as e:
+            say = repr(e)
+        out.append(f"{l['name']} {u} {say} {time.time() - t:.1f} s")
+    os.makedirs('/tmp/f12/to', exist_ok=True)
+    open('/tmp/f12/i.jar', 'wb').write(data)
+    open('/tmp/f12/to/launcher_profiles.json', 'w').write('{"profiles":{}}')
+    runtime.fetch('/tmp/f12/java', 'jre-legacy')
+    r = subprocess.run(['/tmp/f12/java/bin/java', '-Djava.awt.headless=true', '-Djava.net.useSystemProxies=true', '-jar', '/tmp/f12/i.jar', '--installClient', '/tmp/f12/to'], cwd='/tmp/f12/to', capture_output=True, text=True, timeout=900)
+    save('forge12.txt', '\n'.join(out) + f'\n\nended with {r.returncode}\n' + r.stdout + r.stderr)
+    print('\n'.join(out) + f'\n\nended with {r.returncode}\n' + r.stdout[-5000:] + r.stderr[-3000:])
 
 
 if len(sys.argv) > 2:
