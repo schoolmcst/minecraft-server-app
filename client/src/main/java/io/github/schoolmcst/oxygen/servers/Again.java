@@ -56,11 +56,13 @@ public final class Again {
 			w.setX((screen.width - w.getWidth()) / 2);
 		}
 		if (last() == null) return;
+		boolean asked = all.stream().anyMatch(w -> w.getMessage().getString().contains(Together.WAIT)); // a friend has to say yes first
+		if (asked) keep = true;
 		AbstractWidget low = null;
 		for (AbstractWidget w : all) if (w instanceof Button && (low == null || w.getY() > low.getY())) low = w;
 		int wide = 200, x = screen.width / 2 - wide / 2, y = low == null ? screen.height * 2 / 3 : low.getY() + low.getHeight() + 4;
 		if (y + 20 > screen.height) return;
-		next = Util.getMillis() + EVERY;
+		next = Util.getMillis() + (asked ? 4_000 : EVERY);
 		all.add(Button.builder(Component.literal("Try again"), b -> go(mc)).bounds(x, y, wide / 2 - 2, 20).build());
 		Button on = Button.builder(Component.literal(text()), b -> {
 			keep = !keep;

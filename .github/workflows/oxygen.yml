@@ -52,13 +52,14 @@ jobs:
             break
           done
       # "[speed]": with the mods that OXYGEN's launcher adds and a few that many people have, because they bring their own menus along.
-      # "[shaders]": with Iris and a shader pack switched on. "[only outlines bags]": only those parts of ScreensTest
+      # "[shaders]": with Iris and a shader pack switched on. "[friends]": with e4mc, so that "together" gets a real address. "[only outlines bags]": only those parts of ScreensTest
       - name: Pictures
         env: { LOOK: '1' } # also takes every inventory the way the game draws it, for comparing
         run: |
           sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null
           ADD=''
           if ${{ contains(github.event.head_commit.message, '[speed]') }}; then ADD="-Dfabric.addMods=$(python3 tools/speedmods.py /tmp/mods sodium iris immediatelyfast entityculling modmenu)"; echo "$ADD"; fi
+          if ${{ contains(github.event.head_commit.message, '[friends]') }}; then ADD="-Dfabric.addMods=$(python3 tools/speedmods.py /tmp/mods e4mc)"; echo "$ADD"; fi
           if ${{ contains(github.event.head_commit.message, '[shaders]') }}; then
             ADD="-Dfabric.addMods=$(python3 tools/speedmods.py /tmp/mods sodium iris)"; export SHADERS="$(python3 tools/speedmods.py /tmp/shaders shader:makeup-ultra-fast-shaders shader:complementary-reimagined shader:bsl-shaders)"; echo "$ADD $SHADERS"
           fi

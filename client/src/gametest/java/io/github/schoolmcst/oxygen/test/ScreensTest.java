@@ -13,6 +13,9 @@ import io.github.schoolmcst.oxygen.Shine;
 import io.github.schoolmcst.oxygen.cosmetics.Skins;
 import io.github.schoolmcst.oxygen.features.Bags;
 import net.minecraft.world.item.ItemStack;
+import io.github.schoolmcst.oxygen.servers.Together;
+import io.github.schoolmcst.oxygen.servers.TogetherScreen;
+import net.minecraft.server.players.NameAndId;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.Outline;
@@ -651,6 +654,8 @@ public class ScreensTest implements FabricClientGameTest {
 		run(world, "summon minecraft:item ~ ~ ~ {Item:{id:\"minecraft:cobblestone\",count:12}}");
 		run(world, "summon minecraft:item ~ ~ ~ {Item:{id:\"minecraft:waxed_lightly_weathered_cut_copper_stairs\",count:2}}");
 		c.waitTicks(25);
+		c.runOnClient(mc -> mc.gui.toastManager().clear());
+		c.waitTicks(2);
 		c.takeScreenshot("picked");
 		run(world, "summon minecraft:item ~ ~ ~ {Item:{id:\"minecraft:cobblestone\",count:5}}");
 		c.waitTicks(14);
@@ -670,7 +675,12 @@ public class ScreensTest implements FabricClientGameTest {
 			c.waitTicks(3);
 			press(f.equals("meal") ? "g:PLAY" : f.equals("picked") ? "g:SCREEN" : "g:VIEW");
 			c.waitTicks(3);
+			reveal("o:" + f);
 			press("o:" + f);
+			if (f.equals("colors")) {
+				c.waitTicks(4);
+				click("look2");
+			}
 			shot("settings-" + f);
 		}
 		c.runOnClient(mc -> mc.gui.setScreen(null));
@@ -691,6 +701,7 @@ public class ScreensTest implements FabricClientGameTest {
 		world.getServer().runCommand("item replace entity @p hotbar.0 with minecraft:stick 3");
 		set("f.bags", true);
 		c.waitTicks(10);
+		c.runOnClient(mc -> mc.gui.toastManager().clear());
 		for (boolean glass : new boolean[]{false, true}) {
 			set("look.glass", glass);
 			c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
@@ -713,15 +724,16 @@ public class ScreensTest implements FabricClientGameTest {
 				c.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				c.waitTicks(3);
 				over(0);
+				c.runOnClient(mc -> mc.gui.toastManager().clear());
 				c.getInput().scroll(-1);
 				c.waitTicks(2);
 				c.getInput().scroll(-1);
 				c.waitTicks(4);
 				c.takeScreenshot("bags-wheel");
 				c.getInput().holdShift();
-				for (int i = 2; i < 7; i++) {
+				for (int i : new int[]{45, 2, 3, 4, 5, 6}) { // the button goes down where nothing lies
 					over(i);
-					if (i == 2) c.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+					if (i == 45) c.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 					c.waitTicks(2);
 				}
 				c.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
@@ -756,7 +768,9 @@ public class ScreensTest implements FabricClientGameTest {
 	private List<String> things() {
 		return c.computeOnClient(mc -> {
 			Map<String, Integer> all = new java.util.TreeMap<>();
-			for (ItemStack s : mc.player.containerMenu.getItems()) if (!s.isEmpty()) all.merge(s.getItem() + " " + s.getDamageValue(), s.getCount(), Integer::sum);
+			List<ItemStack> in = new java.util.ArrayList<>(mc.player.containerMenu.getItems());
+			in.add(mc.player.containerMenu.getCarried());
+			for (ItemStack s : in) if (!s.isEmpty()) all.merge(s.getItem() + " " + s.getDamageValue(), s.getCount(), Integer::sum);
 			return all.entrySet().stream().map(Object::toString).toList();
 		});
 	}
@@ -773,6 +787,54 @@ public class ScreensTest implements FabricClientGameTest {
 		int[] at = c.computeOnClient(mc -> Bags.place(slot));
 		c.getInput().setCursorPos(at[0], at[1]);
 		c.waitTicks(2);
+	}
+
+	/** New in game 1.0, part three: friends in a world of your own. With e4mc in the game this goes through the real service. */
+	private void together(TestSingleplayerContext world) {
+		boolean real = FabricLoader.getInstance().isModLoaded("e4mc");
+		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
+		c.waitTicks(20);
+		c.takeScreenshot("together-pause");
+		c.runOnClient(mc -> mc.gui.setScreen(new TogetherScreen(null)));
+		if (!real) {
+			shot("together-first");
+			c.runOnClient(mc -> Together.pretend = true);
+		}
+		shot("together-closed");
+		click("open");
+		c.waitTicks(2);
+		c.takeScreenshot("together-opening");
+		wait(mc -> Together.state(mc) != Together.State.OPENING);
+		System.out.println("OXYGEN test: together is " + c.computeOnClient(Together::state) + " at " + Together.address());
+		shot("together-open");
+		if (c.computeOnClient(Together::state) != Together.State.OPEN) throw new AssertionError("The world is not open: " + Together.problem());
+		UUID id = UUID.nameUUIDFromBytes("Maple".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+		if (Together.knock(new NameAndId(id, "Maple")) == null) throw new AssertionError("Somebody came in without a yes");
+		Together.knock(new NameAndId(UUID.nameUUIDFromBytes(new byte[]{1}), "Juno"));
+		shot("together-asked");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		c.waitTicks(5);
+		c.takeScreenshot("together-door");
+		c.getInput().pressKey(InputConstants.KEY_Y);
+		c.waitTicks(4);
+		if (Together.knock(new NameAndId(id, "Maple")) != null) throw new AssertionError("The one who was let in can't come in");
+		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
+		c.waitTicks(20);
+		c.takeScreenshot("together-pause-open");
+		c.runOnClient(mc -> mc.gui.setScreen(new TogetherScreen(null)));
+		c.waitTicks(3);
+		click("copy");
+		shot("together-copied");
+		click("close");
+		c.waitTicks(3);
+		if (c.computeOnClient(mc -> mc.getSingleplayerServer().isPublished())) throw new AssertionError("The world is still open");
+		c.runOnClient(mc -> mc.keyboardHandler.setClipboard("quiet-maple.eu-central.e4mc.link"));
+		c.runOnClient(mc -> mc.gui.setScreen(new ServersScreen(null)));
+		shot("together-join");
+		c.runOnClient(mc -> mc.keyboardHandler.setClipboard(""));
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		c.runOnClient(mc -> Together.pretend = false);
+		set("together.friends", null);
 	}
 
 	/** The block outline: its settings, every way it can look in the world, how it glides to the next block, and mining. */
@@ -1185,6 +1247,7 @@ public class ScreensTest implements FabricClientGameTest {
 					case "outlines" -> outlines(world);
 					case "lenses" -> lenses(world);
 					case "bags" -> bags(world);
+					case "together" -> together(world);
 					case "photos" -> photos(world);
 					case "helpers" -> helpers(world);
 					default -> throw new AssertionError("There is no part called " + part);

@@ -14,6 +14,7 @@ import io.github.schoolmcst.oxygen.cosmetics.Wear;
 import io.github.schoolmcst.oxygen.features.Crosshair;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
+import io.github.schoolmcst.oxygen.features.Lens;
 import io.github.schoolmcst.oxygen.features.HudEditor;
 import io.github.schoolmcst.oxygen.features.HudFeature;
 import io.github.schoolmcst.oxygen.features.Option;
@@ -284,12 +285,27 @@ public final class ClientMenu extends OxScreen {
 		ui.small(ui.trimSmall(open.blurb, cw - 90), cx + 47, cy + 13, Skin.MUTED);
 		ui.toggle("sheetsw", open.on(), cx + cw - 30, cy + 4);
 		ui.zone("sheetswitch", cx + cw - 33, cy + 1, 26, 17, () -> open.set(!open.on()));
+		if (open.group == Feature.Group.VIEW && minecraft.level != null) {
+			ui.button("peek", Sign.EYE, null, cx + cw - 58, cy, 19, 19, Ui.Kind.GLASS, true, () -> peeking = true);
+			if (ui.hover(cx + cw - 58, cy, 19, 19)) ui.tip("Hold to see the game");
+		}
 		if (open == Features.OUTLINE) {
 			outline(ui);
 			return;
 		}
-		int y = cy + 30;
-		for (Option o : open.options()) y = option(ui, o, y);
+		int top = cy + 30, high = ch - 30, all = cw;
+		if (open == Features.DEPTH && cw >= 300) { // you, to see what it does
+			int side = Math.min(130, cw / 3);
+			ui.pane(cx + cw - side, top, side, high, 1, 0);
+			turn += 0.35f;
+			float tall = Math.min(high * 0.84f, side * 1.5f);
+			Person.draw(ui.g, cx + cw - side / 2f, top + high / 2f + tall * 0.52f, tall, turn, 0, 0);
+			cw -= side + 8;
+		}
+		int y = top - ui.startScroll("sheet" + open.id, cx, top, cw, high + FOOT), start = y, inner = cw;
+		cw -= 7; // room for the bar at the side
+		if (open == Features.COLORS) y = looks(ui, y);
+		for (Option o : open.options()) if (!(open == Features.COLORS && o instanceof Option.Pick)) y = option(ui, o, y);
 		if (open instanceof HudFeature h) {
 			y = row(ui, "Size", y);
 			ui.slider("size", cx + cw - 152, y - 20, 110, (h.scale() - 0.5) / 2.5, v -> h.resize((float) (0.5 + v * 2.5)));
@@ -299,7 +315,39 @@ public final class ClientMenu extends OxScreen {
 				minecraft.gui.setScreen(new HudEditor(this));
 			});
 			ui.button("rs", "Put it back", cx + 78, y + 6, 82, 19, Ui.Kind.GLASS, true, h::resetPlace);
+			y += 31;
 		}
+		cw = inner;
+		ui.endScroll("sheet" + open.id, cx, top, cw, high + FOOT, y - 4 - start, FOOT);
+		cw = all;
+	}
+
+	private static final Identifier LOOKS = Oxygen.id("textures/gui/looks.png");
+
+	/** One small scene in every look. tools/looks.py mixes them with the same numbers as the game. */
+	private int looks(Ui ui, int y) {
+		int row = cw >= 300 ? 5 : 4, gap = 6, wide = (cw - (row - 1) * gap) / row, high = wide * 11 / 18, n = Lens.LOOKS.size(), now = Math.floorMod(Config.integer("f.colors.look", 1), n);
+		for (int i = 0; i < n; i++) {
+			int look = i, x = cx + i % row * (wide + gap), ty = y + i / row * (high + 19);
+			boolean on = i == now && open.on();
+			float t = ui.anim("look" + i, ui.hover(x, ty, wide, high + 13), 16);
+			ui.image(LOOKS, x, ty, wide, high, i % 5 * 216, i / 5 * 132, 216, 132, 1080, (n + 4) / 5 * 132, Skin.white(0.86f + 0.14f * Math.max(t, on ? 1 : 0)));
+			if (on) ui.lit(x - 1, ty - 1, wide + 2, high + 2, wide / 14f, 0, 1);
+			ui.center(Skin.small(Lens.LOOKS.get(i).name()), x + wide / 2, ty + high + 4, on ? Skin.TEXT : Skin.MUTED);
+			ui.zone("look" + i, x, ty, wide, high + 13, () -> {
+				Config.set("f.colors.look", look);
+				open.set(true);
+			});
+		}
+		return y + (n + row - 1) / row * (high + 19) + 4;
+	}
+
+	/** While the eye is held down, there is only the game. */
+	private boolean peeking;
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor g) {
+		if (!peeking) super.extractBackground(g);
 	}
 
 	private OutlineView island;
@@ -585,6 +633,13 @@ public final class ClientMenu extends OxScreen {
 	/** Lies over the page: where a new skin comes from, or whether one may go. */
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g) {
+		if (peeking) {
+			ui.begin(g);
+			ui.pane(width / 2f - 58, height - 34, 116, 18, 1, 0);
+			ui.center(Skin.small("Let go to come back"), width / 2, height - 29, Skin.TEXT);
+			ui.end(width, height);
+			return;
+		}
 		if (!adding && !asking && leaving == null) {
 			super.extractRenderState(g);
 			return;
@@ -843,6 +898,7 @@ public final class ClientMenu extends OxScreen {
 	@Override
 	public boolean mouseReleased(MouseButtonEvent e) {
 		turning = false;
+		peeking = false;
 		return super.mouseReleased(e);
 	}
 }

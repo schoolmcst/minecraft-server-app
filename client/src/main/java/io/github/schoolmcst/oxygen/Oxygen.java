@@ -17,6 +17,7 @@ import io.github.schoolmcst.oxygen.menu.PauseButtons;
 import io.github.schoolmcst.oxygen.menu.QuickWheel;
 import io.github.schoolmcst.oxygen.servers.Again;
 import io.github.schoolmcst.oxygen.servers.LastPlayed;
+import io.github.schoolmcst.oxygen.servers.Together;
 import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.worlds.WorldPacks;
 import io.github.schoolmcst.oxygen.photo.StudioScreen;
@@ -52,6 +53,7 @@ public final class Oxygen implements ClientModInitializer {
 	public static KeyMapping danceKey;
 	public static KeyMapping photoKey;
 	public static KeyMapping quickKey;
+	public static KeyMapping letInKey;
 
 	public static Identifier id(String path) { return Identifier.fromNamespaceAndPath(ID, path); }
 
@@ -83,6 +85,7 @@ public final class Oxygen implements ClientModInitializer {
 		danceKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.dance", InputConstants.KEY_X, keys));
 		photoKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.photo", InputConstants.KEY_F8, keys));
 		quickKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.quick", InputConstants.KEY_H, keys));
+		letInKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.letin", InputConstants.KEY_Y, keys));
 
 		HudElementRegistry.addLast(id("hud"), HudLayer::draw);
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, Crosshair::replace);
@@ -101,6 +104,7 @@ public final class Oxygen implements ClientModInitializer {
 			guard("Trails", () -> Cosmetics.tickTrails(mc));
 			guard("New Year", () -> NewYear.tick(mc));
 			guard("Modded world", () -> WorldPacks.tick(mc));
+			guard("Playing together", () -> Together.tick(mc));
 			if (mc.level != null) guard("Landscape", Sky::rest);
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Config.save());

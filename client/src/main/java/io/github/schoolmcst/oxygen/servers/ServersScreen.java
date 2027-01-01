@@ -26,7 +26,7 @@ public final class ServersScreen extends OxScreen {
 	private final ServerRows list = new ServerRows();
 	private boolean loaded, adding;
 	private EditBox name, address;
-	private String note;
+	private String note, copied;
 
 	private static WeakReference<Screen> full = new WeakReference<>(null);
 
@@ -58,6 +58,7 @@ public final class ServersScreen extends OxScreen {
 	@Override
 	protected void init() {
 		if (!loaded) load();
+		copied = Together.copied(minecraft);
 		String n = name == null ? "" : name.getValue(), a = address == null ? "" : address.getValue();
 		int w = 236, x = (width - w) / 2 + 25, y = height / 2 - 29;
 		name = box(x, y, w - 50, "Name", 60);
@@ -136,6 +137,17 @@ public final class ServersScreen extends OxScreen {
 		if (ui.hover(bx - 19, top + 11, 19, 19)) ui.tip("Ask again who is on");
 
 		int ly = top + 40, lh = h - 41;
+		if (copied != null) { // a friend has sent the address of their world
+			int cx = x + 12, cw = w - 24;
+			ui.slab(cx, ly, cw, 30, 6, Skin.alpha(Skin.SUN, 0.10f));
+			ui.lit(cx, ly, cw, 30, 6, 0, 1);
+			ui.sign(Sign.LINK, cx + 15, ly + 15, 13, Skin.TEXT);
+			ui.text(Skin.heavy("Join your friend's world"), cx + 29, ly + 6, Skin.TEXT);
+			ui.small(ui.trimSmall("You copied " + copied, cw - 110), cx + 29, ly + 17, Skin.MUTED);
+			ui.button("friend", "Join", cx + cw - 62, ly + 6, 56, 18, Ui.Kind.PRIMARY, true, () -> join(minecraft, this, new ServerData("A friend's world", copied, ServerData.Type.OTHER)));
+			ly += 36;
+			lh -= 36;
+		}
 		List<ServerRows.Row> rows = list.rows;
 		if (rows.isEmpty()) {
 			ui.sign(Sign.RACK, width / 2f, top + h / 2f - 28, 32, Skin.white(0.5f));

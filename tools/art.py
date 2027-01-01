@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path[1:1] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scene')]
-import badge, cloth, garden, icons, letters, outline, pixel, signs, wear
+import badge, cloth, garden, icons, letters, looks, outline, pixel, signs, wear
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'src', 'main', 'resources')
 A = os.path.join(ROOT, 'assets', 'oxygen')
@@ -629,7 +629,7 @@ def words():
     os.makedirs(os.path.join(A, 'lang'), exist_ok=True)
     with open(os.path.join(A, 'lang', 'en_us.json'), 'w') as o:
         json.dump({'key.category.oxygen.keys': 'OXYGEN', 'key.oxygen.menu': 'Open the OXYGEN menu', 'key.oxygen.zoom': 'Zoom', 'key.oxygen.waypoint': 'Mark this place', 'key.oxygen.stopwatch': 'Stopwatch', 'key.oxygen.dance': 'Dance (hold)', 'key.oxygen.photo': 'Photo mode',
-                   'key.oxygen.quick': 'Quick messages (hold)'}, o, indent='\t')
+                   'key.oxygen.quick': 'Quick messages (hold)', 'key.oxygen.letin': 'Let a friend into my world'}, o, indent='\t')
 
 
 def launcher():
@@ -668,5 +668,5 @@ def check():
 
 if __name__ == '__main__':
     check()
-    scenery(), capes(), wings(), menus(), words(), wear.write(A), garden.write(A), badge.write(A), outline.write(A), launcher()  # one of the capes is a piece of the landscape
+    scenery(), capes(), wings(), menus(), words(), wear.write(A), garden.write(A), badge.write(A), outline.write(A), looks.write(A), launcher()  # one of the capes is a piece of the landscape
     print('drawn')

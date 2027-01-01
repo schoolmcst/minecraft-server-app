@@ -23,6 +23,7 @@
 		"HintMixin",
 		"HumanoidModelMixin",
 		"ItemEntityMixin",
+		"KnockMixin",
 		"LightmapMixin",
 		"ListedNameMixin",
 		"LivingEntityRendererMixin",

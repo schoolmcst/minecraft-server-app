@@ -2,6 +2,7 @@ package io.github.schoolmcst.oxygen.features;
 
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
+import io.github.schoolmcst.oxygen.servers.Together;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Ui;
 import net.minecraft.client.Minecraft;
@@ -38,6 +39,7 @@ public final class HudLayer {
 		Oxygen.guard("Making room", () -> makeRoom(spots, game, sw, sh));
 		for (Spot p : spots) Oxygen.guard(p.f.name, () -> paint(ui, mc, p, false));
 		Oxygen.guard("New Year", () -> NewYear.draw(ui, sw, sh));
+		Oxygen.guard("Somebody at the door", () -> Together.draw(ui, mc, sw));
 	}
 
 	private static final Identifier EDGE = Oxygen.id("textures/gui/edge.png");

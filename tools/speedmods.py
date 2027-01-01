@@ -18,7 +18,10 @@ def newest(name):
     q = urllib.parse.urlencode({'loaders': '["fabric"]', 'game_versions': json.dumps([MC])})
     if name.startswith('shader:'):
         name, q = name[7:], 'loaders=%5B%22iris%22%5D'
-    return json.loads(get(f'https://api.modrinth.com/v2/project/{name}/version?{q}'))[0]
+    found = json.loads(get(f'https://api.modrinth.com/v2/project/{name}/version?{q}'))
+    if not found:  # like worlds/Modrinth.close: made for an earlier version of the same year
+        found = [v for v in json.loads(get(f'https://api.modrinth.com/v2/project/{name}/version?loaders=%5B%22fabric%22%5D')) if any(g.startswith(MC.split('.')[0] + '.') for g in v['game_versions'])]
+    return found[0]
 
 
 want = {}
