@@ -48,6 +48,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -789,27 +790,40 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitTicks(2);
 	}
 
-	/** New in game 1.0, part three: friends in a world of your own. With e4mc in the game this goes through the real service. */
+	/** New in game 1.0, part three: friends in a world of your own. This goes through the real service; when that doesn't answer, the pages are looked at without it. */
 	private void together(TestSingleplayerContext world) {
-		boolean real = FabricLoader.getInstance().isModLoaded("e4mc");
+		set("together.friends", null);
 		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
 		c.waitTicks(20);
 		c.takeScreenshot("together-pause");
 		c.runOnClient(mc -> mc.gui.setScreen(new TogetherScreen(null)));
-		if (!real) {
-			shot("together-first");
-			c.runOnClient(mc -> Together.pretend = true);
-		}
 		shot("together-closed");
+		world.getServer().runOnServer(s -> s.setUsesAuthentication(false)); // there are no Microsoft accounts here
 		click("open");
-		c.waitTicks(2);
+		c.takeScreenshot("together-getting");
+		wait(mc -> Together.state(mc) != Together.State.GETTING);
+		c.waitTicks(3);
 		c.takeScreenshot("together-opening");
-		wait(mc -> Together.state(mc) != Together.State.OPENING);
-		System.out.println("OXYGEN test: together is " + c.computeOnClient(Together::state) + " at " + Together.address());
-		shot("together-open");
-		if (c.computeOnClient(Together::state) != Together.State.OPEN) throw new AssertionError("The world is not open: " + Together.problem());
+		for (int i = 0; i < 4; i++) wait(mc -> Together.state(mc) != Together.State.OPENING);
+		Together.State st = c.computeOnClient(Together::state);
+		String at = Together.address();
+		System.out.println("OXYGEN test: together is " + st + " at " + at + ", " + Together.problem());
 		UUID id = UUID.nameUUIDFromBytes("Maple".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-		if (Together.knock(new NameAndId(id, "Maple")) == null) throw new AssertionError("Somebody came in without a yes");
+		if (st == Together.State.OPEN) {
+			String look = answer(Stranger.look(at, SharedConstants.getCurrentVersion().protocolVersion()));
+			System.out.println("OXYGEN test: from far away it looks like " + look.substring(0, Math.min(200, look.length())));
+			if (!look.contains("\"players\"")) throw new AssertionError("The address doesn't lead into the world: " + look);
+			String no = answer(Stranger.come(at, SharedConstants.getCurrentVersion().protocolVersion(), "Maple", id));
+			System.out.println("OXYGEN test: somebody at the door hears " + no);
+			if (!no.contains("has to let you in first")) throw new AssertionError("Somebody came in without a yes: " + no);
+		} else {
+			shot("together-trouble");
+			c.runOnClient(Together::close);
+			c.runOnClient(mc -> Together.pretend = true);
+			c.runOnClient(Together::open);
+			if (Together.knock(new NameAndId(id, "Maple")) == null) throw new AssertionError("Somebody came in without a yes");
+		}
+		shot("together-open");
 		Together.knock(new NameAndId(UUID.nameUUIDFromBytes(new byte[]{1}), "Juno"));
 		shot("together-asked");
 		c.runOnClient(mc -> mc.gui.setScreen(null));
@@ -818,6 +832,11 @@ public class ScreensTest implements FabricClientGameTest {
 		c.getInput().pressKey(InputConstants.KEY_Y);
 		c.waitTicks(4);
 		if (Together.knock(new NameAndId(id, "Maple")) != null) throw new AssertionError("The one who was let in can't come in");
+		if (st == Together.State.OPEN) {
+			String yes = answer(Stranger.come(at, SharedConstants.getCurrentVersion().protocolVersion(), "Maple", id));
+			System.out.println("OXYGEN test: after a yes the door says " + yes);
+			if (!yes.equals("2") && !yes.equals("3")) throw new AssertionError("The one who was let in can't come in: " + yes);
+		}
 		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
 		c.waitTicks(20);
 		c.takeScreenshot("together-pause-open");
@@ -826,8 +845,12 @@ public class ScreensTest implements FabricClientGameTest {
 		click("copy");
 		shot("together-copied");
 		click("close");
-		c.waitTicks(3);
+		shot("together-again");
 		if (c.computeOnClient(mc -> mc.getSingleplayerServer().isPublished())) throw new AssertionError("The world is still open");
+		if (st == Together.State.OPEN) {
+			String gone = answer(Stranger.look(at, SharedConstants.getCurrentVersion().protocolVersion()));
+			System.out.println("OXYGEN test: once it is closed it looks like " + gone.substring(0, Math.min(160, gone.length())));
+		}
 		c.runOnClient(mc -> mc.keyboardHandler.setClipboard("quiet-maple.eu-central.e4mc.link"));
 		c.runOnClient(mc -> mc.gui.setScreen(new ServersScreen(null)));
 		shot("together-join");
@@ -835,6 +858,13 @@ public class ScreensTest implements FabricClientGameTest {
 		c.runOnClient(mc -> mc.gui.setScreen(null));
 		c.runOnClient(mc -> Together.pretend = false);
 		set("together.friends", null);
+	}
+
+	/** Waits for somebody far away while the game goes on. */
+	private String answer(java.util.concurrent.CompletableFuture<String> from) {
+		wait(mc -> from.isDone());
+		wait(mc -> from.isDone());
+		return from.getNow("no answer");
 	}
 
 	/** The block outline: its settings, every way it can look in the world, how it glides to the next block, and mining. */

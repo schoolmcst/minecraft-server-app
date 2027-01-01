@@ -25,6 +25,7 @@
 		"ItemEntityMixin",
 		"KnockMixin",
 		"LightmapMixin",
+		"ListenerMixin",
 		"ListedNameMixin",
 		"LivingEntityRendererMixin",
 		"MouseHandlerMixin",

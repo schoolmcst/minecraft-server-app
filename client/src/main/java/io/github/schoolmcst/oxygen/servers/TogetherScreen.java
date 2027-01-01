@@ -11,6 +11,8 @@ import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /** The page for it: set it up, open the world, send the address, and say who may come in. */
 public final class TogetherScreen extends OxScreen {
@@ -25,39 +27,39 @@ public final class TogetherScreen extends OxScreen {
 			return;
 		}
 		Together.State st = Together.state(minecraft);
-		int w = Math.min(330, width - 24), h = Math.min(st == Together.State.OPEN ? 226 : 186, height - 16), x = (width - w) / 2, y = (height - h) / 2;
+		int w = Math.min(330, width - 24), h = Math.min(228, height - 16), x = (width - w) / 2, y = (height - h) / 2;
 		ui.page(x, y, w, h);
 		header(ui, "Play together", ui.trimSmall(minecraft.getSingleplayerServer().getWorldData().getLevelName(), w - 80), x + 12, y + 12);
-		int cx = x + 16, cw = w - 32, cy = y + 44, by = y + h - 33;
+		int cx = x + 16, cw = w - 32, cy = y + 46, by = y + h - 33;
 		switch (st) {
-			case MISSING -> {
-				point(ui, Sign.LINK, "Your world gets an address for friends. No server needed.", cx, cy, cw);
-				point(ui, Sign.USER, "Nobody gets in before you say yes.", cx, cy + 24, cw);
-				point(ui, Sign.CLOUD, "It runs over e4mc, a free mod and service by other people. The game restarts once to add it.", cx, cy + 48, cw);
-				if (Together.busy) {
-					ui.bar(cx, by + 6, cw, 7, Together.share);
-					ui.small(Together.share < 1 ? "Getting e4mc…" : "Starting the game again…", cx, by - 7, Skin.MUTED);
-				} else {
-					if (Together.hadTrouble()) ui.small(ui.trimSmall(Together.problem(), cw), cx, by - 13, Skin.WARN);
-					ui.button("get", "Set it up", x + w - 112, by, 98, 19, Ui.Kind.PRIMARY, true, () -> Together.get(minecraft));
-				}
-			}
 			case CLOSED, TROUBLE -> {
-				if (st == Together.State.TROUBLE) ui.wrap(Together.problem(), cx, cy, cw, Skin.WARN, 2);
-				else ui.wrap("Open this world, send the address to your friends, and they can join from anywhere.", cx, cy, cw, Skin.MUTED, 2);
-				int ry = flip(ui, "Ask me before somebody gets in", "together.ask", true, cx, cy + 28, cw);
-				flip(ui, "Friends may use cheats", "together.cheats", false, cx, ry, cw);
-				ui.button("open", st == Together.State.TROUBLE ? "Try again" : "Open my world", x + w - 126, by, 112, 19, Ui.Kind.PRIMARY, true, () -> {
-					Together.close(minecraft);
-					Together.open(minecraft);
-				});
+				if (st == Together.State.TROUBLE) {
+					ui.slab(cx, cy, cw, 42, 6, Skin.alpha(Skin.WARN, 0.10f));
+					ui.frame(cx, cy, cw, 42, 6, Skin.alpha(Skin.WARN, 0.45f));
+					ui.wrap(Together.problem(), cx + 12, cy + 10, cw - 24, Skin.TEXT, 2);
+				} else {
+					point(ui, Sign.LINK, "Friends join this world from anywhere. No server needed.", cx, cy, cw);
+					point(ui, Sign.USER, "They need nothing but the game, in the same version.", cx, cy + 23, cw);
+				}
+				int ry = flip(ui, "Ask me before somebody gets in", "together.ask", true, cx, cy + 50, cw);
+				ry = flip(ui, "Friends may use cheats", "together.cheats", false, cx, ry, cw);
+				Map<UUID, String> in = Together.friends();
+				if (!in.isEmpty()) {
+					int bw = ui.button("forget", "Ask again", cx + cw - 62, ry + 1, 62, 15, Ui.Kind.GHOST, true, Together::forget);
+					ui.small(ui.trimSmall(String.join(", ", in.values()) + (in.size() == 1 ? " comes" : " come") + " in without asking", cw - bw - 8), cx + 2, ry + 5, Skin.MUTED);
+				}
+				ui.small(ui.trimSmall("Runs over e4mc, a free service by others", cw - 124), cx, by + 7, Skin.white(0.45f));
+				ui.button("open", st == Together.State.TROUBLE ? "Try again" : "Open my world", x + w - 126, by, 112, 19, Ui.Kind.PRIMARY, true, () -> Together.open(minecraft));
 			}
-			case OPENING -> {
-				ui.wrap("Getting an address for your world…", cx, cy + 20, cw, Skin.TEXT, 1);
+			case GETTING, OPENING -> {
+				boolean get = st == Together.State.GETTING;
+				ui.center(Skin.heavy(get ? "Getting what this needs" : "Getting an address"), x + w / 2, cy + 34, Skin.TEXT);
+				ui.center(Skin.small(get ? "Only the first time, about 4 MB" : "This takes a few seconds"), x + w / 2, cy + 48, Skin.MUTED);
 				float p = (float) (0.5 + 0.5 * Math.sin(System.nanoTime() / 4e8));
-				ui.bar(cx, cy + 40, cw, 7, 0);
-				ui.lit(cx + (cw - 50) * p, cy + 40, 50, 7, 3.5f, 1f, 0f);
-				ui.button("stop", "Stop", x + 14, by, 60, 19, Ui.Kind.GLASS, true, () -> Together.close(minecraft));
+				ui.bar(cx + 30, cy + 66, cw - 60, 7, get ? Together.share() : 0);
+				if (!get) ui.lit(cx + 30 + (cw - 110) * p, cy + 66, 50, 7, 3.5f, 1, 0);
+				else return;
+				ui.button("stop", "Stop", x + w / 2 - 35, by, 70, 19, Ui.Kind.GLASS, true, () -> Together.close(minecraft));
 			}
 			case OPEN -> open(ui, x, w, cx, cy, cw, by);
 		}

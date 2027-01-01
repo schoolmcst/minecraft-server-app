@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Starts the same game again with another folder and set of mods, the way the Minecraft Launcher started this one. */
-public final class Relaunch {
+final class Relaunch {
 	private Relaunch() { }
 
 	private static final String KNOT = "net.fabricmc.loader.impl.launch.knot.KnotClient";
@@ -88,7 +88,7 @@ public final class Relaunch {
 		return first.startsWith("net.fabricmc.") ? first : KNOT;
 	}
 
-	public static Process start(WorldPacks.Pack pack) throws IOException {
+	static Process start(WorldPacks.Pack pack) throws IOException {
 		if (pack != null) copySettings(pack);
 		Config.save();
 		List<String> cmd = command(pack);

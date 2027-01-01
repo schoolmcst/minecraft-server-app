@@ -66,17 +66,6 @@ public final class Modrinth {
 
 	public static String title(String project) throws IOException, InterruptedException { return str(json("/project/" + enc(project)).getAsJsonObject(), "title"); }
 
-	/** The newest finished version for a Minecraft version of the same year. For mods that work with new ones before they say so. Null when there is none. */
-	public static File close(String project, String minecraft, String loader) throws IOException, InterruptedException {
-		String year = minecraft.substring(0, minecraft.indexOf('.') + 1);
-		for (JsonElement e : json("/project/" + enc(project) + "/version?loaders=" + enc("[\"" + loader + "\"]")).getAsJsonArray()) {
-			JsonObject v = e.getAsJsonObject();
-			if (!"release".equals(str(v, "version_type"))) continue;
-			for (JsonElement g : v.getAsJsonArray("game_versions")) if (g.getAsString().startsWith(year)) return newest(project, g.getAsString(), loader);
-		}
-		return null;
-	}
-
 	/** The newest finished version for this Minecraft version, or a test version if there is nothing else. Null when there is none. */
 	public static File newest(String project, String minecraft, String loader) throws IOException, InterruptedException {
 		JsonArray a = json("/project/" + enc(project) + "/version?game_versions=" + enc("[\"" + minecraft + "\"]") + (loader == null ? "" : "&loaders=" + enc("[\"" + loader + "\"]"))).getAsJsonArray();
