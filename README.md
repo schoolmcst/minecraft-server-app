@@ -109,7 +109,8 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
   Culling and others, or Embeddium on older Forge) and tells Java how to use its memory well. They only change how fast the game is,
   not how it plays. For Forge on 1.21 and newer there are hardly any; Fabric and NeoForge are much faster there.
 - **The best mods**, picked by hand, with pictures and in plain words: light in your hand, voice chat, caves that echo, every recipe, a much further view. One click each,
-  or a whole set like **Beautiful world**. They work in every world and on every server, and we start the game with all of them at once to see that they get along.
+  or a whole set like **Beautiful world**. They change what you see and hear and not the world, so they work nearly everywhere; where one needs more, it says so.
+  We start the game with all of them at once to see that they get along.
 
 ![The best mods: three sets with one click each, and mods with pictures and plain words](docs/best.png)
 
