@@ -1,17 +1,20 @@
 {
   "launcher": {
-    "version": "0.7.1",
+    "version": "0.7.2",
     "file": "oxygen-launcher.jar",
-    "sha256": "23249c7cee1bcdf9c190ed60f242b53c187d1d88f7d368df9de8564c13ebe55b"
+    "sha256": "1be6a9d994214ecc1f08ef65c2d780cfabc082a96431c4e22190311b2d9b8c05"
   },
   "clients": {
     "26.4.1": {
-      "version": "0.7.1",
-      "file": "oxygen-client-0.7.1-mc26.4.1.jar",
-      "sha256": "cc9c1aa3bdb3513d1d62cd5c39f148e60547a710964b926e7a35ea6e2f28f8ce"
+      "version": "0.8.0",
+      "file": "oxygen-client-0.8.0-mc26.4.1.jar",
+      "sha256": "79afa9614d49a365af818432f8191b3da0f85295bad16a32fdd7d01d028db561"
     }
   },
   "notes": [
-    "The Surprise me button next to your character now works with the mouse. Before, only the keyboard could press it."
+    "Photo mode: press F8 in the game, strike a pose, pick the light, then give the picture a look and a frame.",
+    "Auras for the ground at your feet, 8 more dances and 16 poses. Press Show friends again and they see your aura.",
+    "New to switch on: What is this?, faces in the chat, quick messages, hit color, smaller hand and more.",
+    "In the launcher, the brush on a screenshot gives it a look and a frame, too."
   ]
 }
