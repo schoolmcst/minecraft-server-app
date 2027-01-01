@@ -1606,6 +1606,9 @@ public class ScreensTest implements FabricClientGameTest {
 			photos(world);
 			helpers(world);
 			outlines(world);
+			lenses(world);
+			bags(world);
+			together(world);
 			world.getServer().runCommand("gamemode survival @p");
 			world.getServer().runCommand("setblock ~ ~ ~ minecraft:fire");
 			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~ minecraft:lava");
