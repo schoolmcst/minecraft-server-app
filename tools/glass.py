@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inventories, the hotbar and the messages at the corner in dark glass, drawn from the places of their slots, four times as fine as the game's own pictures.
+"""Inventories, advancements, the hotbar and the messages at the corner in dark glass, drawn from the places of their slots, four times as fine as the game's own pictures.
       textures/glass/<name>.png      the back of one kind of inventory, laid out like the game's own picture of it
       textures/glass/parts.png       everything that is drawn on top: buttons, tabs, what shows how far something is
       glass.json                     where each part is on that sheet
@@ -81,6 +81,12 @@ def horse(): return panel(176, 166) + deep(25, 17, 79, 71) + yours(84)
 def book(): return panel(147, 166, 1, 1) + sign('search', 18, 20, 11, a=.6)
 
 
+def window():
+    """The page of the advancements has a hole in the middle, the game draws the tree behind it."""
+    def around(x0, y0, x1, y1, r): return f'M{x0 + r} {y0}H{x1 - r}a{r} {r} 0 0 1 {r} {r}V{y1 - r}a{r} {r} 0 0 1 {-r} {r}H{x0 + r}a{r} {r} 0 0 1 {-r} {-r}V{y0 + r}a{r} {r} 0 0 1 {r} {-r}z'
+    return f'<path fill-rule="evenodd" d="{around(0, 0, 252, 140, 7)}{around(9, 18, 243, 131, 4)}" fill="#13162A" fill-opacity=".96"/>' + pane(0, 0, 252, 140, 7, '#fff', 0, .18) + pane(8.5, 17.5, 243.5, 131.5, 4.5, '#fff', 0, .2)
+
+
 BACKS = {
     'inventory': lambda: panel(176, 166) + rows(8, 8, 1, 4) + slot(77, 62) + deep(25, 7, 76, 79) + rows(98, 18, 2, 2) + arrow(135, 29, 16, 13) + slot(154, 28) + yours(84),
     'crafting_table': lambda: panel(176, 166) + rows(30, 17, 3, 3) + arrow(90, 35) + large(124, 35) + yours(84),
@@ -106,6 +112,7 @@ BACKS = {
     'creative_inventory/tab_item_search': lambda: panel(195, 136) + deep(80, 4, 170, 16, 3) + rows(9, 18, 9, 5) + rows(9, 112, 9, 1) + deep(174, 17, 188, 129, 3.5),
     'creative_inventory/tab_inventory': lambda: panel(195, 136) + slot(54, 6) + slot(54, 33) + slot(108, 6) + slot(108, 33) + slot(35, 20) + deep(73, 6, 105, 49) + rows(9, 54, 9, 3) + rows(9, 112, 9, 1) + slot(173, 112) + sign('cross', 181, 120, 12, RED, .8),
     'recipe_book': book,
+    'advancements/window': window,
 }
 WIDE = {'villager': 512}  # all others are 256 by 256, like the game's
 
@@ -122,7 +129,7 @@ def tab(w, h, side, a, line):
     """Rounded on the side that points away from the inventory, open on the other one."""
     r = 6
     d = {'top': f'M1 {h}V{4 + r}a{r} {r} 0 0 1 {r} {-r}H{w - 1 - r}a{r} {r} 0 0 1 {r} {r}V{h}', 'bottom': f'M1 0V{h - 4 - r}a{r} {r} 0 0 0 {r} {r}H{w - 1 - r}a{r} {r} 0 0 0 {r} {-r}V0',
-         'left': f'M{w} 1H{3 + r}a{r} {r} 0 0 0 {-r} {r}V{h - 1 - r}a{r} {r} 0 0 0 {r} {r}H{w}'}[side]
+         'left': f'M{w} 1H{3 + r}a{r} {r} 0 0 0 {-r} {r}V{h - 1 - r}a{r} {r} 0 0 0 {r} {r}H{w}', 'right': f'M0 1H{w - 3 - r}a{r} {r} 0 0 1 {r} {r}V{h - 1 - r}a{r} {r} 0 0 1 {-r} {r}H0'}[side]
     return f'<path d="{d}" fill="#13162A" fill-opacity="{a}"/>', f'<path d="{d}" fill="none" stroke="#fff" stroke-opacity="{line}" stroke-width="{.5 if line < 1 else 1}"/>'
 
 
@@ -257,6 +264,26 @@ def parts():
         part(b + kind + '_highlighted', 24, 24, tile(24, 24, a=.16), ring(24, 24))
         part(b + kind + '_disabled', 24, 24, tile(24, 24, a=.13, line=.4, ink=RED, fill=RED))
         part(b + kind + '_disabled_highlighted', 24, 24, tile(24, 24, a=.22, line=.4, ink=RED, fill=RED), ring(24, 24))
+
+
+    b = 'advancements/'
+    for side, like, ends, w, h, move in (('above', 'top', ('left', 'middle', 'right'), 28, 32, ''), ('below', 'bottom', ('left', 'middle', 'right'), 28, 32, 'translate(0 4)'),
+                                         ('left', 'left', ('top', 'middle', 'bottom'), 32, 28, ''), ('right', 'right', ('top', 'middle', 'bottom'), 32, 28, 'translate(4 0)')):
+        flat = side in ('above', 'below')
+        fill, line = tab(28, 28, like, .72, .14)
+        lit, edge = tab(28, 28, like, .925, 1)
+        names = [b + f'tab_{side}_{e}' for e in ends]
+        part(' '.join(names), w, h, f'<g transform="{move}">{fill}{line}</g>')
+        part(' '.join(n + '_selected' for n in names), w, h, f'<g transform="{move}">{lit}</g>', f'<g transform="{move}">{edge}</g>')
+    star = 'M13 1L16.6 4.4L21.5 4.5L21.6 9.4L25 13L21.6 16.6L21.5 21.5L16.6 21.6L13 25L9.4 21.6L4.5 21.5L4.4 16.6L1 13L4.4 9.4L4.5 4.5L9.4 4.4z'
+    shapes = {'task': '<rect x="2" y="2" width="22" height="22" rx="5" {}/>', 'goal': '<circle cx="13" cy="13" r="11.5" {}/>', 'challenge': f'<path d="{star}" stroke-linejoin="round" {{}}/>'}
+    for n, shape in shapes.items():
+        dark = shape.format('fill="#13162A" fill-opacity=".94" stroke="#fff" stroke-opacity=".34" stroke-width=".8"')
+        part(b + n + '_frame_unobtained', 26, 26, dark)
+        part(b + n + '_frame_obtained', 26, 26, shape.format('fill="#13162A"'), shape.format('fill="#fff" fill-opacity=".62" stroke="#fff" stroke-width="1"'))
+    part(b + 'box_unobtained', 32, 26, pane(0, 0, 32, 26, 5, '#2B3658', 1, .3), border=8)
+    part(b + 'box_obtained', 32, 26, pane(0, 0, 32, 26, 5, '#13162A', 1, 0), pane(0, 0, 32, 26, 5, '#fff', .55, .9), border=8)
+    part(b + 'title_box', 32, 20, pane(0, 0, 32, 20, 5, '#13162A', .98, .26), border=8)
 
 
 # ---------------------------------------------------------------- making pictures of it

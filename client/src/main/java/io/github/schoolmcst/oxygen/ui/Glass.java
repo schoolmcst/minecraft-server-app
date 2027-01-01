@@ -9,6 +9,7 @@ import io.github.schoolmcst.oxygen.Oxygen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.BeaconScreen;
 import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
@@ -44,7 +45,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Inventories, the hotbar and the messages at the corner in dark glass (tools/glass.py). The game draws them as always and only gets other pictures, so slots and buttons stay where they are.
+ * Inventories, advancements, the hotbar and the messages at the corner in dark glass (tools/glass.py). The game draws them as always and only gets other pictures, so slots and buttons stay where they are.
  * Where a server or a resource pack brings a picture of its own for one, that one stays as it is.
  */
 public final class Glass {
@@ -58,7 +59,7 @@ public final class Glass {
 			Map.entry(CartographyTableScreen.class, "cartography_table"), Map.entry(LoomScreen.class, "loom"), Map.entry(StonecutterScreen.class, "stonecutter"),
 			Map.entry(EnchantmentScreen.class, "enchanting_table"), Map.entry(BrewingStandScreen.class, "brewing_stand"), Map.entry(BeaconScreen.class, "beacon"),
 			Map.entry(MerchantScreen.class, "villager"), Map.entry(HorseInventoryScreen.class, "horse"), Map.entry(NautilusInventoryScreen.class, "nautilus"),
-			Map.entry(CrafterScreen.class, "crafter"), Map.entry(CreativeModeInventoryScreen.class, "creative_inventory/tab_items"));
+			Map.entry(CrafterScreen.class, "crafter"), Map.entry(CreativeModeInventoryScreen.class, "creative_inventory/tab_items"), Map.entry(AdvancementsScreen.class, "advancements/window"));
 
 	/** One drawing on the sheet with the parts, in the game's units. With a border, only its middle gets longer; an accent is white there and gets the color of the menus. */
 	private record Piece(int x, int y, int w, int h, int border, boolean accent) { }
@@ -94,7 +95,7 @@ public final class Glass {
 		String kind = on() ? KINDS.get(screen.getClass()) : null;
 		if (kind == null) return;
 		look();
-		Identifier theirs = Identifier.withDefaultNamespace("textures/gui/container/" + kind + ".png");
+		Identifier theirs = Identifier.withDefaultNamespace("textures/gui/" + (kind.startsWith("advancements/") ? "" : "container/") + kind + ".png");
 		inside = !back(theirs).equals(theirs);
 	}
 
@@ -112,7 +113,12 @@ public final class Glass {
 	public static boolean card() { return card; }
 
 	/** The picture to show in place of this one. */
-	public static Identifier swap(Identifier picture) { return inside ? back(picture) : picture; }
+	public static Identifier swap(Identifier picture) {
+		if (!inside) return picture;
+		Identifier ours = back(picture);
+		if (ours.equals(picture) && picture.getPath().contains("container/creative_inventory/")) inside = false; // a mod's tab with a picture of its own, and that is light
+		return ours;
+	}
 
 	private static Identifier back(Identifier picture) { return BACKS.computeIfAbsent(picture, Glass::find); }
 

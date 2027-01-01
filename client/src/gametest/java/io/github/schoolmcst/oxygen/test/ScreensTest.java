@@ -431,6 +431,18 @@ public class ScreensTest implements FabricClientGameTest {
 		run(world, "effect give @p minecraft:speed 90 1");
 		c.waitTicks(14);
 		picture("hotbar");
+		run(world, "advancement grant @p until minecraft:story/mine_diamond");
+		run(world, "advancement grant @p only minecraft:nether/root");
+		run(world, "advancement grant @p only minecraft:adventure/root");
+		run(world, "advancement grant @p only minecraft:husbandry/root");
+		c.waitTicks(4);
+		c.getInput().pressKey(o -> o.keyAdvancements);
+		c.waitTicks(4);
+		picture("advancements");
+		c.getInput().setCursorPos(640, 380);
+		c.waitTicks(4);
+		picture("advancements-hint");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
 		run(world, "effect clear @p");
 		run(world, "clear @p");
 		c.waitTicks(3);
