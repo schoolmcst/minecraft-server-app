@@ -460,6 +460,9 @@ public record Dance(String id, String name, float seconds, float view, Move move
 		return null;
 	}
 
+	/** One moment of it, and how much of it there is. */
+	public Step step(float t, float part) { return new Step(this, seconds <= 0 ? t : t % (seconds + 0.5f) > seconds ? 0 : t % (seconds + 0.5f), soft(part)); }
+
 	/** For the menus, where it goes on and on. {@code t} is in seconds. */
 	public Step loop(float t) { return new Step(this, seconds <= 0 ? t : t % (seconds + 0.5f) > seconds ? 0 : t % (seconds + 0.5f), 1); }
 
@@ -521,6 +524,13 @@ public record Dance(String id, String name, float seconds, float view, Move move
 		start = p.tickCount;
 		end = Float.MAX_VALUE;
 		mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+	}
+
+	/** At once, with the view that you had before. */
+	public static void stop(Minecraft mc) {
+		if (now != null && before != null && mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) mc.options.setCameraType(before);
+		now = null;
+		before = null;
 	}
 
 	private static boolean free(LocalPlayer p) {

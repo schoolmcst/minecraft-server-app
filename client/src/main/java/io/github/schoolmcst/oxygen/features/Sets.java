@@ -15,9 +15,9 @@ public final class Sets {
 	public record Kit(String id, Sign sign, String name, String blurb, List<String> features) { }
 
 	private static final List<Kit> OURS = List.of(
-			new Kit("explore", Sign.COMPASS, "Explorer", "Compass, places, biome, day", List.of("coords", "compass", "biome", "day", "clock", "waypoints")),
-			new Kit("build", Sign.CUBE, "Builder", "Outline, item count, light", List.of("coords", "held", "outline", "bright", "norain", "light", "details")),
-			new Kit("fight", Sign.BURST, "Fighter", "Keys, combo, reach, armor", List.of("keys", "cps", "combo", "reach", "armor", "potions", "ping", "lowfire", "noshake", "lowhealth")),
+			new Kit("explore", Sign.COMPASS, "Explorer", "Compass, places, biome, day", List.of("coords", "compass", "biome", "day", "clock", "waypoints", "seen")),
+			new Kit("build", Sign.CUBE, "Builder", "Outline, item count, light", List.of("coords", "held", "outline", "bright", "norain", "light", "details", "seen", "breaking")),
+			new Kit("fight", Sign.BURST, "Fighter", "Keys, combo, reach, armor", List.of("keys", "cps", "combo", "reach", "armor", "potions", "ping", "lowfire", "noshake", "lowhealth", "hitcolor", "breaking")),
 			new Kit("race", Sign.STOPWATCH, "Racer", "Stopwatch, speed, sprint", List.of("coords", "watch", "speed", "sprint", "fps")),
 			new Kit("numbers", Sign.GAUGE, "Numbers", "FPS, ping, memory", List.of("fps", "ping", "memory", "server", "played", "pings")),
 			new Kit("none", Sign.CROSS, "Nothing", "All of these off", List.of()));

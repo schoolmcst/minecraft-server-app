@@ -53,7 +53,7 @@ public final class Darkroom {
 	}
 
 	public enum Frame {
-		NONE("None"), LINE("Line"), GLASS("Glass"), INSTANT("Instant"), STRIP("Film"), CARD("Postcard"), COVER("Cover"), GARDEN("Garden"), YEAR("New Year");
+		NONE("None"), LINE("Line"), GLASS("Glass"), INSTANT("Instant"), STRIP("Film strip"), CARD("Postcard"), COVER("Cover"), GARDEN("Garden"), YEAR("New Year");
 
 		public final String label;
 
@@ -83,7 +83,7 @@ public final class Darkroom {
 	}
 
 	/** Part of a picture in another size. Going down it takes the average, so that nothing flickers. */
-	static BufferedImage scaled(BufferedImage from, int x, int y, int w, int h, int tw, int th) {
+	public static BufferedImage scaled(BufferedImage from, int x, int y, int w, int h, int tw, int th) {
 		BufferedImage at = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = at.createGraphics();
 		g.drawImage(from, 0, 0, w, h, x, y, x + w, y + h, null);

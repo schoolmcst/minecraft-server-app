@@ -4,5 +4,7 @@
 	"key.oxygen.zoom": "Zoom",
 	"key.oxygen.waypoint": "Mark this place",
 	"key.oxygen.stopwatch": "Stopwatch",
-	"key.oxygen.dance": "Dance (hold)"
+	"key.oxygen.dance": "Dance (hold)",
+	"key.oxygen.photo": "Photo mode",
+	"key.oxygen.quick": "Quick messages (hold)"
 }

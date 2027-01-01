@@ -1,6 +1,7 @@
 package io.github.schoolmcst.oxygen.mixin;
 
 import io.github.schoolmcst.oxygen.features.Features;
+import io.github.schoolmcst.oxygen.photo.Studio;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -11,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ClockMixin {
 	@Inject(method = "totalTicks", at = @At("RETURN"), cancellable = true)
 	private void oxygen$time(CallbackInfoReturnable<Long> cir) {
-		if (Features.TIME.on()) cir.setReturnValue(Math.floorDiv(cir.getReturnValueJ(), 24000L) * 24000L + Features.shownTime());
+		int studio = Studio.time();
+		if (studio >= 0 || Features.TIME.on()) cir.setReturnValue(Math.floorDiv(cir.getReturnValueJ(), 24000L) * 24000L + (studio >= 0 ? studio : Features.shownTime()));
 	}
 }

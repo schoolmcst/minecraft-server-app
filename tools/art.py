@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path[1:1] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scene')]
-import cloth, icons, letters, pixel, signs, wear
+import badge, cloth, garden, icons, letters, pixel, signs, wear
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'src', 'main', 'resources')
 A = os.path.join(ROOT, 'assets', 'oxygen')
@@ -648,6 +648,9 @@ def launcher():
     shutil.copy(os.path.join(A, 'wear.json'), RES)  # what you wear in the game, the character in the launcher wears too
     for n in ('glasswings', 'emberwings', *cloth.WINGS):
         save(Image.open(os.path.join(A, 'textures', 'cosmetic', n + '.png')).resize((156, 221), Image.LANCZOS), RES, 'wings_' + n + '.png')
+    for n in os.listdir(os.path.join(A, 'textures', 'aura')):
+        if n.endswith('.png'):
+            save(Image.open(os.path.join(A, 'textures', 'aura', n)).resize((440, 220), Image.LANCZOS), RES, 'aura_' + n)
 
 
 def check():
@@ -662,5 +665,5 @@ def check():
 
 if __name__ == '__main__':
     check()
-    scenery(), capes(), wings(), menus(), words(), wear.write(A), launcher()  # one of the capes is a piece of the landscape
+    scenery(), capes(), wings(), menus(), words(), wear.write(A), garden.write(A), badge.write(A), launcher()  # one of the capes is a piece of the landscape
     print('drawn')

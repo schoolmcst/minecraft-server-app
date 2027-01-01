@@ -12,10 +12,12 @@ import io.github.schoolmcst.oxygen.features.Waypoints;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
 import io.github.schoolmcst.oxygen.menu.DanceWheel;
 import io.github.schoolmcst.oxygen.menu.PauseButtons;
+import io.github.schoolmcst.oxygen.menu.QuickWheel;
 import io.github.schoolmcst.oxygen.servers.Again;
 import io.github.schoolmcst.oxygen.servers.LastPlayed;
 import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.worlds.WorldPacks;
+import io.github.schoolmcst.oxygen.photo.StudioScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -46,6 +48,8 @@ public final class Oxygen implements ClientModInitializer {
 	public static KeyMapping waypointKey;
 	public static KeyMapping watchKey;
 	public static KeyMapping danceKey;
+	public static KeyMapping photoKey;
+	public static KeyMapping quickKey;
 
 	public static Identifier id(String path) { return Identifier.fromNamespaceAndPath(ID, path); }
 
@@ -75,6 +79,8 @@ public final class Oxygen implements ClientModInitializer {
 
 		watchKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.stopwatch", InputConstants.KEY_J, keys)); // not K, which switches shaders in Iris
 		danceKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.dance", InputConstants.KEY_X, keys));
+		photoKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.photo", InputConstants.KEY_F8, keys));
+		quickKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.quick", InputConstants.KEY_G, keys));
 
 		HudElementRegistry.addLast(id("hud"), HudLayer::draw);
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, Crosshair::replace);
@@ -87,6 +93,8 @@ public final class Oxygen implements ClientModInitializer {
 			while (menuKey.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.FEATURES));
 			while (waypointKey.consumeClick()) if (mc.player != null) Waypoints.addHere(mc);
 			while (danceKey.consumeClick()) if (mc.gui.screen() == null && mc.player != null) mc.gui.setScreen(new DanceWheel());
+			while (quickKey.consumeClick()) if (Features.QUICK.on() && mc.gui.screen() == null && mc.player != null) mc.gui.setScreen(new QuickWheel());
+			while (photoKey.consumeClick()) if (mc.gui.screen() == null && StudioScreen.possible(mc)) mc.gui.setScreen(new StudioScreen(null));
 			guard("Dancing", () -> Dance.tick(mc));
 			guard("Trails", () -> Cosmetics.tickTrails(mc));
 			guard("New Year", () -> NewYear.tick(mc));

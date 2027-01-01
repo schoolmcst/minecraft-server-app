@@ -3,6 +3,7 @@ package io.github.schoolmcst.oxygen.mixin;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.schoolmcst.oxygen.Tell;
 import io.github.schoolmcst.oxygen.features.Clicks;
+import io.github.schoolmcst.oxygen.features.Hints;
 import io.github.schoolmcst.oxygen.features.Zoom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -22,6 +23,6 @@ public abstract class MouseHandlerMixin {
 
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void oxygen$zoom(long window, double x, double y, CallbackInfo ci) {
-		if (y != 0 && Zoom.scrolled(y)) ci.cancel();
+		if (y != 0 && (Zoom.scrolled(y) || Hints.scrolled(y))) ci.cancel();
 	}
 }

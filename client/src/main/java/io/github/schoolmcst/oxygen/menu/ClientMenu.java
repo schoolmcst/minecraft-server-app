@@ -20,6 +20,7 @@ import io.github.schoolmcst.oxygen.features.Option;
 import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.features.Quality;
 import io.github.schoolmcst.oxygen.features.Sets;
+import io.github.schoolmcst.oxygen.photo.StudioScreen;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Sign;
@@ -133,12 +134,13 @@ public final class ClientMenu extends OxScreen {
 		ui.rule(px + 1, py + BAR, pw - 2, Skin.white(0.12f));
 		boolean wide = pw >= 360;
 		int x = px + 11;
-		if (pw >= 440) x += Math.round(88 * ui.wordmark(x, py + 6.5f, 0.7f, 1f)) + 9;
+		if (pw >= 462) x += Math.round(88 * ui.wordmark(x, py + 6.5f, 0.7f, 1f)) + 9;
 		for (Page p : Page.values()) x = tab("nav" + p.name(), p.sign, p.label, page == p, wide || page == p, x, () -> show(p));
 		x = px + pw - 8 - 18;
 		square("close", Sign.CROSS, "Close", x, this::onClose);
 		square("navworlds", Sign.PICKAXE, "Modded worlds", x - 21, () -> minecraft.gui.setScreen(new PacksScreen(this)));
 		square("navservers", Sign.RACK, "Servers", x - 42, () -> minecraft.gui.setScreen(new ServersScreen(this)));
+		if (StudioScreen.possible(minecraft)) square("navphoto", Sign.PHOTO, "Photo mode", x - 63, () -> minecraft.gui.setScreen(new StudioScreen(null)));
 
 		switch (page) {
 			case FEATURES -> {
@@ -396,7 +398,11 @@ public final class ClientMenu extends OxScreen {
 			if (rail == Rail.SKINS) ui.center(Skin.small("Everybody sees this"), vx + pv / 2, ly + lh - 15, Skin.MUTED);
 			else if (rail == Rail.DANCES) {
 				if (dancing == null || minecraft.player == null) ui.center(Skin.small("Hold " + Oxygen.danceKey.getTranslatedKeyMessage().getString() + " in the game"), vx + pv / 2, ly + lh - 19, Skin.MUTED);
-				else ui.button("dodance", Sign.PLAY, dancing.still() ? "Pose" : "Dance", vx + 6, ly + lh - 26, pv - 12, 20, Ui.Kind.PRIMARY, true, () -> {
+				else {
+					ui.button("posephoto", Sign.PHOTO, null, vx + pv - 22, ly + 5, 17, 17, Ui.Kind.GLASS, true, () -> minecraft.gui.setScreen(StudioScreen.with(dancing)));
+					if (ui.hover(vx + pv - 22, ly + 5, 17, 17)) ui.tip("Take a picture of it");
+				}
+				if (dancing != null && minecraft.player != null) ui.button("dodance", Sign.PLAY, dancing.still() ? "Pose" : "Dance", vx + 6, ly + lh - 26, pv - 12, 20, Ui.Kind.PRIMARY, true, () -> {
 					Dance d = dancing;
 					onClose();
 					if (minecraft.gui.screen() == null) Dance.play(minecraft, d);
@@ -622,7 +628,7 @@ public final class ClientMenu extends OxScreen {
 		if (minecraft.player == null || rail == Rail.SKINS || rail == Rail.DANCES) {
 			float tall = Math.min(h * (rail == Rail.DANCES ? 0.62f : hat ? 0.66f : 0.74f), w * (ground ? 0.76f : 1.25f));
 			ui.g.enableScissor(x, y, x + w, y + h);
-			Person.draw(ui.g, x + w / 2f, y + h / 2f + tall * 0.54f + (hat ? h * 0.035f : 0), tall, turn, 0, 0, rail == Rail.DANCES ? dancing : null, ground ? tilt : 0.07f);
+			Person.draw(ui.g, x + w / 2f, y + h / 2f + tall * 0.54f + (hat ? h * 0.035f : 0) - (ground ? h * 0.06f : 0), tall, turn, 0, 0, rail == Rail.DANCES ? dancing : null, ground ? tilt : 0.07f);
 			ui.g.disableScissor();
 			return;
 		}
@@ -639,7 +645,7 @@ public final class ClientMenu extends OxScreen {
 			}
 			if (st instanceof AvatarRenderState a) Aura.flat(a);
 			float scale = Math.min(h / (hat ? 2.75f : 2.35f), ground ? w / 2.36f : h);
-			ui.g.entity(st, scale, new Vector3f(0, st.boundingBoxHeight / 2f + (hat ? 0.26f : 0), 0), new Quaternionf().rotateZ((float) Math.PI).rotateX(-tilt), null, x, y, x + w, y + h);
+			ui.g.entity(st, scale, new Vector3f(0, st.boundingBoxHeight / 2f + (hat ? 0.26f : 0) - (ground ? 0.22f : 0), 0), new Quaternionf().rotateZ((float) Math.PI).rotateX(-tilt), null, x, y, x + w, y + h);
 		});
 	}
 

@@ -3,6 +3,7 @@ package io.github.schoolmcst.oxygen.features;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.features.Feature.Group;
+import io.github.schoolmcst.oxygen.menu.QuickScreen;
 import io.github.schoolmcst.oxygen.menu.WaypointsScreen;
 import io.github.schoolmcst.oxygen.ui.Sign;
 import io.github.schoolmcst.oxygen.ui.Skin;
@@ -32,7 +33,7 @@ public final class Features {
 	public static final List<HudFeature> HUD = new ArrayList<>();
 	public static HudFeature POTIONS;
 	public static HudFeature STOPWATCH;
-	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK, PINGS, TNT, DETAILS, LOW_HEALTH, FLAT;
+	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK, PINGS, TNT, DETAILS, LOW_HEALTH, FLAT, HAND, HIT_COLOR, STEADY, HINTS, QUICK, BADGE, FACES;
 
 	private static final long STARTED = System.currentTimeMillis();
 	private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
@@ -110,6 +111,9 @@ public final class Features {
 			return List.of(used + " / " + max + " MB");
 		}));
 
+		add(new Seen());
+		add(new Breaking());
+
 		// ------------------------------------------------ playing
 		ZOOM = add(new Feature("zoom", Sign.SEARCH, Group.PLAY, "Zoom", "Hold C to look closer").with(
 				new Option.Slide("f.zoom.power", "Strength", 2, 12, 0.5, 4, v -> String.format(Locale.ROOT, "%.1f×", v)),
@@ -137,6 +141,10 @@ public final class Features {
 				new Option.Act("Saved places here", "Open", () -> Oxygen.mc().gui.setScreen(new WaypointsScreen(Oxygen.mc().gui.screen())))));
 
 		CHAT_CLOCK = add(new Feature("chatclock", Sign.CHAT, Group.PLAY, "Chat times", "When somebody wrote it").with(new Option.Flip("f.clock.day24", "24-hour clock", false)));
+		FACES = add(new Feature("faces", Sign.FRIENDS, Group.PLAY, "Faces in the chat", "Who wrote it, in front of every line"));
+		QUICK = add(new Feature("quick", Sign.SHARE, Group.PLAY, "Quick messages", "Hold G and pick what to say").with(
+				new Option.Act("What is on the wheel", "Change", () -> Oxygen.mc().gui.setScreen(new QuickScreen(Oxygen.mc().gui.screen())))));
+		HINTS = add(new Feature("hints", Sign.COPY, Group.PLAY, "Scroll long hints", "When one is higher than the window"));
 		PINGS = add(new Feature("pings", Sign.BARS, Group.PLAY, "Ping in numbers", "In the list of players"));
 		TNT = add(new Feature("tnt", Sign.BOLT, Group.PLAY, "TNT timer", "Seconds until it goes off"));
 		DETAILS = add(new Feature("details", Sign.BOOK, Group.PLAY, "Item details", "What a box holds, what a tool has left"));
@@ -152,6 +160,15 @@ public final class Features {
 				new Option.Flip("f.outline.rainbow", "Rainbow", false)));
 		TIME = add(new Feature("time", Sign.MOON, Group.VIEW, "Time of day", "Only for your eyes").with(
 				new Option.Pick("f.time.of", "What you see", List.of("Noon", "Sunset", "Midnight", "Sunrise"), 0)));
+		HAND = add(new Feature("hand", Sign.PICKAXE, Group.VIEW, "Smaller hand", "How large and how low what you hold is").with(
+				new Option.Slide("f.hand.size", "Size", 0.3, 1.5, 0.05, 0.75, v -> Math.round(v * 100) + "%"),
+				new Option.Slide("f.hand.low", "Lower", 0, 0.4, 0.02, 0.06, v -> Math.round(v * 50) + ""),
+				new Option.Flip("f.hand.shield", "Shield out of the way", true)));
+		HIT_COLOR = add(new Feature("hitcolor", Sign.BRUSH, Group.VIEW, "Hit color", "When you hit somebody").with(
+				new Option.Color("f.hitcolor.color", "Color", 1),
+				new Option.Slide("f.hitcolor.much", "Strength", 0.2, 0.9, 0.05, 0.5, v -> Math.round(v * 100) + "%")));
+		STEADY = add(new Feature("steady", Sign.PHOTO, Group.VIEW, "Steady view", "Only your hand bobs while you walk"));
+		BADGE = add(new Feature("badge", Sign.BUBBLES, Group.VIEW, "OXYGEN sign", "Next to friends who show their look"));
 		NO_BOARD = add(new Feature("noboard", Sign.LIST, Group.VIEW, "Hide scoreboard", "The list at the right edge"));
 		MY_NAME = add(new Feature("myname", Sign.USER, Group.VIEW, "Your own name", "Above you when you press F5"));
 		add(new Feature("noshake", Sign.EYE, Group.VIEW, "No hurt shake", "The view stays level") {
@@ -173,6 +190,7 @@ public final class Features {
 
 	public static void tick(Minecraft mc) {
 		Combo.tick(mc);
+		Hits.tick(mc);
 		if (WAYPOINTS.on()) Waypoints.tick(mc);
 		for (Feature f : ALL) if (f.on()) f.tick(mc);
 	}
@@ -337,6 +355,47 @@ public final class Features {
 				}
 				y += 17;
 			}
+		}
+	}
+
+	/** When the tool in your hand or what you wear is nearly used up. */
+	private static final class Breaking extends HudFeature {
+		Breaking() {
+			super("breaking", Sign.ANVIL, "Breaking soon", "Before a tool or armor breaks", 0.5f, 0.74f, mc -> null);
+			with(new Option.Slide("f.breaking.at", "Say it at", 2, 30, 1, 8, v -> Math.round(v) + "% left"));
+		}
+
+		private static ItemStack worst(Minecraft mc) {
+			ItemStack worst = ItemStack.EMPTY;
+			if (mc.player != null) for (EquipmentSlot e : WORN) {
+				ItemStack s = mc.player.getItemBySlot(e);
+				if (s.isDamageableItem() && left(s) <= Config.num("f.breaking.at", 8) / 100 && (worst.isEmpty() || left(s) < left(worst))) worst = s;
+			}
+			return worst;
+		}
+
+		private static double left(ItemStack s) { return (s.getMaxDamage() - s.getDamageValue()) / (double) s.getMaxDamage(); }
+
+		private static String words(ItemStack s) {
+			int n = s.getMaxDamage() - s.getDamageValue();
+			return s.isEmpty() ? "Breaking soon" : n <= 1 ? "Breaks now" : n + " uses left";
+		}
+
+		@Override
+		public int[] measure(Ui ui, Minecraft mc, boolean sample) {
+			ItemStack s = worst(mc);
+			return s.isEmpty() && !sample ? null : new int[]{ui.width(Skin.hud(words(s))) + (s.isEmpty() ? 12 : 30), s.isEmpty() ? 16 : 20};
+		}
+
+		@Override
+		public void paint(Ui ui, Minecraft mc, int w, int h, boolean sample) {
+			ItemStack s = worst(mc);
+			back(ui, w, h);
+			if (!s.isEmpty()) {
+				ui.frame(0, 0, w, h, 3, Skin.alpha(Skin.CORAL, 0.55f + 0.45f * (float) Math.sin(System.currentTimeMillis() % 1000 / 1000.0 * 2 * Math.PI)));
+				ui.g.item(s, 3, 2);
+			}
+			ui.text(Skin.hud(words(s)), s.isEmpty() ? 6 : 23, (h - 8) / 2, s.isEmpty() ? ink() : Skin.CORAL);
 		}
 	}
 

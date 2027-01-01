@@ -1,5 +1,5 @@
-// What the player wears in the game, on the character on the bank: hat, pet, wings, and what flies around them. The models and the
-// pictures are the game's own (tools/wear.py and tools/cloth.py); which ones are worn stands in the settings of OXYGEN's menu in the game.
+// What the player wears in the game, on the character on the bank: hat, pet, wings, what flies around them and what lies under their feet. The
+// models and the pictures are the game's own (tools/wear.py, cloth.py, aura.py); which ones are worn stands in the settings of OXYGEN's menu in the game.
 
 import java.awt.*;
 import java.awt.geom.AffineTransform;
@@ -27,8 +27,8 @@ final class Wear {
     private static Map<String, List<Box>> things;
 
     private List<Box> hat = List.of(), pet = List.of();
-    private String around = "";
-    private BufferedImage wing;
+    private String around = "", below = "";
+    private BufferedImage wing, ground;
     private FileTime seen;
     private long asked;
 
@@ -47,6 +47,8 @@ final class Wear {
             around = name(all, "wear.extra");
             String file = "wings_" + around + ".png";
             wing = around.isEmpty() || Wear.class.getResource("/" + file) == null ? null : Look.image(file);
+            below = name(all, "wear.aura");
+            ground = below.isEmpty() || Wear.class.getResource("/aura_" + below + ".png") == null ? null : Look.image("aura_" + below + ".png");
         } catch (IOException | RuntimeException e) { // not there yet, or just being written
             seen = null;
         }
@@ -107,6 +109,7 @@ final class Wear {
     /** Everything that the character stands in front of. */
     void behind(Graphics2D g, int x, int floor, int n, double turn, double time) {
         begin(g, x, floor, n, turn);
+        aura(time);
         if (wing != null) wings(time);
         orbit(time, true);
         if (!pet.isEmpty()) draw(pet, time, -11.2 + 0.5 * Math.sin(time), -6.7 + 0.8 * Math.sin(time * 2.2), 1.6);
@@ -130,6 +133,60 @@ final class Wear {
 
     /** Parts of a hat that are next to the back of the head are hidden by it. */
     private boolean before(Box b) { return far(b) < 0.5 || b.y1 <= -8; }
+
+    /** How fast the two halves of its picture turn, in degrees in a second: the same as in the game (cosmetics/Aura.java). */
+    private static final Map<String, double[]> SPEED = Map.of("runes", new double[]{14, -22}, "sunrise", new double[]{11, -20}, "ripples", new double[]{0, 12}, "blossoms", new double[]{10, -26},
+            "snow", new double[]{13, -9}, "flames", new double[]{32, -55}, "galaxy", new double[]{-30, -14}, "hearts", new double[]{17, -27}, "storm", new double[]{0, 0});
+    private static final int[] LAMPS = {0xFF6F5E, 0xFFC533, 0x6FE3A1, 0x7CC8FF, 0xB79BFF, 0xF0529C};
+
+    /** What lies on the ground, seen from the side. */
+    private void aura(double time) {
+        if (ground == null && !below.equals("floor")) return;
+        AffineTransform was = g.getTransform();
+        Composite before = g.getComposite();
+        Object how = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.translate(x, floor);
+        g.scale(1, 0.30);
+        double r = 17.6 * n;
+        if (ground == null) {
+            int beat = (int) Math.floor(time * 2.1);
+            double one = 2 * r * 0.9 / 6;
+            for (int i = 0; i < 36; i++) {
+                int mix = (i * 7 + beat * 5 + i / 6 * (beat % 3 + 1)) * 31 >>> 2;
+                g.setColor(new Color(LAMPS[mix % 6] | (mix / 6 % 3 == 0 ? 0xF0 : 0xA0) << 24, true));
+                g.fill(new java.awt.geom.Rectangle2D.Double(-3 * one + i % 6 * one + one * 0.05, -3 * one + i / 6 * one + one * 0.05, one * 0.9, one * 0.9));
+            }
+        } else if (below.equals("ripples")) {
+            for (int i = 0; i < 3; i++) {
+                double p = (time * 0.42 + i / 3.0) % 1;
+                half(0, 0, r * (0.12 + 0.88 * p), Math.pow(Math.sin(Math.PI * p), 0.8));
+            }
+            half(1, time * 12, r * 0.9, 0.7);
+        } else if (below.equals("storm")) {
+            int now = (int) Math.floor(time * 11);
+            half(0, now * 73 % 360, r, 0.55 + 0.45 * Math.abs(Math.sin(now * 2.3)));
+            half(1, -now * 119 % 360, r * 0.95, 0.45 + 0.55 * Math.abs(Math.sin(now * 1.4)));
+        } else {
+            double[] v = SPEED.getOrDefault(below, new double[]{12, -18});
+            half(0, time * v[0], r, 0.95);
+            half(1, time * v[1], r, 0.95);
+        }
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, how == null ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : how);
+        g.setComposite(before);
+        g.setTransform(was);
+    }
+
+    /** One half of its picture, turned. */
+    private void half(int i, double degrees, double r, double much) {
+        int side = ground.getHeight();
+        double k = 2 * r * 1.41422 / side;
+        AffineTransform t = AffineTransform.getRotateInstance(Math.toRadians(degrees));
+        t.scale(k, k);
+        t.translate(-side / 2.0, -side / 2.0);
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.clamp(much, 0, 1)));
+        g.drawImage(ground.getSubimage(i * side, 0, side, side), t, null);
+    }
 
     private void wings(double time) {
         double open = Math.toRadians(30 + 12 * Math.sin(time * 1.8)), wide = 15.2 * Math.cos(open), deep = 15.2 * Math.sin(open);

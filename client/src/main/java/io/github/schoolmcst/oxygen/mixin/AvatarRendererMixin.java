@@ -6,6 +6,9 @@ import io.github.schoolmcst.oxygen.cosmetics.Aura;
 import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
 import io.github.schoolmcst.oxygen.cosmetics.Dance;
 import io.github.schoolmcst.oxygen.cosmetics.Look;
+import io.github.schoolmcst.oxygen.features.Badge;
+import io.github.schoolmcst.oxygen.features.Features;
+import io.github.schoolmcst.oxygen.photo.Studio;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -24,7 +27,10 @@ public abstract class AvatarRendererMixin {
 		state.setData(Look.KEY, l == Look.NONE ? null : l);
 		Cosmetics.wearCape(state, l);
 		Oxygen.guard("Ground", () -> Aura.look(who, state, l));
-		state.setData(Dance.KEY, who == Minecraft.getInstance().player ? Dance.yours(state.ageInTicks) : null);
+		if (Features.BADGE.on()) state.nameTag = Badge.with(state.nameTag, state.skin);
+		boolean you = who == Minecraft.getInstance().player;
+		state.setData(Dance.KEY, !you ? null : Studio.on() ? Studio.step(state.ageInTicks) : Dance.yours(state.ageInTicks));
+		if (you) Studio.dress(who, state, partial);
 	}
 
 	/** The whole body moves too: it jumps, spins and lies down. */

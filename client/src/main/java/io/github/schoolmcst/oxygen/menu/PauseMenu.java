@@ -7,6 +7,7 @@ import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.servers.ServerIcon;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.Photo;
+import io.github.schoolmcst.oxygen.photo.StudioScreen;
 import io.github.schoolmcst.oxygen.ui.Sign;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Skin.Face;
@@ -219,7 +220,8 @@ public final class PauseMenu {
 		ui.zone(id, x, y, TILE_W, tileH, act);
 	}
 
-	private record Item(Sign sign, String name, AbstractButton button) { }
+	/** One of the game's buttons, or one of ours with something to do. */
+	private record Item(Sign sign, String name, AbstractButton button, Runnable run) { }
 
 	private List<Item> small() {
 		List<Item> all = new ArrayList<>();
@@ -228,23 +230,24 @@ public final class PauseMenu {
 		add(all, Role.PLAYERS, Sign.USER, "Players");
 		add(all, Role.FRIENDS, Sign.FRIENDS, "Friends");
 		add(all, Role.WORLD, Sign.GLOBE, "World options");
+		if (StudioScreen.possible(mc)) all.add(new Item(Sign.PHOTO, "Photo mode", null, () -> mc.gui.setScreen(new StudioScreen(null))));
 		return all;
 	}
 
 	private void add(List<Item> all, Role r, Sign sign, String name) {
 		AbstractButton b = known.get(r);
-		if (b != null && (b.active || r != Role.PLAYERS)) all.add(new Item(sign, name, b));
+		if (b != null && (b.active || r != Role.PLAYERS)) all.add(new Item(sign, name, b, () -> press(b)));
 	}
 
 	private void square(Item e, int x, int y, int wide, float part) {
-		boolean on = e.button.active;
+		boolean on = e.button == null || e.button.active;
 		float t = on ? lit(e.name, x, y, wide, ROW_H) : 0, dy = (1 - part) * 10 - t;
 		ui.pane(x, y + dy, wide, ROW_H, part, t);
 		ui.sign(e.sign, x + wide / 2f, y + dy + ROW_H / 2f, 11, Skin.white(on ? part : 0.4f * part));
 		if (ui.hover(x, y, wide, ROW_H)) ui.tip(e.name);
 		if (!on) return;
 		ui.focus(e.name, x, y + dy, wide, ROW_H);
-		ui.zone(e.name, x, y, wide, ROW_H, () -> press(e.button));
+		ui.zone(e.name, x, y, wide, ROW_H, e.run);
 	}
 
 	/** A button that some other mod or the server has added. */

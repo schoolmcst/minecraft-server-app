@@ -20,6 +20,9 @@ import io.github.schoolmcst.oxygen.features.Sets;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
 import io.github.schoolmcst.oxygen.menu.DanceWheel;
 import io.github.schoolmcst.oxygen.menu.PauseMenu;
+import io.github.schoolmcst.oxygen.menu.QuickScreen;
+import io.github.schoolmcst.oxygen.photo.PrintScreen;
+import io.github.schoolmcst.oxygen.photo.StudioScreen;
 import io.github.schoolmcst.oxygen.servers.LastPlayed;
 import io.github.schoolmcst.oxygen.servers.ServerRows;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
@@ -39,6 +42,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -315,6 +319,174 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitTicks(9);
 		shot("menu-dances-later");
 		web.stop(0);
+	}
+
+	/** The photo mode: a pose, another light, and what becomes of the picture. */
+	private void photos(TestSingleplayerContext world) {
+		world.getServer().runCommand("time set noon");
+		world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 30 0");
+		for (String[] w : new String[][]{{"hat", "crown"}, {"cape", "lake"}, {"pet", "pip"}, {"aura", "runes"}}) set("wear." + w[0], w[1]);
+		c.waitTicks(5);
+		c.getInput().pressKey(InputConstants.KEY_F8);
+		c.waitTicks(3);
+		c.runOnClient(mc -> { if (!(mc.gui.screen() instanceof StudioScreen) || !mc.gui.hud.isHidden()) throw new AssertionError("No photo mode: " + mc.gui.screen()); });
+		shot("photo");
+		click("pose2");
+		shot("photo-pose");
+		click("partLIGHT");
+		click("time3");
+		shot("photo-light");
+		click("partYOU");
+		click("armor");
+		click("hands");
+		click("lamp");
+		shot("photo-you");
+		click("partLENS");
+		c.getInput().setCursorPos(400, 300); // turns you, and looks around
+		c.waitTicks(1);
+		c.runOnClient(mc -> {
+			Screen s = mc.gui.screen();
+			for (int b : new int[]{InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOUSE_BUTTON_RIGHT}) {
+				MouseButtonEvent at = new MouseButtonEvent(130, 60, new MouseButtonInfo(b, 0));
+				s.mouseClicked(at, false);
+				s.mouseDragged(at, 40, b == InputConstants.MOUSE_BUTTON_LEFT ? 0 : 24);
+				s.mouseReleased(at);
+			}
+			s.mouseScrolled(130, 60, 0, 3);
+		});
+		shot("photo-lens");
+		click("partPOSE");
+		click("partPOSE"); // shut
+		shot("photo-shut");
+		click("shoot");
+		wait(mc -> mc.gui.screen() instanceof PrintScreen);
+		c.waitTicks(25);
+		shot("print");
+		for (String look : new String[]{"look5", "look9"}) {
+			click(look);
+			c.waitTicks(12);
+			shot("print-" + look);
+		}
+		click("partFRAME");
+		for (String frame : new String[]{"frame2", "frame5", "frame7"}) {
+			click(frame);
+			c.runOnClient(mc -> mc.gui.screen().children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).forEach(b -> b.setValue("Back at base")));
+			c.waitTicks(12);
+			shot("print-" + frame);
+		}
+		click("partLOOK");
+		click("look1");
+		click("partSHAPE");
+		click("cut2");
+		c.waitTicks(12);
+		shot("print-shape");
+		long had = pictures();
+		click("save");
+		wait(mc -> pictures() > had);
+		c.waitTicks(3);
+		shot("print-saved");
+		if (pictures() != had + 1) throw new AssertionError("The picture is not with the screenshots");
+		click("back");
+		c.waitTicks(3);
+		c.runOnClient(mc -> { if (!(mc.gui.screen() instanceof StudioScreen)) throw new AssertionError("Not back in the photo mode: " + mc.gui.screen()); });
+		c.getInput().pressKey(InputConstants.KEY_F8);
+		c.waitTicks(3);
+		c.runOnClient(mc -> { if (mc.gui.screen() != null || mc.gui.hud.isHidden() || mc.options.getCameraType() != CameraType.FIRST_PERSON) throw new AssertionError("The photo mode leaves something behind: " + mc.gui.screen() + ", " + mc.options.getCameraType()); });
+		for (String k : new String[]{"photo.tone", "photo.frame", "photo.cut"}) set(k, null);
+		for (String w : new String[]{"hat", "cape", "pet", "aura"}) set("wear." + w, "");
+		world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
+	}
+
+	/** How many pictures the game has saved. */
+	private static long pictures() {
+		try (Stream<Path> l = Files.list(Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots"))) {
+			return l.filter(p -> p.getFileName().toString().matches("20\\d\\d-\\d\\d-\\d\\d_.*\\.png")).count();
+		} catch (IOException e) {
+			return 0;
+		}
+	}
+
+	private Feature feature(String id) { return Features.ALL.stream().filter(f -> f.id.equals(id)).findFirst().orElseThrow(); }
+
+	/** What is in front of you, what you hold, hits, long hints, quick messages. */
+	private void helpers(TestSingleplayerContext world) {
+		c.runOnClient(mc -> { for (String id : new String[]{"seen", "breaking"}) feature(id).set(true); });
+		String[][] steps = {{"ore", "setblock ~ ~1 ~2 minecraft:iron_ore"}, {"crop", "setblock ~ ~ ~2 minecraft:farmland", "setblock ~ ~1 ~2 minecraft:wheat[age=5]"},
+				{"hive", "setblock ~ ~1 ~2 minecraft:beehive[honey_level=5]"}, {"horse", "setblock ~ ~1 ~2 minecraft:air", "setblock ~ ~ ~2 minecraft:air", "summon minecraft:horse ~ ~ ~2.2 {NoAI:1b,Tame:1b}"}};
+		world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:wooden_shovel[damage=56]");
+		for (String[] s : steps) {
+			for (int i = 1; i < s.length; i++) world.getServer().runCommand("execute as @p at @s run " + s[i]);
+			if (s[0].equals("horse")) c.runOnClient(mc -> mc.player.setXRot(18));
+			shot("seen-" + s[0]);
+		}
+		c.runOnClient(mc -> {
+			mc.player.setXRot(0);
+			for (String id : new String[]{"seen", "breaking"}) feature(id).set(false);
+			Features.HIT_COLOR.set(true);
+		});
+		for (int accent : new int[]{1, 4}) {
+			set("f.hitcolor.color", accent);
+			c.waitTicks(12);
+			world.getServer().runCommand("damage @e[type=minecraft:horse,limit=1] 1");
+			c.waitTicks(3);
+			c.takeScreenshot("hit-color-" + accent);
+		}
+		c.runOnClient(mc -> Features.HIT_COLOR.set(false));
+		c.waitTicks(12);
+		world.getServer().runCommand("damage @e[type=minecraft:horse,limit=1] 1");
+		c.waitTicks(3);
+		c.takeScreenshot("hit-color-off");
+		world.getServer().runCommand("kill @e[type=minecraft:horse]");
+		world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:netherite_sword");
+		world.getServer().runCommand("item replace entity @p weapon.offhand with minecraft:shield");
+		c.waitTicks(12);
+		shot("hand-plain");
+		c.runOnClient(mc -> Features.HAND.set(true));
+		shot("hand-small");
+		c.runOnClient(mc -> Features.HAND.set(false));
+		StringBuilder lore = new StringBuilder();
+		for (int i = 1; i <= 34; i++) lore.append(i == 1 ? "" : ",").append("\"Line ").append(i).append(" of a very long story\"");
+		world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:book[minecraft:lore=[" + lore + "]]");
+		c.runOnClient(mc -> {
+			Features.HINTS.set(true);
+			mc.gui.setScreen(new InventoryScreen(mc.player));
+		});
+		c.waitTicks(4);
+		c.getInput().setCursorPos((125 + 8 + 18 + 8) * 3, (37 + 142 + 8) * 3);
+		c.waitTicks(4);
+		shot("hint-long");
+		c.getInput().scroll(0, -5);
+		c.waitTicks(3);
+		shot("hint-scrolled");
+		c.runOnClient(mc -> {
+			Features.HINTS.set(false);
+			mc.gui.setScreen(new QuickScreen(null));
+		});
+		shot("quick-page");
+		c.runOnClient(mc -> {
+			mc.gui.setScreen(null);
+			Features.QUICK.set(true);
+			Features.FACES.set(true);
+		});
+		c.getInput().holdKey(InputConstants.KEY_G);
+		c.waitTicks(4);
+		c.getInput().setCursorPos(900, 160);
+		c.waitTicks(3);
+		shot("quick");
+		try {
+			Thread.sleep(300);
+		} catch (InterruptedException e) {
+			throw new AssertionError(e);
+		}
+		c.getInput().releaseKey(InputConstants.KEY_G);
+		c.waitTicks(8);
+		shot("quick-sent");
+		c.runOnClient(mc -> {
+			Features.QUICK.set(false);
+			Features.FACES.set(false);
+		});
+		world.getServer().runCommand("item replace entity @p weapon.offhand with minecraft:air");
+		world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:air");
 	}
 
 	/** Dark spots, things that lie on the ground, TNT, what is in a box, and little health. */
@@ -773,6 +945,7 @@ public class ScreensTest implements FabricClientGameTest {
 			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~2 minecraft:air");
 			// a friend with OXYGEN on the same server
 			c.runOnClient(mc -> {
+				Features.BADGE.set(true);
 				AbstractClientPlayer robin = new RemotePlayer(mc.level, new GameProfile(UUID.fromString("7a51c2a5-0000-4000-8000-000000000001"), "Robin")) {
 					@Override
 					public PlayerSkin getSkin() { return friend; }
@@ -786,6 +959,7 @@ public class ScreensTest implements FabricClientGameTest {
 			});
 			c.waitTicks(20);
 			shot("friend");
+			c.runOnClient(mc -> Features.BADGE.set(false));
 			c.runOnClient(mc -> mc.level.removeEntity(47_110, Entity.RemovalReason.DISCARDED));
 
 			// dances: the wheel while the key is held, and what you see then
@@ -863,6 +1037,8 @@ public class ScreensTest implements FabricClientGameTest {
 			world.getServer().runCommand("effect clear @p");
 			more(world);
 			inventories(world);
+			photos(world);
+			helpers(world);
 			world.getServer().runCommand("gamemode survival @p");
 			world.getServer().runCommand("setblock ~ ~ ~ minecraft:fire");
 			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~ minecraft:lava");

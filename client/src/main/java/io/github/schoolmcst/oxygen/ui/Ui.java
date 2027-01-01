@@ -110,6 +110,12 @@ public final class Ui {
 
 	public boolean focused(String id) { return id.equals(focus); }
 
+	/** Which button the Tab key has got to, or null. */
+	public String focus() { return focus; }
+
+	/** How much of its way something goes in this frame when it goes {@code speed} times as far in a second. */
+	public float ease(float speed) { return 1 - (float) Math.exp(-speed * dt); }
+
 	public void tip(String text) { tip = text; }
 
 	public void zone(String id, int x, int y, int w, int h, Runnable click) { zone(id, x, y, w, h, click, null); }
@@ -754,14 +760,24 @@ public final class Ui {
 
 	// ---------------------------------------------------------------- scrolling
 
-	/** Starts a scrolling area and returns how far it is scrolled. Call {@link #endScroll} after drawing the content. */
-	public int startScroll(String id, int x, int y, int w, int h) {
+	/** From here to {@link #unclip} nothing outside of this is drawn or can be clicked. */
+	public void clip(int x, int y, int w, int h) {
 		clipped = true;
 		clipX0 = x;
 		clipY0 = y;
 		clipX1 = x + w;
 		clipY1 = y + h;
 		g.enableScissor(x, y, x + w, y + h);
+	}
+
+	public void unclip() {
+		g.disableScissor();
+		clipped = false;
+	}
+
+	/** Starts a scrolling area and returns how far it is scrolled. Call {@link #endScroll} after drawing the content. */
+	public int startScroll(String id, int x, int y, int w, int h) {
+		clip(x, y, w, h);
 		return Math.round(scrolls.getOrDefault(id + "~", 0f));
 	}
 
@@ -769,8 +785,7 @@ public final class Ui {
 
 	/** The same for a list that goes on to the edge of its page. {@code foot} is the room that stays free there when it is scrolled to its end. */
 	public void endScroll(String id, int x, int y, int w, int h, int contentHeight, int foot) {
-		g.disableScissor();
-		clipped = false;
+		unclip();
 		int max = Math.max(0, contentHeight + foot - h);
 		float to = Math.clamp(scrolls.getOrDefault(id, 0f), 0, max);
 		scrolls.put(id, to);
