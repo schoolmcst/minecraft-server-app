@@ -566,8 +566,8 @@ public class ScreensTest implements FabricClientGameTest {
 		world.getServer().runCommand("gamemode survival @p");
 		world.getServer().runCommand("execute as @p at @s align xyz run tp @s ~0.5 ~ ~0.5 27 4");
 		c.runOnClient(mc -> Skins.look());
-		wait(mc -> Skins.all.stream().anyMatch(s -> s.name().equals("Skater")));
-		c.runOnClient(mc -> Skins.pretend(Skins.all.stream().filter(s -> s.name().equals("Skater")).findFirst().orElseThrow()));
+		wait(mc -> Skins.all.stream().anyMatch(s -> s.name.equals("Skater")));
+		c.runOnClient(mc -> Skins.pretend(Skins.all.stream().filter(s -> s.name.equals("Skater")).findFirst().orElseThrow()));
 		for (boolean on : new boolean[]{false, true}) {
 			set("f.depth", on);
 			for (CameraType t : new CameraType[]{CameraType.THIRD_PERSON_FRONT, CameraType.THIRD_PERSON_BACK, CameraType.FIRST_PERSON}) {
