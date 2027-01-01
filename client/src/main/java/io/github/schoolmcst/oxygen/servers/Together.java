@@ -54,15 +54,20 @@ public final class Together {
 	public static State state(Minecraft mc) {
 		if (getting) return State.GETTING;
 		IntegratedServer s = mc.getSingleplayerServer();
+		if (s == null) problem = null;
 		if (s == null || !s.isPublished()) {
 			address = null;
 			ours = false;
+			WAITING.clear();
 		}
 		if (problem != null) return State.TROUBLE;
 		if (!ours) return State.CLOSED;
-		if (address != null) return State.OPEN;
-		if (System.nanoTime() - since < 30_000_000_000L && !Tunnel.state().equals("UNHEALTHY")) return State.OPENING;
-		problem = "The free service that makes the address doesn't answer right now.";
+		if (pretend) return State.OPEN;
+		String way = Tunnel.state();
+		if (address != null && way.equals("STARTED")) return State.OPEN;
+		if (address == null && !way.equals("UNHEALTHY") && System.nanoTime() - since < 30_000_000_000L) return State.OPENING;
+		problem = address != null ? "The address is gone, the way to the free service broke off. Open your world again for a new one." : "The free service that makes the address doesn't answer right now.";
+		address = null;
 		return State.TROUBLE;
 	}
 
@@ -99,11 +104,13 @@ public final class Together {
 		Thread t = new Thread(() -> {
 			try {
 				Tunnel.get(n -> share = (float) n);
-				mc.execute(() -> { if (mc.getSingleplayerServer() == s) go(mc, s); });
+				mc.execute(() -> {
+					getting = false;
+					if (mc.getSingleplayerServer() == s) go(mc, s);
+				});
 			} catch (Exception | LinkageError e) {
 				Oxygen.LOG.warn("Playing together could not be set up", e);
 				problem = e instanceof java.io.IOException ? "It could not be downloaded. Check your internet and try again." : "This part doesn't work on your computer yet.";
-			} finally {
 				getting = false;
 			}
 		}, "OXYGEN together");
@@ -232,6 +239,7 @@ public final class Together {
 	}
 
 	public static void tick(Minecraft mc) {
+		if (ours) state(mc); // notices when the world or the way out is gone
 		while (Oxygen.letInKey.consumeClick()) if (ours && mc.player != null) waiting().stream().findFirst().ifPresent(Together::letIn);
 	}
 

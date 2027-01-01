@@ -229,10 +229,11 @@ public final class PauseMenu {
 
 	/** In a world of your own: friends can come along. */
 	private void together(int x, int y, float part) {
-		boolean open = Together.state(mc) == Together.State.OPEN;
+		Together.State st = Together.state(mc);
+		boolean open = st == Together.State.OPEN;
 		List<Together.Guest> wait = open ? Together.waiting() : List.of();
 		int here = open ? Math.max(0, mc.getSingleplayerServer().getPlayerCount() - 1) : 0;
-		String name = !wait.isEmpty() ? wait.getFirst().name() + " wants to come in" : here > 0 ? here == 1 ? "One friend is here" : here + " friends are here" : open ? "Your world is open" : "Play together";
+		String name = !wait.isEmpty() ? wait.getFirst().name() + " wants to come in" : here > 0 ? here == 1 ? "One friend is here" : here + " friends are here" : open ? "Your world is open" : st == Together.State.TROUBLE ? "Open your world again" : "Play together";
 		float t = lit("together", x, y, COLUMN, ROW_H), dy = (1 - part) * 10 - t;
 		ui.pane(x, y + dy, COLUMN, ROW_H, part, t);
 		if (open) ui.lit(x, y + dy, COLUMN, ROW_H, wait.isEmpty() ? 0 : 0.35f * part, part);

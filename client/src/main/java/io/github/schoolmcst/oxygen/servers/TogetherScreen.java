@@ -5,6 +5,7 @@ import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Sign;
 import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Ui;
+import io.github.schoolmcst.oxygen.worlds.WorldPacks;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.Identifier;
@@ -39,7 +40,7 @@ public final class TogetherScreen extends OxScreen {
 					ui.wrap(Together.problem(), cx + 12, cy + 10, cw - 24, Skin.TEXT, 2);
 				} else {
 					point(ui, Sign.LINK, "Friends join this world from anywhere. No server needed.", cx, cy, cw);
-					point(ui, Sign.USER, "They need nothing but the game, in the same version.", cx, cy + 23, cw);
+					point(ui, Sign.USER, WorldPacks.current() != null ? "They need the same version with the same mods." : "They need nothing but the game, in the same version.", cx, cy + 23, cw);
 				}
 				int ry = flip(ui, "Ask me before somebody gets in", "together.ask", true, cx, cy + 50, cw);
 				ry = flip(ui, "Friends may use cheats", "together.cheats", false, cx, ry, cw);
