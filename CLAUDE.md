@@ -187,7 +187,7 @@ the ones that were missing, all off at first: 3D skins, motion blur, colors, foo
 - **Play together** (`servers/Together`, `TogetherScreen`, `Tunnel`): the game opens the world to the house, **e4mc** 6.2.3 (MIT) makes an address out of that which works from everywhere. As a mod
   it kills the start of 26.4.1 (its changes to the login don't fit), so it is used as a library: `Tunnel` gets its jar from Modrinth and its network part from its own page (fingerprints of both
   are in the source), loads them in a class loader of their own, hands over how the game greets a connection and on which threads (`ListenerMixin`), and switches the direct way from computer to
-  computer off. The address comes as a line for the chat, `ChatMixin` catches it. A newer e4mc: new address, size and sums in `Tunnel`, `tools/ask.py tunnel` shows them.
+  computer off. The address comes as a line for the chat, `ChatMixin` catches it. A newer e4mc: new address and sums in `Tunnel`, `tools/ask.py tunnel` shows them.
   `KnockMixin` asks before anybody new comes in (`together.ask`, on), who was let in once is kept in `together.friends`. On the other side `Again` tries every four seconds while the answer is
   "has to let you in first". With `mc.allowsMultiplayer()` off (family settings) nothing of it is there. The test goes through the real service: `Stranger` says the first words of
   Minecraft's login from outside, is turned away, and comes in after a yes. When the service doesn't answer, the pages are tested with `Together.pretend`.
@@ -200,6 +200,9 @@ the ones that were missing, all off at first: 3D skins, motion blur, colors, foo
 - **Best mods** (`Best`, `ModPage`): project ids and plain words by hand; Modrinth says which of them there are for the version and the loader. `[look] [best] [only best]` starts the game with all of them.
   That is how these dropped out: Subtle Effects (on 1 January it lets heads circle around every player) and Hold My Items (two torches together with First-person Model).
   `tools/bundles.py` draws the pictures of the sets.
+- `launcher/test/Shots.java` with `tools/ask.py shots` opens the launcher with the real Modrinth, gets the three sets and takes pictures. It found that since 29 December no mod had brought along
+  what it needs (`Mods.get` looked for a mod in a list into which it had just put it).
+- `tools/chain.py` ends with two real games on Windows and on Linux: one opens its world for friends, the other joins it over the service's address, waits, tries again by itself and comes in.
 
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the

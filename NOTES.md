@@ -1,6 +1,6 @@
 # What's new
 
-- Block outline, made new: line, neon, corners or only a fill, in any color or as a rainbow.
-- It glides from block to block and fills up while you mine. Turn it on: Right Shift, View.
-- Any color for crosshair and hit color. Auras look right with shaders.
-- Forge sets itself up even when its server is slow.
+- Friends join your own world, no server needed: pause, Play together. Nobody gets in before you say yes.
+- 3D skins, motion blur and ten color looks for the whole game.
+- Sort and search your bag and chests with one click. See what food gives you.
+- Here under Mods: the best ones, picked by hand, and whole sets with one click.

@@ -64,6 +64,10 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Skins**: keep all of yours in one place, try one on, and wear it with one click. Get the skin of any player by name, or drop a skin
   file onto the game. This changes the skin of your Minecraft account, on Minecraft's own server, so everybody sees it.
 
+![Play together: the address of your world with a copy button, and two friends who wait for a yes](docs/together.png)
+
+![Colors: ten looks for the whole game as small pictures, from Vivid to Old film](docs/colors.png)
+
 ![The block outline as a line, neon, corners, only a fill, while mining, and with shaders on](docs/outline.jpg)
 
 ![The photo mode: your character with a crown and a ring of runes, poses at the side, one big button](docs/photo.png)
@@ -106,6 +110,9 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
   not how it plays. For Forge on 1.21 and newer there are hardly any; Fabric and NeoForge are much faster there.
 - **The best mods**, picked by hand, with pictures and in plain words: light in your hand, voice chat, caves that echo, every recipe, a much further view. One click each,
   or a whole set like **Beautiful world**. They work in every world and on every server, and we start the game with all of them at once to see that they get along.
+
+![The best mods: three sets with one click each, and mods with pictures and plain words](docs/best.png)
+
 - **Mods**: switch them off and on, update all of them, or get new ones from Modrinth with one click. What a mod needs comes along. **Share** puts all of yours into one
   small file. A friend drops it onto their OXYGEN and has the same mods.
 - **Worlds**: play one with a click, back it up with another, and get that back with one more.
