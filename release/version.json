@@ -1,20 +1,20 @@
 {
   "launcher": {
-    "version": "0.7.2",
+    "version": "0.7.3",
     "file": "oxygen-launcher.jar",
-    "sha256": "1be6a9d994214ecc1f08ef65c2d780cfabc082a96431c4e22190311b2d9b8c05"
+    "sha256": "77a631f6b3739f0aec97e2c570d3c61189e822a67dafa278f08bb87a804c4894"
   },
   "clients": {
     "26.4.1": {
-      "version": "0.8.0",
-      "file": "oxygen-client-0.8.0-mc26.4.1.jar",
-      "sha256": "79afa9614d49a365af818432f8191b3da0f85295bad16a32fdd7d01d028db561"
+      "version": "0.9.0",
+      "file": "oxygen-client-0.9.0-mc26.4.1.jar",
+      "sha256": "5db6cbfae8a0cb3dea5a95821e1b53a0adae2c0faa5b2118d4b5c31da6b65359"
     }
   },
   "notes": [
-    "Photo mode: press F8 in the game, strike a pose, pick the light, then give the picture a look and a frame.",
-    "Auras for the ground at your feet, 8 more dances and 16 poses. Press Show friends again and they see your aura.",
-    "New to switch on: What is this?, faces in the chat, quick messages, hit color, smaller hand and more.",
-    "In the launcher, the brush on a screenshot gives it a look and a frame, too."
+    "Block outline, made new: line, neon, corners or only a fill, in any color or as a rainbow.",
+    "It glides from block to block and fills up while you mine. Turn it on: Right Shift, View.",
+    "Any color for crosshair and hit color. Auras look right with shaders.",
+    "Forge sets itself up even when its server is slow."
   ]
 }
