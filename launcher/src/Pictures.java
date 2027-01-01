@@ -47,16 +47,38 @@ final class Pictures {
      */
     static BufferedImage get(String from, int size, Runnable then) { return get(from, size, size, size * 0.22, then); }
 
-    static BufferedImage get(String from, int w, int h, double round, Runnable then) {
+    static BufferedImage get(String from, int w, int h, double round, Runnable then) { return get(w + "x" + h, from, then, () -> fit(read(from, w), w, h, round)); }
+
+    /** For those that have nothing but a small icon: it lies on a blur of itself. */
+    static BufferedImage soft(String from, int w, int h, double round, Runnable then) {
+        return get("soft " + w + "x" + h, from, then, () -> {
+            BufferedImage i = read(from, h), tiny = fit(i, 9, 5, 0), out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = out.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setColor(new Color(40, 44, 84));
+            g.fillRect(0, 0, w, h);
+            g.drawImage(tiny, -w / 9, -h / 5, w + w / 9, h + h / 5, 0, 0, 9, 5, null);
+            g.setPaint(new GradientPaint(0, 0, new Color(8, 10, 26, 70), 0, h, new Color(8, 10, 26, 150)));
+            g.fillRect(0, 0, w, h);
+            int size = (int) Math.round(h * 0.6);
+            g.drawImage(fit(i, size, size, size * 0.2), (w - size) / 2, (h - size) / 2, null);
+            g.dispose();
+            return fit(out, w, h, round);
+        });
+    }
+
+    private interface Make { BufferedImage now() throws Exception; }
+
+    private static BufferedImage get(String as, String from, Runnable then, Make make) {
         if (from == null || from.isBlank()) return null;
-        String key = w + "x" + h + " " + from;
+        String key = as + " " + from;
         BufferedImage i = HAVE.get(key);
         if (i != null) return i == NONE ? null : i;
         if (!COMING.add(key)) return null;
         POOL.submit(() -> {
             BufferedImage out = NONE;
             try {
-                out = fit(read(from, w), w, h, round);
+                out = make.now();
             } catch (Exception | LinkageError e) {
                 System.err.println("picture " + from.substring(0, Math.min(200, from.length())) + ": " + e);
             }
@@ -81,6 +103,10 @@ final class Pictures {
             int cut = from.lastIndexOf('!');
             try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(from.substring(4, cut)); var in = z.getInputStream(Objects.requireNonNull(z.getEntry(from.substring(cut + 1))))) {
                 b = in.readNBytes(8 << 20);
+            }
+        } else if (from.startsWith("res:")) { // one of our own
+            try (var in = Objects.requireNonNull(Pictures.class.getResourceAsStream("/" + from.substring(4)))) {
+                b = in.readAllBytes();
             }
         } else if (from.startsWith("base64:")) b = Base64.getDecoder().decode(from.substring(7));
         else if (!from.startsWith("http")) b = Files.readAllBytes(Path.of(from));

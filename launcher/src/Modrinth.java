@@ -26,6 +26,11 @@ final class Modrinth {
         if (type.equals("shader")) f.append(",[\"categories:iris\"]");
         if (type.equals("resourcepack") && q.isBlank()) f.append(",[\"categories!=locale\"]"); // translations
         Object r = Kit.Json.parse(Kit.text(Catalog.MODRINTH + "/search?limit=30&offset=" + from + "&index=" + (q.isBlank() ? "downloads" : "relevance") + "&query=" + Kit.enc(q) + "&facets=" + Kit.enc(f + "]")));
+        List<Hit> out = hits(r);
+        return new Found(out, Kit.Json.get(r, "total_hits") instanceof Number n ? n.intValue() : out.size());
+    }
+
+    private static List<Hit> hits(Object r) {
         List<Hit> out = new ArrayList<>();
         for (Object h : Kit.Json.list(r, "hits")) {
             List<String> loaders = new ArrayList<>(), versions = new ArrayList<>();
@@ -35,7 +40,15 @@ final class Modrinth {
                     Kit.Json.get(h, "downloads") instanceof Number n ? n.longValue() : 0, Kit.Json.str(h, "icon_url"), loaders, versions,
                     Kit.Json.str(h, "featured_gallery") != null ? Kit.Json.str(h, "featured_gallery") : Kit.Json.list(h, "gallery").isEmpty() ? null : Kit.Json.list(h, "gallery").get(0).toString()));
         }
-        return new Found(out, Kit.Json.get(r, "total_hits") instanceof Number n ? n.intValue() : out.size());
+        return out;
+    }
+
+    /** These mods, as far as there are any for this loader and this Minecraft, in no order. */
+    static List<Hit> these(List<String> ids, Loader l, String mc) throws IOException, InterruptedException {
+        StringBuilder f = new StringBuilder("[[");
+        for (String id : ids) f.append(f.length() > 2 ? "," : "").append("\"project_id:").append(id).append('"');
+        f.append("],[\"categories:").append(l.mods()).append(l == Loader.QUILT ? "\",\"categories:fabric" : "").append("\"],[\"versions:").append(mc).append("\"]]");
+        return hits(Kit.Json.parse(Kit.text(Catalog.MODRINTH + "/search?limit=100&facets=" + Kit.enc(f.toString()))));
     }
 
     /** Some mods have another one inside, and the game doesn't start when that is there twice: Embeddium has Rubidium, UniMixins has GTNHMixins. */

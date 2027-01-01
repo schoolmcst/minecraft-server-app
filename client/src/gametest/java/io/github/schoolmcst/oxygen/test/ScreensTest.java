@@ -790,6 +790,41 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitTicks(2);
 	}
 
+	/** Only with "[best]": OXYGEN together with all the mods that the launcher recommends. */
+	private void best(TestSingleplayerContext world) {
+		System.out.println("OXYGEN test: there are " + FabricLoader.getInstance().getAllMods().size() + " mods: " + FabricLoader.getInstance().getAllMods().stream().map(m -> m.getMetadata().getId()).filter(i -> !i.startsWith("fabric-")).sorted().toList());
+		world.getServer().runCommand("time set noon");
+		for (String s : List.of("fill ~-12 ~-1 ~4 ~12 ~-1 ~20 grass_block", "fill ~-9 ~-1 ~8 ~-4 ~-1 ~14 water", "fill ~-1 ~ ~9 ~3 ~3 ~9 glass", "place feature fancy_oak ~6 ~ ~10", "place feature cherry ~-2 ~ ~16", "setblock ~4 ~ ~6 torch", "summon cow ~2 ~ ~6", "give @p torch 3", "give @p enchanted_book[stored_enchantments={sharpness:5}]", "give @p shulker_box[container=[{slot:0,item:{id:diamond,count:5}}]]"))
+			world.getServer().runCommand("execute as @p at @s rotated 0 0 run " + s);
+		world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 8");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		c.waitTicks(120);
+		c.runOnClient(mc -> mc.gui.toastManager().clear());
+		c.takeScreenshot("best-noon");
+		world.getServer().runCommand("time set midnight");
+		c.waitTicks(40);
+		c.takeScreenshot("best-night");
+		world.getServer().runCommand("time set 1000");
+		world.getServer().runCommand("weather rain");
+		c.waitTicks(140);
+		c.takeScreenshot("best-rain");
+		world.getServer().runCommand("weather clear");
+		c.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		c.waitTicks(20);
+		c.takeScreenshot("best-you");
+		c.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		c.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+		c.waitTicks(20);
+		c.takeScreenshot("best-bag");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
+		c.waitTicks(20);
+		c.takeScreenshot("best-pause");
+		c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.FEATURES)));
+		shot("best-menu");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+	}
+
 	/** New in game 1.0, part three: friends in a world of your own. This goes through the real service; when that doesn't answer, the pages are looked at without it. */
 	private void together(TestSingleplayerContext world) {
 		set("together.friends", null);
@@ -1284,6 +1319,7 @@ public class ScreensTest implements FabricClientGameTest {
 					case "lenses" -> lenses(world);
 					case "bags" -> bags(world);
 					case "together" -> together(world);
+					case "best" -> best(world);
 					case "photos" -> photos(world);
 					case "helpers" -> helpers(world);
 					default -> throw new AssertionError("There is no part called " + part);

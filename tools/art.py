@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path[1:1] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scene')]
-import badge, cloth, garden, icons, letters, looks, outline, pixel, signs, wear
+import badge, bundles, cloth, garden, icons, letters, looks, outline, pixel, signs, wear
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'src', 'main', 'resources')
 A = os.path.join(ROOT, 'assets', 'oxygen')
@@ -654,6 +654,7 @@ def launcher():
     for n in os.listdir(os.path.join(A, 'textures', 'aura')):
         if n.endswith('.png'):
             save(Image.open(os.path.join(A, 'textures', 'aura', n)).resize((440, 220), Image.LANCZOS), RES, 'aura_' + n)
+    bundles.write()
 
 
 def check():

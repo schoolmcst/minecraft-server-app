@@ -150,9 +150,10 @@ public final class ServersScreen extends OxScreen {
 		}
 		List<ServerRows.Row> rows = list.rows;
 		if (rows.isEmpty()) {
-			ui.sign(Sign.RACK, width / 2f, top + h / 2f - 28, 32, Skin.white(0.5f));
-			ui.center(Skin.heavy("No servers yet"), width / 2, top + h / 2, Skin.TEXT);
-			ui.center(Skin.small("Add one with its address, or start one in the Minecraft Server app."), width / 2, top + h / 2 + 14, Skin.MUTED);
+			int mid = ly + lh / 2 - 20;
+			ui.sign(Sign.RACK, width / 2f, mid - 28, 32, Skin.white(0.5f));
+			ui.center(Skin.heavy("No servers yet"), width / 2, mid, Skin.TEXT);
+			ui.center(Skin.small("Add one with its address, or start one in the Minecraft Server app."), width / 2, mid + 14, Skin.MUTED);
 		}
 		int off = ui.startScroll("rows", x + 12, ly, w - 24, lh), y = ly - off, start = y;
 		boolean mine = false, others = false;
