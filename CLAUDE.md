@@ -159,7 +159,7 @@ Still "Do more".
 - New features: `Seen`, `Breaking`, `Faces` (the game can put a player's face into a text: `PlayerSprite`), `Quick` with `QuickWheel` (`Wheel` is what both wheels have in common; H, because G is
   the game's own "quick actions"), `Hints`, `Hits` (a second `OverlayTexture` in your color; the game's own can't be written to later), `HandsMixin`, `GameRendererMixin` (steady
   view), `Badge`.
-- Launcher 0.7.2: the aura under your character, and `EditPage`. `Page.show` hides itself once first, otherwise a page that follows another one has no size.
+- Launcher 0.7.2: every download tries again up to three times when a server breaks off or is busy (`Kit.send`; Forge's did that in a test run), the aura under your character, and `EditPage`. `Page.show` hides itself once first, otherwise a page that follows another one has no size.
 
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the

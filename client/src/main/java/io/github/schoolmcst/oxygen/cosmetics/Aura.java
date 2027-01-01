@@ -91,6 +91,7 @@ public final class Aura {
 		List<Piece> ground = s.getData(GROUND);
 		if (ground == null) ground = List.of(new Piece(-big, -big, big, big, 0, 1));
 		if (ground.isEmpty()) return;
+		s.shadowPieces.clear(); // the game draws its round shadow after this, right over the middle
 		switch (a.id) {
 			case "ripples" -> {
 				for (int i = 0; i < 3; i++) {

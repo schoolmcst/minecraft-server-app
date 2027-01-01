@@ -333,6 +333,9 @@ public class ScreensTest implements FabricClientGameTest {
 		shot("photo");
 		click("pose2");
 		shot("photo-pose");
+		c.runOnClient(mc -> mc.gui.screen().mouseScrolled(mc.gui.screen().width - 60, 100, 0, -6));
+		c.waitTicks(10);
+		shot("photo-more");
 		click("partLIGHT");
 		click("time3");
 		shot("photo-light");
@@ -1101,11 +1104,13 @@ public class ScreensTest implements FabricClientGameTest {
 				set("wear.pet", wear[1]);
 				shot("wear-" + wear[0]);
 			}
+			c.runOnClient(mc -> mc.gui.hud.toggle());
 			for (Aura.Thing a : Aura.ALL) {
 				set("wear.aura", a.id());
 				c.waitTicks(3);
 				c.takeScreenshot("aura-" + a.id());
 			}
+			c.runOnClient(mc -> mc.gui.hud.toggle());
 			world.getServer().runCommand("execute as @p at @s run fill ~1 ~ ~-1 ~1 ~ ~1 minecraft:stone_brick_slab");
 			world.getServer().runCommand("execute as @p at @s run fill ~-1 ~-1 ~-1 ~-1 ~-1 ~1 minecraft:air");
 			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~-1 minecraft:oak_stairs");

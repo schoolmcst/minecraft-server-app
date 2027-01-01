@@ -69,21 +69,40 @@ final class Kit {
         return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(40)).header("User-Agent", "schoolmcst/oxygen-launcher/" + VERSION + " (github.com/schoolmcst/minecraft-server-app)");
     }
 
+    private static final int TRIES = 3;
+
+    /** Sends it, and once more when the other side only had a hiccup: a connection that broke off, or a server that was too busy for a moment. */
+    private static <T> HttpResponse<T> send(HttpRequest.Builder ask, HttpResponse.BodyHandler<T> as) throws IOException, InterruptedException {
+        for (int n = 1; ; n++) {
+            if (n > 1) ask.version(HttpClient.Version.HTTP_1_1); // some of that trouble is only with the newer way to talk
+            try {
+                HttpResponse<T> r = HTTP.send(ask.build(), as);
+                if (n == TRIES || r.statusCode() != 429 && r.statusCode() < 500) return r;
+                if (r.body() instanceof InputStream in) in.close();
+            } catch (java.net.ConnectException | java.net.http.HttpTimeoutException e) {
+                throw e; // there is no internet, or nobody there
+            } catch (IOException e) {
+                if (n == TRIES) throw e;
+            }
+            Thread.sleep(700L * n);
+        }
+    }
+
     static String text(String url) throws IOException, InterruptedException {
-        HttpResponse<String> r = HTTP.send(ask(url).build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> r = send(ask(url), HttpResponse.BodyHandlers.ofString());
         if (r.statusCode() != 200) throw new IOException(URI.create(url).getHost() + " answered " + r.statusCode());
         return r.body();
     }
 
     static byte[] bytes(String url) throws IOException, InterruptedException {
-        HttpResponse<byte[]> r = HTTP.send(ask(url).build(), HttpResponse.BodyHandlers.ofByteArray());
+        HttpResponse<byte[]> r = send(ask(url), HttpResponse.BodyHandlers.ofByteArray());
         if (r.statusCode() != 200) throw new IOException(URI.create(url).getHost() + " answered " + r.statusCode());
         return r.body();
     }
 
     /** Asks with a longer question than fits into an address. */
     static Object post(String url, Object question) throws IOException, InterruptedException {
-        HttpResponse<String> r = HTTP.send(ask(url).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(Json.write(question, ""))).build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> r = send(ask(url).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(Json.write(question, ""))), HttpResponse.BodyHandlers.ofString());
         if (r.statusCode() != 200) throw new IOException(URI.create(url).getHost() + " answered " + r.statusCode());
         return Json.parse(r.body());
     }
@@ -129,11 +148,30 @@ final class Kit {
      * Without a checksum (only some old libraries have none) any file that is there counts.
      */
     static void download(String url, Path to, String kind, String sum, LongConsumer progress) throws IOException, InterruptedException {
+        for (int n = 1; ; n++) {
+            long[] had = {0};
+            try {
+                once(url, to, kind, sum, progress == null ? null : b -> {
+                    had[0] += b;
+                    progress.accept(b);
+                });
+                return;
+            } catch (java.net.ConnectException | java.net.http.HttpTimeoutException e) {
+                throw e;
+            } catch (IOException e) {
+                if (n == TRIES) throw e;
+                if (progress != null) progress.accept(-had[0]); // it starts from the beginning
+                Thread.sleep(700L * n);
+            }
+        }
+    }
+
+    private static void once(String url, Path to, String kind, String sum, LongConsumer progress) throws IOException, InterruptedException {
         if (Files.exists(to) && (sum == null || hash(to, kind).equalsIgnoreCase(sum))) return;
         Files.createDirectories(to.getParent());
         Path tmp = Files.createTempFile(to.getParent(), "oxygen", ".tmp");
         try {
-            HttpResponse<InputStream> r = HTTP.send(ask(url).timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofInputStream());
+            HttpResponse<InputStream> r = send(ask(url).timeout(Duration.ofMinutes(5)), HttpResponse.BodyHandlers.ofInputStream());
             if (r.statusCode() != 200) throw new IOException(to.getFileName() + ": the download answered " + r.statusCode());
             try (InputStream in = r.body(); OutputStream out = Files.newOutputStream(tmp)) {
                 byte[] b = new byte[1 << 16];
@@ -164,7 +202,7 @@ final class Kit {
                 try {
                     for (int n = 1; ; n++) {
                         try {
-                            download(g.url, g.to, g.kind, g.sum, null);
+                            once(g.url, g.to, g.kind, g.sum, null);
                             break;
                         } catch (IOException e) {
                             if (n == 4) throw e;
