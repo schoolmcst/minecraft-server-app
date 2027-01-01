@@ -175,6 +175,9 @@ Still "Do more".
 - A color of your own (`Skin.picked`, `Skin.own`): one more after the eight plain ones, kept as `.hue` and `.tone` next to the key. For the outline, the crosshair and the hit color. Not for
   the accent of the menus, which is made of pictures.
 - The client menu has a page of its own for the outline (`ClientMenu.outline`), and the crosshair page a button that leads there.
+- **Shaders**: `entityTranslucentEmissive` is drawn like the eyes of spiders by shader packs, which turned the fill (and the auras of 0.8) blindingly white. `Shine` takes the ordinary
+  translucent way while a pack is on, checked with MakeUp, Complementary and BSL. `debugQuads` is no way out: two of them draw each half of a square in one flat color. Whatever is new in the
+  world has to be tried with a pack: `[look] [only shining] [shaders]` or `[look] [only outlines] [shaders]`; `[only ...]` takes a part of `ScreensTest` and is done in four minutes.
 
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the
