@@ -1,20 +1,20 @@
 {
   "launcher": {
-    "version": "0.7.3",
+    "version": "0.8.0",
     "file": "oxygen-launcher.jar",
-    "sha256": "77a631f6b3739f0aec97e2c570d3c61189e822a67dafa278f08bb87a804c4894"
+    "sha256": "7ee1a71f36fe64d1629edec7663c512cd476e8a99f99c97959e40175debe622f"
   },
   "clients": {
     "26.4.1": {
-      "version": "0.9.0",
-      "file": "oxygen-client-0.9.0-mc26.4.1.jar",
-      "sha256": "5db6cbfae8a0cb3dea5a95821e1b53a0adae2c0faa5b2118d4b5c31da6b65359"
+      "version": "1.0.0",
+      "file": "oxygen-client-1.0.0-mc26.4.1.jar",
+      "sha256": "3b01dfbb94b13e18fe9ff7e598a1fd645a251dfc47c4e4eaaa08ad9abb5da49e"
     }
   },
   "notes": [
-    "Block outline, made new: line, neon, corners or only a fill, in any color or as a rainbow.",
-    "It glides from block to block and fills up while you mine. Turn it on: Right Shift, View.",
-    "Any color for crosshair and hit color. Auras look right with shaders.",
-    "Forge sets itself up even when its server is slow."
+    "Friends join your own world, no server needed: pause, Play together. Nobody gets in before you say yes.",
+    "3D skins, motion blur and ten color looks for the whole game.",
+    "Sort and search your bag and chests with one click. See what food gives you.",
+    "Here under Mods: the best ones, picked by hand, and whole sets with one click."
   ]
 }
