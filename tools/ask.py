@@ -367,6 +367,24 @@ def eggs():
     print('\n'.join(out)[:9000])
 
 
+def shots():
+    """The launcher's page of the best mods with the real Modrinth, and its sets for real."""
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'launcher')
+    env = {k: v for k, v in os.environ.items() if k not in ('JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS')}
+    java = next(v for k, v in sorted(env.items(), reverse=True) if re.match(r'JAVA_HOME_2\d', k))
+    env['PATH'] = java + '/bin:' + env['PATH']
+    run = lambda *c: print((r := subprocess.run(c, capture_output=True, text=True, env=env, timeout=900)).returncode, (r.stdout + r.stderr)[-6000:])
+    run('sudo', 'apt-get', 'update', '-q')
+    run('sudo', 'apt-get', 'install', '-y', '-q', 'xvfb')
+    run('bash', os.path.join(here, 'build.sh'))
+    os.makedirs('/tmp/shots/mc', exist_ok=True)
+    open('/tmp/shots/mc/launcher_profiles.json', 'w').write('{"profiles": {}}')
+    classes = os.path.join(here, 'build', 'classes')
+    run('javac', '-cp', classes, '-d', '/tmp/shots', os.path.join(here, 'test', 'Shots.java'))
+    run('xvfb-run', '-a', '-s', '-screen 0 1400x900x24', 'java', '-Doxygen.home=/tmp/shots/home', '-Doxygen.minecraft=/tmp/shots/mc', '-Doxygen.user=/tmp/shots/user', '-Doxygen.noopen=true',
+        '-Doxygen.noupdate=true', '-cp', classes + ':/tmp/shots', 'Shots', OUT)
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()

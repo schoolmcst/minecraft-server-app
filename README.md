@@ -33,14 +33,18 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Pause menu**: one gold button back into the game, your servers, options and cosmetics as large tiles, and on a server everybody
   who is on. Buttons that other mods add are there too.
 - **Your worlds** with their pictures: one click and you're in. Rename, back up or delete from the same page.
-- **Client menu** (Right Shift): 48 features, **all off** until you turn them on.
+- **Client menu** (Right Shift): 54 features, **all off** until you turn them on.
   - On screen: FPS, ping, coordinates, compass, speed, biome, keystrokes, clicks per second, reach, armor, effect timers, food, combo,
-    item count, clock, stopwatch (J), day counter, play timer, server name, memory. **What is this?** names the block or animal you look at, how far a
+    item count, clock, stopwatch (J), day counter, play timer, server name, memory, and what you just picked up. **What is this?** names the block or animal you look at, how far a
     crop has grown, how fast a horse runs. **Breaking soon** warns you before a tool breaks. Drag them anywhere, scroll to change the size.
   - Playing: zoom (C), always sprint, toggle sneak, waypoints (B) with a marker where you died, the time in front of chat lines,
     faces in the chat, quick messages on a wheel (hold H), ping in numbers, a timer over TNT, pictures of what is in a shulker box, marks where it is
     dark enough for monsters, long hints that scroll.
-  - View: **block outline** as a line, neon, corners or only a fill, in any color, in the colors of your menu or as a rainbow. It glides from block to block, fills up
+  - **Inventory helper**: sort your bag or a chest with one click, search in them (Ctrl + F), move things by dragging with Shift or one at a time with the wheel.
+    **Food preview** shows in the hunger bar what the food in your hand gives you.
+  - View: **3D skins**, where hair, jackets and sleeves stand out on you and on everybody. **Colors** gives the whole game one of ten looks, or a mix of your own, and
+    **motion blur** makes fast moves soft. Both work with shaders too.
+  - **Block outline** as a line, neon, corners or only a fill, in any color, in the colors of your menu or as a rainbow. It glides from block to block, fills up
     while you mine, and takes doors, beds and big chests as one. Time of day (only for your eyes), full brightness, low fire, no hurt shake, hide rain
     and snow, hide the scoreboard, your own name above you, a glow at low health, items that lie on the ground, a smaller hand, your own hit color,
     a steady view while you walk, a small sign next to friends who play with OXYGEN.
@@ -68,6 +72,9 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 
 ![The inventory and the recipe book in dark glass](docs/inventory.png)
 
+- **Play together**: friends join a world of your own, without a server. Pause, **Play together**, **Open my world**, and send them the address. They need nothing
+  but the game, and nobody gets in before you say yes (one key, Y). It runs over [e4mc](https://modrinth.com/mod/e4mc), a free mod and service by skyevg, which OXYGEN
+  gets the first time. Everything goes over that service, so your friends don't see your internet address.
 - **Modded worlds**: name a world, pick mods from [Modrinth](https://modrinth.com) and play. Mods can only load while the
   game starts, so it restarts once. Every modded world has its own folder and mods, and your normal worlds stay as they are.
 - **Servers**: your servers with who's online, and the ones from the
@@ -97,6 +104,8 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **FPS boost** gets the best speed mods there are for the version and the loader (Sodium, Lithium, FerriteCore, ModernFix, Entity
   Culling and others, or Embeddium on older Forge) and tells Java how to use its memory well. They only change how fast the game is,
   not how it plays. For Forge on 1.21 and newer there are hardly any; Fabric and NeoForge are much faster there.
+- **The best mods**, picked by hand, with pictures and in plain words: light in your hand, voice chat, caves that echo, every recipe, a much further view. One click each,
+  or a whole set like **Beautiful world**. They work in every world and on every server, and we start the game with all of them at once to see that they get along.
 - **Mods**: switch them off and on, update all of them, or get new ones from Modrinth with one click. What a mod needs comes along. **Share** puts all of yours into one
   small file. A friend drops it onto their OXYGEN and has the same mods.
 - **Worlds**: play one with a click, back it up with another, and get that back with one more.

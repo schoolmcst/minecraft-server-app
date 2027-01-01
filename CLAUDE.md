@@ -181,6 +181,26 @@ Still "Do more".
 - Launcher 0.7.3: **`Loaders.stock`** gets the files that Forge's and NeoForge's installers would download, eight at once and with patience. The installers give up on a file after five
   seconds, and on 1 January Forge's server took 10 to 18 for each, so nothing with Forge could be set up (the test run said so). They find the files in their places then.
 
+## Game 1.0 and launcher 0.8 (1 Jan 2027)
+"Add on more look at the most best things form other shit". Looked at what the big clients have and at the 250 client mods with the most followers on Modrinth (`tools/ask.py loved`), and made
+the ones that were missing, all off at first: 3D skins, motion blur, colors, food preview, picked up, inventory helper, playing together, and a page of the best mods in the launcher.
+- **Play together** (`servers/Together`, `TogetherScreen`, `Tunnel`): the game opens the world to the house, **e4mc** 6.2.3 (MIT) makes an address out of that which works from everywhere. As a mod
+  it kills the start of 26.4.1 (its changes to the login don't fit), so it is used as a library: `Tunnel` gets its jar from Modrinth and its network part from its own page (fingerprints of both
+  are in the source), loads them in a class loader of their own, hands over how the game greets a connection and on which threads (`ListenerMixin`), and switches the direct way from computer to
+  computer off. The address comes as a line for the chat, `ChatMixin` catches it. A newer e4mc: new address, size and sums in `Tunnel`, `tools/ask.py tunnel` shows them.
+  `KnockMixin` asks before anybody new comes in (`together.ask`, on), who was let in once is kept in `together.friends`. On the other side `Again` tries every four seconds while the answer is
+  "has to let you in first". With `mc.allowsMultiplayer()` off (family settings) nothing of it is there. The test goes through the real service: `Stranger` says the first words of
+  Minecraft's login from outside, is turned away, and comes in after a yes. When the service doesn't answer, the pages are tested with `Together.pretend`.
+- **3D skins** (`cosmetics/Depth`): a mesh from the painted pixels of the skin's second layer, made once per skin. `SkinDownloadMixin` and our own skins bring the picture, `AvatarRendererMixin`
+  hides the flat layer, also for the sleeve in front of you.
+- **Motion blur and colors** (`features/Lens`): post effects of the game (`post_effect/*.json`, `shaders/post/*.fsh`). The game fills its list of effects anew in every frame, so `GameRendererMixin` adds
+  ours at the end of `update`. `tools/looks.py` paints the tiles with the numbers from `Lens.java`.
+- **Inventory helper** (`features/Bags`): ordinary clicks only, one after the other. Sorting swaps over a free place of the hotbar. Off on Hypixel, in the creative inventory and in the menus that
+  servers build out of chests.
+- **Best mods** (`Best`, `ModPage`): project ids and plain words by hand; Modrinth says which of them there are for the version and the loader. `[look] [best] [only best]` starts the game with all of them.
+  That is how these dropped out: Subtle Effects (on 1 January it lets heads circle around every player) and Hold My Items (two torches together with First-person Model).
+  `tools/bundles.py` draws the pictures of the sets.
+
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the
 character in the middle, a gold Play button and a servers panel; northern lights over a lake, dark see-through buttons and an
