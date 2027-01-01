@@ -85,7 +85,7 @@ public final class Oxygen implements ClientModInitializer {
 		danceKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.dance", InputConstants.KEY_X, keys));
 		photoKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.photo", InputConstants.KEY_F8, keys));
 		quickKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.quick", InputConstants.KEY_H, keys));
-		letInKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.letin", InputConstants.KEY_U, keys));
+		letInKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.letin", InputConstants.KEY_Y, keys));
 
 		HudElementRegistry.addLast(id("hud"), HudLayer::draw);
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, Crosshair::replace);

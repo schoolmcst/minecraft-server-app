@@ -813,7 +813,7 @@ public class ScreensTest implements FabricClientGameTest {
 		Together.State st = c.computeOnClient(Together::state);
 		String at = Together.address();
 		System.out.println("OXYGEN test: together is " + st + " at " + at + ", " + Together.problem());
-		UUID id = UUID.nameUUIDFromBytes("Maple".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+		UUID id = UUID.nameUUIDFromBytes("OfflinePlayer:Maple".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 		if (st == Together.State.OPEN) {
 			String look = answer(Stranger.look(at, SharedConstants.getCurrentVersion().protocolVersion()));
 			System.out.println("OXYGEN test: from far away it looks like " + look.substring(0, Math.min(200, look.length())));
