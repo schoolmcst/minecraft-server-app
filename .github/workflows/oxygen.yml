@@ -51,13 +51,18 @@ jobs:
             done
             break
           done
-      # "[speed]": with the mods that OXYGEN's launcher adds and a few that many people have, because they bring their own menus along
+      # "[speed]": with the mods that OXYGEN's launcher adds and a few that many people have, because they bring their own menus along.
+      # "[shaders]": with Iris and a shader pack switched on. "[only outlines]": only that part of ScreensTest
       - name: Pictures
         env: { LOOK: '1' } # also takes every inventory the way the game draws it, for comparing
         run: |
           sudo apt-get update -q > /dev/null && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null
           ADD=''
           if ${{ contains(github.event.head_commit.message, '[speed]') }}; then ADD="-Dfabric.addMods=$(python3 tools/speedmods.py /tmp/mods sodium iris immediatelyfast entityculling modmenu)"; echo "$ADD"; fi
+          if ${{ contains(github.event.head_commit.message, '[shaders]') }}; then
+            ADD="-Dfabric.addMods=$(python3 tools/speedmods.py /tmp/mods sodium iris)"; export SHADERS="$(python3 tools/speedmods.py /tmp/shaders shader:makeup-ultra-fast-shaders)"; echo "$ADD $SHADERS"
+          fi
+          export ONLY="$(git log -1 --format=%s | sed -n 's/.*\[only \([a-z]*\)\].*/\1/p')"
           cd client && JAVA_TOOL_OPTIONS="-Drenderpearl.vulkan.allowcpudevice=true $ADD" xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest
       - name: Share them
         if: always()

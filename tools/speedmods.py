@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests only. Gets mods from Modrinth for the picture test: speedmods.py <folder> <name>... Prints them the way Fabric wants them (fabric.addMods)."""
+"""Tests only. Gets mods from Modrinth for the picture test: speedmods.py <folder> <name>... Prints them the way Fabric wants them (fabric.addMods).
+A name with "shader:" in front of it is a shader pack."""
 import json, os, sys, urllib.parse, urllib.request
 
 AGENT = {'User-Agent': 'schoolmcst/oxygen-tests (github.com/schoolmcst/minecraft-server-app)'}
@@ -15,6 +16,8 @@ def get(url):
 
 def newest(name):
     q = urllib.parse.urlencode({'loaders': '["fabric"]', 'game_versions': json.dumps([MC])})
+    if name.startswith('shader:'):
+        name, q = name[7:], 'loaders=%5B%22iris%22%5D'
     return json.loads(get(f'https://api.modrinth.com/v2/project/{name}/version?{q}'))[0]
 
 

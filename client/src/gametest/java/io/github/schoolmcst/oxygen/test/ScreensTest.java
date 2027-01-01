@@ -504,6 +504,24 @@ public class ScreensTest implements FabricClientGameTest {
 		world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:air");
 	}
 
+	/** With "[shaders]" the run brings a shader pack and Iris along. */
+	private void shaders() {
+		String pack = System.getenv("SHADERS");
+		if (pack == null || pack.isBlank()) return;
+		c.runOnClient(mc -> {
+			Path zip = Path.of(pack), to = mc.gameDirectory.toPath().resolve("shaderpacks");
+			Files.createDirectories(to);
+			Files.copy(zip, to.resolve(zip.getFileName()));
+			Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
+			Object config = iris.getMethod("getIrisConfig").invoke(null);
+			config.getClass().getMethod("setShaderPackName", String.class).invoke(config, zip.getFileName().toString());
+			config.getClass().getMethod("setShadersEnabled", boolean.class).invoke(config, true);
+			config.getClass().getMethod("save").invoke(config);
+			iris.getMethod("reload").invoke(null);
+		});
+		c.waitTicks(20);
+	}
+
 	/** The block outline: its settings, and every way it can look in the world. */
 	private void outlines(TestSingleplayerContext world) {
 		String[] keys = {"style", "paint", "color", "color.hue", "color.tone", "fill", "wide", "breathe", "tool", "glide", "whole", "mine"};
@@ -539,11 +557,14 @@ public class ScreensTest implements FabricClientGameTest {
 		size(new int[]{960, 720, 3});
 		shot("outline-settings-small");
 		size(new int[]{1280, 720, 3});
+		c.waitTicks(4);
 		c.runOnClient(mc -> mc.gui.screen().mouseScrolled(mc.gui.screen().width - 70, mc.gui.screen().height / 2.0, 0, -9));
 		shot("outline-settings-low");
 		c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.CROSSHAIR)));
 		set("cross.color", 8);
 		shot("crosshair-own");
+		c.runOnClient(mc -> mc.gui.screen().mouseScrolled(mc.gui.screen().width - 70, mc.gui.screen().height - 40, 0, -9));
+		shot("crosshair-own-low");
 		click("tooutline");
 		c.runOnClient(mc -> { if (!places(mc).containsKey("sheetswitch")) throw new AssertionError("No way from the crosshair to the outline: " + places(mc).keySet()); });
 		set("cross.color", null);
@@ -868,6 +889,21 @@ public class ScreensTest implements FabricClientGameTest {
 		c.getInput().resizeWindow(1280, 720);
 		c.runOnClient(mc -> mc.options.guiScale().set(3));
 		c.runOnClient(mc -> mc.getWindow().setGuiScale(3));
+		String only = System.getenv("ONLY");
+		if (only != null && !only.isBlank()) { // "[only outlines]": one part of it, for working on that
+			try (TestSingleplayerContext world = c.worldBuilder().create()) {
+				world.getConnection().waitForChunksRender();
+				c.waitTicks(20);
+				shaders();
+				switch (only) {
+					case "outlines" -> outlines(world);
+					case "photos" -> photos(world);
+					case "helpers" -> helpers(world);
+					default -> throw new AssertionError("There is no part called " + only);
+				}
+			}
+			return;
+		}
 		c.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
 		shot("title-new"); // nothing played, no servers yet
 		servers();

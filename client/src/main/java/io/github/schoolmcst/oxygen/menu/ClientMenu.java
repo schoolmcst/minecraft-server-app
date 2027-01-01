@@ -722,9 +722,7 @@ public final class ClientMenu extends OxScreen {
 
 	private void crosshair(Ui ui) {
 		boolean on = Crosshair.on();
-		int rows = Config.integer("cross.color", 7) == Skin.ACCENTS.length ? 5 : 4; // these have to fit below, and one more if there is room
-		int pv = Math.clamp(ch - 7 - rows * 26 + 4, 70, 104);
-		if (pv == 104) pv = Math.clamp(ch - 7 - (rows + 1) * 26 + 4, 88, 104);
+		int pv = Math.clamp(ch - 7 - 4 * 26 + 4, 70, 104); // four rows fit below, the others can be scrolled to
 		ui.slab(cx, cy, pv, pv, on ? 0xFF6FA6DC : Skin.white(0.055f));
 		if (on) {
 			ui.g.enableScissor(cx, cy + pv / 2 + 12, cx + pv, cy + pv);
@@ -740,10 +738,12 @@ public final class ClientMenu extends OxScreen {
 		ui.wrap("In place of the game's plus sign.", x, cy + 16, w - 32, Skin.MUTED, 2);
 		ui.toggle("cross", on, x + w - 22, cy + 2);
 		ui.zone("crossz", x, cy, w, 34, () -> Config.set("cross.on", !on));
-		if (pw >= 420) ui.button("tooutline", Sign.OUTLINE, "Block outline", x + w - 128, cy, 94, 17, Ui.Kind.GLASS, true, () -> { // what else you aim with
+		int bw = w >= 250 ? 94 : 19, bx = x + w - 34 - bw;
+		ui.button("tooutline", Sign.OUTLINE, bw > 19 ? "Block outline" : null, bx, cy, bw, 17, Ui.Kind.GLASS, true, () -> { // what else you aim with
 			show(Page.FEATURES);
 			open = Features.OUTLINE;
 		});
+		if (bw == 19 && ui.hover(bx, cy, bw, 17)) ui.tip("Block outline");
 		int shape = Math.floorMod(Config.integer("cross.shape", 0), Crosshair.SHAPES.length), sx = x, sy = cy + 42;
 		for (int i = 0; i < Crosshair.SHAPES.length; i++) {
 			int k = i, need = ui.chipWidth(Crosshair.SHAPES[i]);
@@ -756,12 +756,15 @@ public final class ClientMenu extends OxScreen {
 				Config.set("cross.on", true);
 			}) + 2;
 		}
-		int y = cy + pv + 7;
+		int top = cy + pv + 7, high = ch - pv - 7 + FOOT, all = cw, y = top - ui.startScroll("crosshair", cx, top, cw, high), start = y;
+		if (high - FOOT < 5 * 26 - 4 || Config.integer("cross.color", 7) == Skin.ACCENTS.length && high - FOOT < 6 * 26 - 4) cw -= 7; // room for the bar at the side
 		y = option(ui, new Option.Slide("cross.size", "Size", 1, 12, 1, 4, v -> String.valueOf(Math.round(v))), y);
 		y = option(ui, new Option.Slide("cross.gap", "Gap", 0, 8, 1, 2, v -> String.valueOf(Math.round(v))), y);
 		y = option(ui, new Option.Slide("cross.thick", "Thickness", 1, 4, 1, 1, v -> String.valueOf(Math.round(v))), y);
 		y = option(ui, new Option.Color("cross.color", "Color", 7), y);
-		if (y + 22 <= cy + ch) option(ui, new Option.Flip("cross.outline", "Dark outline", true), y);
+		y = option(ui, new Option.Flip("cross.outline", "Dark outline", true), y);
+		cw = all;
+		ui.endScroll("crosshair", cx, top, cw, high, y - 4 - start, FOOT);
 	}
 
 	// ---------------------------------------------------------------- look
