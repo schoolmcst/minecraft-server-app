@@ -85,6 +85,21 @@ public final class Skin {
 
 	// ---------------------------------------------------------------- colors
 
+	/** What was picked for something: one of the plain colors, or after them one of your own. */
+	public static int picked(String key, int def) {
+		int i = Config.integer(key, def);
+		return i == ACCENTS.length ? own(Config.num(key + ".hue", 0.52), Config.num(key + ".tone", 0.5)) : ACCENTS[Math.floorMod(i, ACCENTS.length)];
+	}
+
+	/** Any color: {@code hue} goes once around the circle, {@code tone} from white over the full color to black. tools/outline.py has the same. */
+	public static int own(double hue, double tone) {
+		int c = 0xFF000000 | java.awt.Color.HSBtoRGB((float) hue, 0.78f, 1f);
+		return tone < 0.5 ? mix(0xFFFFFFFF, c, (float) (tone * 2)) : mix(c, 0xFF000000, (float) (tone * 2 - 1));
+	}
+
+	/** What the accent of the menus is called. */
+	public static String accentName() { return GRADIENT_NAMES[gradient()]; }
+
 	static int gradient() { return Math.floorMod(Config.integer("look.accent", 0), GRADIENTS.length); }
 
 	/** The accent color somewhere between its light end (0) and its deep end (1). */

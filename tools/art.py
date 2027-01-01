@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path[1:1] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scene')]
-import badge, cloth, garden, icons, letters, pixel, signs, wear
+import badge, cloth, garden, icons, letters, outline, pixel, signs, wear
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'src', 'main', 'resources')
 A = os.path.join(ROOT, 'assets', 'oxygen')
@@ -667,5 +667,5 @@ def check():
 
 if __name__ == '__main__':
     check()
-    scenery(), capes(), wings(), menus(), words(), wear.write(A), garden.write(A), badge.write(A), launcher()  # one of the capes is a piece of the landscape
+    scenery(), capes(), wings(), menus(), words(), wear.write(A), garden.write(A), badge.write(A), outline.write(A), launcher()  # one of the capes is a piece of the landscape
     print('drawn')

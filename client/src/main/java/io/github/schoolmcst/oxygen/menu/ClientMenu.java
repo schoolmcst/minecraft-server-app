@@ -18,6 +18,8 @@ import io.github.schoolmcst.oxygen.features.HudEditor;
 import io.github.schoolmcst.oxygen.features.HudFeature;
 import io.github.schoolmcst.oxygen.features.Option;
 import io.github.schoolmcst.oxygen.features.NewYear;
+import io.github.schoolmcst.oxygen.features.Outline;
+import io.github.schoolmcst.oxygen.features.OutlineView;
 import io.github.schoolmcst.oxygen.features.Quality;
 import io.github.schoolmcst.oxygen.features.Sets;
 import io.github.schoolmcst.oxygen.photo.StudioScreen;
@@ -282,6 +284,10 @@ public final class ClientMenu extends OxScreen {
 		ui.small(ui.trimSmall(open.blurb, cw - 90), cx + 47, cy + 13, Skin.MUTED);
 		ui.toggle("sheetsw", open.on(), cx + cw - 30, cy + 4);
 		ui.zone("sheetswitch", cx + cw - 33, cy + 1, 26, 17, () -> open.set(!open.on()));
+		if (open == Features.OUTLINE) {
+			outline(ui);
+			return;
+		}
 		int y = cy + 30;
 		for (Option o : open.options()) y = option(ui, o, y);
 		if (open instanceof HudFeature h) {
@@ -294,6 +300,46 @@ public final class ClientMenu extends OxScreen {
 			});
 			ui.button("rs", "Put it back", cx + 78, y + 6, 82, 19, Ui.Kind.GLASS, true, h::resetPlace);
 		}
+	}
+
+	private OutlineView island;
+
+	/** The block outline has more to set than others, and a small island next to it that shows what comes of it. */
+	private void outline(Ui ui) {
+		if (island == null) island = new OutlineView();
+		int top = cy + 30, high = ch - 30, x = cx, all = cw, side = Math.min(160, cw * 9 / 25);
+		if (cw >= 360) {
+			island.draw(ui, cx, top, side, high);
+			cx += side + 8;
+			cw -= side + 8;
+		} else {
+			side = Math.clamp(high * 2 / 5, 44, 84);
+			island.draw(ui, cx, top, cw, side);
+			top += side + 5;
+			high -= side + 5;
+		}
+		int y = top - ui.startScroll("outline", cx, top, cw, high + FOOT), start = y, style = Outline.style(), paint = Outline.paint();
+		cw -= 7; // room for the bar at the side
+		y = choice(ui, "Style", "f.outline.style", Outline.STYLES, style, null, y);
+		y = choice(ui, "Colors", "f.outline.paint", List.of("One", Skin.accentName(), "Rainbow", "Block"), paint, List.of("Always the same", "Like your menu", "Goes through all of them", "What the block looks like"), y);
+		for (Option o : open.options()) if (!(o instanceof Option.Color && paint != Outline.ONE) && !(style == Outline.FILL && o.label().equals("Thickness"))) y = option(ui, o, y);
+		cw += 7;
+		ui.endScroll("outline", cx, top, cw, high + FOOT, y - 4 - start, FOOT);
+		cx = x;
+		cw = all;
+	}
+
+	/** A row with everything there is to choose from, for what is changed more often than once. */
+	private int choice(Ui ui, String label, String key, List<String> names, int now, List<String> tips, int y) {
+		int next = row(ui, label, y), x = cx + cw - 5;
+		for (int i = names.size() - 1; i >= 0; i--) {
+			int k = i, w = ui.chipWidth(names.get(i));
+			x -= w;
+			ui.chip("op" + key + i, names.get(i), i == now, x, y + 3, () -> Config.set(key, k));
+			if (tips != null && ui.hover(x, y + 3, w, 15)) ui.tip(tips.get(i));
+			x -= 1;
+		}
+		return next;
 	}
 
 	private int row(Ui ui, String label, int y) {
@@ -321,19 +367,38 @@ public final class ClientMenu extends OxScreen {
 				int i = Math.floorMod(Config.integer(p.key(), p.def()), p.names().size());
 				ui.button("op" + p.key(), p.names().get(i), rx - 84, y + 3, 88, 16, Ui.Kind.GLASS, true, () -> Config.set(p.key(), (i + 1) % p.names().size()));
 			}
-			case Option.Color c -> colors(ui, c.key(), c.def(), rx - Skin.ACCENTS.length * 16 + 5, y + 5);
+			case Option.Color c -> {
+				boolean menus = c.key().equals("look.accent"); // those are pictures, there can't be others
+				int n = Skin.ACCENTS.length + (menus ? 0 : 1);
+				colors(ui, c.key(), c.def(), menus, rx - n * 16 + 5, y + 5);
+				if (!menus && Config.integer(c.key(), c.def()) == Skin.ACCENTS.length) return own(ui, c.key(), next);
+			}
 			case Option.Act a -> ui.button("act" + a.label(), a.button(), rx - 56, y + 3, 60, 16, Ui.Kind.GLASS, true, a.run());
 		}
 		return next;
 	}
 
-	private void colors(Ui ui, String key, int def, int x, int y) {
-		int now = Math.floorMod(Config.integer(key, def), Skin.ACCENTS.length);
-		boolean menus = key.equals("look.accent"); // these run from one color into another
-		for (int i = 0; i < Skin.ACCENTS.length; i++) {
-			int k = i, c = menus ? Skin.end(i, 0) : Skin.ACCENTS[i], c2 = menus ? Skin.end(i, 1) : Skin.mix(c, Skin.NIGHT, 0.16f);
+	private void colors(Ui ui, String key, int def, boolean menus, int x, int y) {
+		int n = Skin.ACCENTS.length, now = Config.integer(key, def);
+		if (menus || now != n) now = Math.floorMod(now, n);
+		for (int i = 0; i < n; i++) {
+			int k = i, c = menus ? Skin.end(i, 0) : Skin.ACCENTS[i], c2 = menus ? Skin.end(i, 1) : Skin.mix(c, Skin.NIGHT, 0.16f); // the menus run from one color into another
 			ui.swatch("col" + key + i, c, c2, i == now, x + i * 16, y, 11, menus ? Skin.GRADIENT_NAMES[i] : Skin.ACCENT_NAMES[i], () -> Config.set(key, k));
 		}
+		if (menus) return;
+		String id = "col" + key + n;
+		int wx = x + n * 16;
+		ui.swatch(id, 0xFF808080, 0xFF808080, now == n, wx, y, 11, "Any color", () -> Config.set(key, n));
+		ui.image(Ui.WHEEL, wx, y, 11, 11, 0xFFFFFFFF);
+	}
+
+	/** Two strips for a color of your own: which one, and how light or dark. */
+	private int own(Ui ui, String key, int y) {
+		int next = row(ui, "Your color", y), w = Math.min(110, (cw - 88) / 2), x = cx + cw - 9 - w;
+		double hue = Config.num(key + ".hue", 0.52), tone = Config.num(key + ".tone", 0.5);
+		ui.strip("hue" + key, Ui.HUES, 0, x - w - 7, y + 6, w, hue, Skin.own(hue, 0.5), v -> Config.set(key + ".hue", Math.round(v * 200) / 200.0));
+		ui.strip("tone" + key, Ui.TONES, Skin.own(hue, 0.5), x, y + 6, w, tone, Skin.own(hue, tone), v -> Config.set(key + ".tone", Math.round(v * 100) / 100.0));
+		return next;
 	}
 
 	// ---------------------------------------------------------------- cosmetics
@@ -657,7 +722,9 @@ public final class ClientMenu extends OxScreen {
 
 	private void crosshair(Ui ui) {
 		boolean on = Crosshair.on();
-		int pv = Math.clamp(ch - 7 - 4 * 26 + 4, 70, 104); // four rows have to fit below
+		int rows = Config.integer("cross.color", 7) == Skin.ACCENTS.length ? 5 : 4; // these have to fit below, and one more if there is room
+		int pv = Math.clamp(ch - 7 - rows * 26 + 4, 70, 104);
+		if (pv == 104) pv = Math.clamp(ch - 7 - (rows + 1) * 26 + 4, 88, 104);
 		ui.slab(cx, cy, pv, pv, on ? 0xFF6FA6DC : Skin.white(0.055f));
 		if (on) {
 			ui.g.enableScissor(cx, cy + pv / 2 + 12, cx + pv, cy + pv);
@@ -673,6 +740,10 @@ public final class ClientMenu extends OxScreen {
 		ui.wrap("In place of the game's plus sign.", x, cy + 16, w - 32, Skin.MUTED, 2);
 		ui.toggle("cross", on, x + w - 22, cy + 2);
 		ui.zone("crossz", x, cy, w, 34, () -> Config.set("cross.on", !on));
+		if (pw >= 420) ui.button("tooutline", Sign.OUTLINE, "Block outline", x + w - 128, cy, 94, 17, Ui.Kind.GLASS, true, () -> { // what else you aim with
+			show(Page.FEATURES);
+			open = Features.OUTLINE;
+		});
 		int shape = Math.floorMod(Config.integer("cross.shape", 0), Crosshair.SHAPES.length), sx = x, sy = cy + 42;
 		for (int i = 0; i < Crosshair.SHAPES.length; i++) {
 			int k = i, need = ui.chipWidth(Crosshair.SHAPES[i]);

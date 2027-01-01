@@ -505,6 +505,93 @@ public class ScreensTest implements FabricClientGameTest {
 	}
 
 	/** Dark spots, things that lie on the ground, TNT, what is in a box, and little health. */
+	/** The block outline: its settings, and every way it can look in the world. */
+	private void outlines(TestSingleplayerContext world) {
+		String[] keys = {"style", "paint", "color", "color.hue", "color.tone", "fill", "wide", "breathe", "tool", "glide", "whole", "mine"};
+		for (String k : keys) set("f.outline." + k, null);
+		world.getServer().runCommand("time set noon");
+		run(world, "fill ~-8 ~ ~1 ~6 ~4 ~9 minecraft:air");
+		world.getServer().runCommand("kill @e[type=minecraft:item]");
+		world.getServer().runCommand("execute as @p at @s align xyz run tp @s ~0.5 ~ ~0.5 27 27"); // the block at ~-1 ~ ~2 is seen over its corner
+		world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:air");
+
+		c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.FEATURES)));
+		c.waitTicks(3);
+		press("o:outline");
+		shot("outline-settings-off");
+		click("sheetswitch");
+		c.waitTicks(40);
+		shot("outline-settings");
+		click("opf.outline.style1");
+		click("opf.outline.paint2");
+		c.waitTicks(20);
+		shot("outline-settings-neon");
+		click("opf.outline.style2");
+		click("opf.outline.paint0");
+		click("colf.outline.color8");
+		c.waitTicks(3);
+		click("huef.outline.color"); // the middle of it
+		c.waitTicks(30);
+		shot("outline-settings-own");
+		size(new int[]{1280, 720, 2});
+		shot("outline-settings-large");
+		size(new int[]{960, 720, 3});
+		shot("outline-settings-small");
+		size(new int[]{1280, 720, 3});
+		c.runOnClient(mc -> mc.gui.screen().mouseScrolled(mc.gui.screen().width - 70, mc.gui.screen().height / 2.0, 0, -9));
+		shot("outline-settings-low");
+		c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.CROSSHAIR)));
+		set("cross.color", 8);
+		shot("crosshair-own");
+		click("tooutline");
+		c.runOnClient(mc -> { if (!places(mc).containsKey("sheetswitch")) throw new AssertionError("No way from the crosshair to the outline: " + places(mc).keySet()); });
+		set("cross.color", null);
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		c.runOnClient(mc -> { if (!Features.OUTLINE.on()) throw new AssertionError("The outline is not on"); });
+
+		// what it is called, what has to be there, and the settings for it
+		Object[][] all = {{"first", "setblock ~-1 ~ ~2 minecraft:stone"},
+				{"thick", "setblock ~-1 ~ ~2 minecraft:bookshelf", "paint", 0, "color", 3, "wide", 6, "fill", 0},
+				{"rainbow", "setblock ~-1 ~ ~2 minecraft:smooth_quartz", "paint", 2, "wide", 4},
+				{"corners", "setblock ~-1 ~ ~2 minecraft:chest[type=right,facing=north]", "setblock ~ ~ ~2 minecraft:chest[type=left,facing=north]", "style", 2, "paint", 0, "color", 1, "wide", 6},
+				{"half", "setblock ~-1 ~ ~2 minecraft:chest[type=right,facing=north]", "setblock ~ ~ ~2 minecraft:chest[type=left,facing=north]", "whole", false},
+				{"door", "setblock ~-1 ~ ~2 minecraft:oak_door[half=lower,facing=south]", "setblock ~-1 ~1 ~2 minecraft:oak_door[half=upper,facing=south]", "fill", 0.3},
+				{"stairs", "setblock ~-1 ~ ~2 minecraft:stone_brick_stairs[facing=south]", "style", 3, "fill", 0.5},
+				{"fence", "setblock ~-1 ~ ~2 minecraft:oak_fence[east=true,north=true]", "paint", 0, "color", 4, "fill", 0.4},
+				{"block", "setblock ~-1 ~ ~2 minecraft:gold_block", "paint", 3, "fill", 0.3},
+				{"glass", "fill ~-5 ~ ~5 ~2 ~2 ~5 minecraft:light_blue_stained_glass", "setblock ~-1 ~ ~2 minecraft:light_blue_stained_glass", "wide", 5, "fill", 0.3},
+				{"tool", "setblock ~-1 ~ ~2 minecraft:diamond_ore", "tool", true, "wide", 4, "fill", 0.25},
+				{"night", "setblock ~-1 ~ ~2 minecraft:deepslate_bricks", "style", 1, "paint", 2, "fill", 0.1}};
+		for (Object[] a : all) {
+			for (String k : keys) set("f.outline." + k, null);
+			run(world, "fill ~-5 ~ ~1 ~2 ~2 ~5 minecraft:air");
+			if (a[0].equals("night")) world.getServer().runCommand("time set midnight");
+			for (int i = 1; i < a.length; i++) {
+				if (a[i].toString().contains("minecraft:")) run(world, a[i].toString());
+				else set("f.outline." + a[i], a[++i]);
+			}
+			c.waitTicks(14);
+			c.takeScreenshot("outline-" + a[0]);
+		}
+		world.getServer().runCommand("time set noon");
+		for (String k : keys) set("f.outline." + k, null);
+		run(world, "setblock ~-1 ~ ~2 minecraft:cobblestone");
+		world.getServer().runCommand("gamemode survival @p");
+		c.waitTicks(5);
+		c.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		c.waitTicks(60);
+		c.takeScreenshot("outline-mining");
+		c.waitTicks(70);
+		c.takeScreenshot("outline-mining-later");
+		c.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		c.runOnClient(mc -> Features.OUTLINE.set(false));
+		c.waitTicks(6);
+		c.takeScreenshot("outline-off");
+		run(world, "setblock ~-1 ~ ~2 minecraft:air");
+		world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
+		world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:netherite_sword");
+	}
+
 	private void more(TestSingleplayerContext world) {
 		c.waitTicks(5); // it has just been moved
 		c.runOnClient(mc -> {
@@ -1057,6 +1144,7 @@ public class ScreensTest implements FabricClientGameTest {
 			inventories(world);
 			photos(world);
 			helpers(world);
+			outlines(world);
 			world.getServer().runCommand("gamemode survival @p");
 			world.getServer().runCommand("setblock ~ ~ ~ minecraft:fire");
 			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~ minecraft:lava");

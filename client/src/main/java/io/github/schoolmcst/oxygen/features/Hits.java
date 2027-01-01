@@ -19,7 +19,7 @@ public final class Hits {
 
 	/** The upper byte is how much of the one who is hit can still be seen; the game's own is 0xB2FF0000. */
 	private static int wanted() {
-		int c = Skin.ACCENTS[Math.floorMod(Config.integer("f.hitcolor.color", 1), Skin.ACCENTS.length)];
+		int c = Skin.picked("f.hitcolor.color", 1);
 		return (int) Math.round(255 * (1 - Config.num("f.hitcolor.much", 0.5))) << 24 | c & 0xFFFFFF;
 	}
 

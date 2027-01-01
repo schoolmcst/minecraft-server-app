@@ -37,7 +37,7 @@ public final class Features {
 	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK, PINGS, TNT, DETAILS, LOW_HEALTH, FLAT, HAND, HIT_COLOR, STEADY, HINTS, QUICK, BADGE, FACES;
 
 	/** What came with this version, for the chip "New" in the menu. */
-	public static final Set<String> NEW = Set.of("seen", "breaking", "faces", "quick", "hints", "hand", "hitcolor", "steady", "badge");
+	public static final Set<String> NEW = Set.of("outline", "seen", "breaking", "faces", "quick", "hints", "hand", "hitcolor", "steady", "badge");
 
 	private static final long STARTED = System.currentTimeMillis();
 	private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
@@ -158,10 +158,15 @@ public final class Features {
 		});
 
 		// ------------------------------------------------ view
-		OUTLINE = add(new Feature("outline", Sign.OUTLINE, Group.VIEW, "Block outline", "Your color and size").with(
-				new Option.Color("f.outline.color", "Color", 0),
+		OUTLINE = add(new Feature("outline", Sign.OUTLINE, Group.VIEW, "Block outline", "The line around the block you look at").with( // the menu shows its style and colors above these
+				new Option.Color("f.outline.color", "Which one", 0),
 				new Option.Slide("f.outline.wide", "Thickness", 1, 8, 1, 3, v -> String.valueOf(Math.round(v))),
-				new Option.Flip("f.outline.rainbow", "Rainbow", false)));
+				new Option.Slide("f.outline.fill", "Fill", 0, 0.8, 0.05, 0.15, v -> Math.round(v * 100) + "%"),
+				new Option.Flip("f.outline.glide", "Glide from block to block", true),
+				new Option.Flip("f.outline.mine", "Show how far you are while mining", true),
+				new Option.Flip("f.outline.whole", "Doors, beds and big chests as one", true),
+				new Option.Flip("f.outline.breathe", "Breathe", false),
+				new Option.Flip("f.outline.tool", "Red with the wrong tool", false)));
 		TIME = add(new Feature("time", Sign.MOON, Group.VIEW, "Time of day", "Only for your eyes").with(
 				new Option.Pick("f.time.of", "What you see", List.of("Noon", "Sunset", "Midnight", "Sunrise"), 0)));
 		HAND = add(new Feature("hand", Sign.PICKAXE, Group.VIEW, "Smaller hand", "How large and how low what you hold is").with(
@@ -190,6 +195,7 @@ public final class Features {
 
 		Combo.init();
 		Details.init();
+		Outline.init();
 	}
 
 	public static void tick(Minecraft mc) {
@@ -207,14 +213,6 @@ public final class Features {
 
 	/** The moment of the day that {@link #TIME} shows, in ticks. */
 	public static long shownTime() { return new long[]{6000, 12600, 18000, 23300}[Math.floorMod(Config.integer("f.time.of", 0), 4)]; }
-
-	/** The color of the block outline right now. */
-	public static int outlineColor() {
-		if (Config.bool("f.outline.rainbow", false)) return 0xFF000000 | java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 6000) / 6000f, 0.75f, 1f);
-		return 0xFF000000 | Skin.ACCENTS[Math.floorMod(Config.integer("f.outline.color", 0), Skin.ACCENTS.length)];
-	}
-
-	public static float outlineWidth() { return (float) Config.num("f.outline.wide", 3); }
 
 	/** In front of a line in the chat. */
 	public static String chatTime() { return "[" + clock() + "] "; }

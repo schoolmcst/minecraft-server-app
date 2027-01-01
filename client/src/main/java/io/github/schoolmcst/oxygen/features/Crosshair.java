@@ -32,7 +32,7 @@ public final class Crosshair {
 		};
 	}
 
-	static int color() { return Skin.ACCENTS[Math.floorMod(Config.integer("cross.color", 7), Skin.ACCENTS.length)]; }
+	static int color() { return Skin.picked("cross.color", 7); }
 
 	/** Draws the crosshair around a point, {@code zoom} times larger than in the game. */
 	public static void draw(GuiGraphicsExtractor g, int cx, int cy, int zoom) {

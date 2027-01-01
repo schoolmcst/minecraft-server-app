@@ -730,9 +730,24 @@ public final class Ui {
 		slab(x, y + 4, w, 3, 1.5f, Skin.white(0.20f));
 		if (kx > x + 1) lit(x, y + 4, kx - x + 4.5f, 3, 1.5f, 1f, 0f);
 		slab(kx, y + 1, 9, 9, 4.5f, 0xFFFFFFFF);
+		drag(id, x, y, w, h, change);
+	}
+
+	private void drag(String id, int x, int y, int w, int h, DoubleConsumer change) {
 		focus(id, x, y, w, h, h / 2f);
-		int fx = x;
-		building.add(new Zone(id, x, y, w, h, null, null, m -> change.accept(Math.clamp((m - fx - 4.5) / (w - 9), 0, 1))));
+		building.add(new Zone(id, x, y, w, h, null, null, m -> change.accept(Math.clamp((m - x - 4.5) / (w - 9), 0, 1))));
+	}
+
+	public static final Identifier HUES = Oxygen.id("textures/gui/hues.png"), TONES = Oxygen.id("textures/gui/tones.png"), WHEEL = Oxygen.id("textures/gui/wheel.png");
+
+	/** A strip of colors to pick one from. {@code under} lies below the picture, unless it is 0; {@code now} is the color that has been picked. */
+	public void strip(String id, Identifier colors, int under, int x, int y, int w, double value, int now, DoubleConsumer change) {
+		float kx = x + (float) ((w - 9) * Math.clamp(value, 0, 1));
+		if (under != 0) slab(x, y + 2, w, 7, 3.5f, under);
+		image(colors, x, y + 2, w, 7, 0xFFFFFFFF);
+		slab(kx, y + 1, 9, 9, 4.5f, 0xFFFFFFFF);
+		slab(kx + 1.5f, y + 2.5f, 6, 6, 3, now);
+		drag(id, x, y, w, 11, change);
 	}
 
 	/** One color to pick, running into a second one from left to right. */
