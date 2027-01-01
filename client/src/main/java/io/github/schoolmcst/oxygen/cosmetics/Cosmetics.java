@@ -32,7 +32,7 @@ public final class Cosmetics {
 		public Identifier texture() { return Oxygen.id("textures/cape/" + id + ".png"); }
 	}
 
-	/** A sheet with a picture of each extra and each trail, in the order in which they are listed here (tools/wear.py). */
+	/** A sheet with a picture of each extra, each trail and each aura, in the order in which they are listed (tools/wear.py). */
 	public static final Identifier MARKS = Oxygen.id("textures/gui/marks.png");
 
 	public record Trail(String id, String name, Supplier<ParticleOptions> what, int every, double rise) { }
@@ -83,7 +83,7 @@ public final class Cosmetics {
 	/** Something of everything, picked by chance. */
 	public static void surprise() {
 		EARLIER.push(Look.mine());
-		put(new Look(any(CAPES, Cape::id, 0.9), any(Wear.HATS, Wear.Thing::id, 0.9), any(Wear.PETS, Wear.Thing::id, 0.85), any(EXTRAS, Extra::id, 0.75), any(TRAILS, Trail::id, 0.6)));
+		put(new Look(any(CAPES, Cape::id, 0.9), any(Wear.HATS, Wear.Thing::id, 0.9), any(Wear.PETS, Wear.Thing::id, 0.85), any(EXTRAS, Extra::id, 0.75), any(TRAILS, Trail::id, 0.6), any(Aura.ALL, Aura.Thing::id, 0.6)));
 	}
 
 	private static <T> String any(List<T> all, Function<T, String> id, double often) {
@@ -102,6 +102,7 @@ public final class Cosmetics {
 		Config.set("wear.pet", l.pet());
 		Config.set("wear.extra", l.extra());
 		Config.set("wear.trail", l.trail());
+		Config.set("wear.aura", l.aura());
 	}
 
 	public static String worn(String slot) { return Config.str("wear." + slot, ""); }

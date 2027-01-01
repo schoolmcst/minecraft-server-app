@@ -420,12 +420,16 @@ def bubbles():
 
 
 def marks(assets):
-    """In the order of Cosmetics.EXTRAS and Cosmetics.TRAILS."""
+    """In the order of Cosmetics.EXTRAS, Cosmetics.TRAILS and Aura.ALL."""
+    import aura
     cos = os.path.join(assets, 'textures', 'cosmetic')
-    return [wings(os.path.join(cos, n + '.png')) for n in ('glasswings', 'butterfly', 'dragonwings', 'angelwings', 'icewings', 'emberwings')] + [picture(orbit()), picture(halo())] + [trail(*t) for t in TRAILS] + [confetti(), rainbow(), bubbles()]
+    return [wings(os.path.join(cos, n + '.png')) for n in ('glasswings', 'butterfly', 'dragonwings', 'angelwings', 'icewings', 'emberwings')] + [picture(orbit()), picture(halo())] + [trail(*t) for t in TRAILS] + [confetti(), rainbow(), bubbles()] + aura.marks(SIZE)
 
 
 def write(assets):
+    import aura
+    aura.write(assets)
+
     def pack(l):
         return [{'id': i, 'name': n, 'boxes': b} for i, n, b in l]
     with open(os.path.join(assets, 'wear.json'), 'w') as f:

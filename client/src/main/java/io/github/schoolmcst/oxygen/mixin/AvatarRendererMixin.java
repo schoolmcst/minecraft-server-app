@@ -1,6 +1,8 @@
 package io.github.schoolmcst.oxygen.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.schoolmcst.oxygen.Oxygen;
+import io.github.schoolmcst.oxygen.cosmetics.Aura;
 import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
 import io.github.schoolmcst.oxygen.cosmetics.Dance;
 import io.github.schoolmcst.oxygen.cosmetics.Look;
@@ -21,6 +23,7 @@ public abstract class AvatarRendererMixin {
 		Look l = Look.of(who, state.skin);
 		state.setData(Look.KEY, l == Look.NONE ? null : l);
 		Cosmetics.wearCape(state, l);
+		Oxygen.guard("Ground", () -> Aura.look(who, state, l));
 		state.setData(Dance.KEY, who == Minecraft.getInstance().player ? Dance.yours(state.ageInTicks) : null);
 	}
 

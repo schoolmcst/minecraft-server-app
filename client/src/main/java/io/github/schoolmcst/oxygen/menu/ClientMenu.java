@@ -4,6 +4,7 @@ import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
+import io.github.schoolmcst.oxygen.cosmetics.Aura;
 import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
 import io.github.schoolmcst.oxygen.cosmetics.Dance;
 import io.github.schoolmcst.oxygen.cosmetics.Look;
@@ -32,6 +33,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
@@ -58,7 +60,7 @@ public final class ClientMenu extends OxScreen {
 	}
 
 	/** What hangs in the wardrobe. */
-	private enum Rail { SKINS, CAPES, HATS, PETS, WINGS, TRAILS, DANCES }
+	private enum Rail { SKINS, CAPES, HATS, PETS, WINGS, AURAS, TRAILS, DANCES }
 
 	private static Page lastPage = Page.FEATURES;
 	private static Feature.Group group;
@@ -360,13 +362,19 @@ public final class ClientMenu extends OxScreen {
 			}
 			total = rows(all.size(), gw);
 		} else {
-			boolean trails = rail == Rail.TRAILS;
-			int all = trails ? Cosmetics.TRAILS.size() : Cosmetics.EXTRAS.size();
-			for (int i = 0; i < all; i++) {
-				String id = trails ? Cosmetics.TRAILS.get(i).id() : Cosmetics.EXTRAS.get(i).id(), name = trails ? Cosmetics.TRAILS.get(i).name() : Cosmetics.EXTRAS.get(i).name();
-				thing(ui, trails ? "trail" : "extra", id, name, Cosmetics.MARKS, trails ? Cosmetics.EXTRAS.size() + i : i, Cosmetics.EXTRAS.size() + Cosmetics.TRAILS.size(), i, y, gw);
-			}
-			total = rows(all, gw);
+			String slot = rail == Rail.TRAILS ? "trail" : rail == Rail.AURAS ? "aura" : "extra";
+			int first = switch (rail) { // on the sheet
+				case TRAILS -> Cosmetics.EXTRAS.size();
+				case AURAS -> Cosmetics.EXTRAS.size() + Cosmetics.TRAILS.size();
+				default -> 0;
+			}, of = Cosmetics.EXTRAS.size() + Cosmetics.TRAILS.size() + Aura.ALL.size(), n = 0;
+			List<String[]> all = switch (rail) {
+				case TRAILS -> Cosmetics.TRAILS.stream().map(t -> new String[]{t.id(), t.name()}).toList();
+				case AURAS -> Aura.ALL.stream().map(t -> new String[]{t.id(), t.name()}).toList();
+				default -> Cosmetics.EXTRAS.stream().map(t -> new String[]{t.id(), t.name()}).toList();
+			};
+			for (String[] a : all) thing(ui, slot, a[0], a[1], Cosmetics.MARKS, first + n, of, n++, y, gw);
+			total = rows(all.size(), gw);
 		}
 		ui.endScroll("wear", cx, ly, gw, lh + FOOT, total, FOOT);
 
@@ -388,7 +396,7 @@ public final class ClientMenu extends OxScreen {
 			if (rail == Rail.SKINS) ui.center(Skin.small("Everybody sees this"), vx + pv / 2, ly + lh - 15, Skin.MUTED);
 			else if (rail == Rail.DANCES) {
 				if (dancing == null || minecraft.player == null) ui.center(Skin.small("Hold " + Oxygen.danceKey.getTranslatedKeyMessage().getString() + " in the game"), vx + pv / 2, ly + lh - 19, Skin.MUTED);
-				else ui.button("dodance", Sign.PLAY, "Dance", vx + 6, ly + lh - 26, pv - 12, 20, Ui.Kind.PRIMARY, true, () -> {
+				else ui.button("dodance", Sign.PLAY, dancing.still() ? "Pose" : "Dance", vx + 6, ly + lh - 26, pv - 12, 20, Ui.Kind.PRIMARY, true, () -> {
 					Dance d = dancing;
 					onClose();
 					if (minecraft.gui.screen() == null) Dance.play(minecraft, d);
@@ -414,11 +422,20 @@ public final class ClientMenu extends OxScreen {
 
 	private Dance dancing;
 
-	/** Every dance as a tile in which you do it. */
+	/** Every dance as a tile in which you do it, and below them the poses. */
 	private int dances(Ui ui, int y, int gw, int top, int high) {
+		List<Dance> dances = Dance.ALL.stream().filter(d -> !d.still()).toList(), poses = Dance.ALL.stream().filter(Dance::still).toList();
+		int start = y;
+		y += moves(ui, dances, y, gw, top, high) + 9;
+		ui.heavy("Poses for pictures", cx + 2, y, Skin.TEXT);
+		y += 14;
+		return y + moves(ui, poses, y, gw, top, high) - start;
+	}
+
+	private int moves(Ui ui, List<Dance> all, int y, int gw, int top, int high) {
 		int cols = Math.max(3, gw / 62), w = (gw - 6 - (cols - 1) * 5) / cols, h = 72;
-		for (int i = 0; i < Dance.ALL.size(); i++) {
-			Dance d = Dance.ALL.get(i);
+		for (int i = 0; i < all.size(); i++) {
+			Dance d = all.get(i);
 			int x = cx + i % cols * (w + 5), ty = y + i / cols * (h + 5);
 			if (ty + h < top || ty > top + high + FOOT) continue;
 			ui.card("dance" + d.id(), x, ty, w, h);
@@ -428,7 +445,7 @@ public final class ClientMenu extends OxScreen {
 			ui.focus("dance" + d.id(), x, ty, w, h);
 			ui.zone("dance" + d.id(), x, ty, w, h, () -> dancing = dancing == d ? null : d);
 		}
-		return (Dance.ALL.size() + cols - 1) / cols * (h + 5) - 5;
+		return (all.size() + cols - 1) / cols * (h + 5) - 5;
 	}
 
 	/** Shows your look to friends, or says that they see it already. */
@@ -506,7 +523,7 @@ public final class ClientMenu extends OxScreen {
 		ui.dialog(x, y, w, h);
 		if (asking) {
 			ui.text(Skin.title(on ? "Friends see it" : "Show friends?"), x + 15, y + 14, Skin.TEXT);
-			ui.wrap(on ? "Everybody who plays with OXYGEN sees your look, on every server." : "Everybody who plays with OXYGEN then sees your cape, hat, pet, wings and trail, on every server. For that OXYGEN puts a small code "
+			ui.wrap(on ? "Everybody who plays with OXYGEN sees your look, on every server." : "Everybody who plays with OXYGEN then sees your cape, hat, pet, wings, aura and trail, on every server. For that OXYGEN puts a small code "
 					+ "into a corner of your skin that isn't on your body.", x + 16, y + 35, w - 32, Skin.MUTED, 5);
 			ui.button("notnow", on ? "Good" : "Not now", x + 14, y + h - 33, 70, 19, on ? Ui.Kind.PRIMARY : Ui.Kind.GLASS, true, () -> asking = false);
 			ui.button("showthem", on ? "Hide it again" : "Show them", x + w - 104, y + h - 33, 90, 19, on ? Ui.Kind.GLASS : Ui.Kind.PRIMARY, true, () -> {
@@ -600,11 +617,12 @@ public final class ClientMenu extends OxScreen {
 
 	/** Your own character, turning slowly. */
 	private void person(Ui ui, int x, int y, int w, int h) {
-		boolean hat = !Cosmetics.worn("hat").isEmpty(); // some are as high as the head
+		boolean hat = !Cosmetics.worn("hat").isEmpty(), ground = rail == Rail.AURAS; // some are as high as the head
+		float tilt = ground ? 0.45f : 0.12f;
 		if (minecraft.player == null || rail == Rail.SKINS || rail == Rail.DANCES) {
-			float tall = Math.min(h * (rail == Rail.DANCES ? 0.62f : hat ? 0.66f : 0.74f), w * 1.25f);
+			float tall = Math.min(h * (rail == Rail.DANCES ? 0.62f : hat ? 0.66f : 0.74f), w * (ground ? 0.76f : 1.25f));
 			ui.g.enableScissor(x, y, x + w, y + h);
-			Person.draw(ui.g, x + w / 2f, y + h / 2f + tall * 0.54f + (hat ? h * 0.035f : 0), tall, turn, 0, 0, rail == Rail.DANCES ? dancing : null);
+			Person.draw(ui.g, x + w / 2f, y + h / 2f + tall * 0.54f + (hat ? h * 0.035f : 0), tall, turn, 0, 0, rail == Rail.DANCES ? dancing : null, ground ? tilt : 0.07f);
 			ui.g.disableScissor();
 			return;
 		}
@@ -619,8 +637,9 @@ public final class ClientMenu extends OxScreen {
 				l.yRot = 0;
 				l.xRot = 0;
 			}
-			float scale = h / (hat ? 2.75f : 2.35f);
-			ui.g.entity(st, scale, new Vector3f(0, st.boundingBoxHeight / 2f + (hat ? 0.26f : 0), 0), new Quaternionf().rotateZ((float) Math.PI).rotateX(-0.12f), null, x, y, x + w, y + h);
+			if (st instanceof AvatarRenderState a) Aura.flat(a);
+			float scale = Math.min(h / (hat ? 2.75f : 2.35f), ground ? w / 2.36f : h);
+			ui.g.entity(st, scale, new Vector3f(0, st.boundingBoxHeight / 2f + (hat ? 0.26f : 0), 0), new Quaternionf().rotateZ((float) Math.PI).rotateX(-tilt), null, x, y, x + w, y + h);
 		});
 	}
 

@@ -109,7 +109,10 @@ public final class Person {
 	public static void draw(GuiGraphicsExtractor g, float x, float y, float tall, float turn, float lookX, float lookY) { draw(g, x, y, tall, turn, lookX, lookY, null); }
 
 	/** The same with a dance, or null. */
-	public static void draw(GuiGraphicsExtractor g, float x, float y, float tall, float turn, float lookX, float lookY, Dance dance) {
+	public static void draw(GuiGraphicsExtractor g, float x, float y, float tall, float turn, float lookX, float lookY, Dance dance) { draw(g, x, y, tall, turn, lookX, lookY, dance, 0.07f); }
+
+	/** {@code tilt} is how far it is seen from above. */
+	public static void draw(GuiGraphicsExtractor g, float x, float y, float tall, float turn, float lookX, float lookY, Dance dance, float tilt) {
 		Oxygen.guard("Your character", () -> {
 			Minecraft mc = Minecraft.getInstance();
 			float t = (System.nanoTime() - START) / 5e7f; // ticks
@@ -124,7 +127,7 @@ public final class Person {
 			s.showLeftPants = mc.options.isModelPartEnabled(PlayerModelPart.LEFT_PANTS_LEG);
 			s.showRightPants = mc.options.isModelPartEnabled(PlayerModelPart.RIGHT_PANTS_LEG);
 			s.showCape = mc.options.isModelPartEnabled(PlayerModelPart.CAPE);
-			Look look = Look.mine();
+			Look look = dance == null ? Look.mine() : Look.mine().bare();
 			s.setData(Look.KEY, look);
 			Cosmetics.wearCape(s, look);
 			if (dance != null) s.setData(Dance.KEY, dance.loop(t / 20));
@@ -145,7 +148,7 @@ public final class Person {
 			int cx = Math.round(x), cy = Math.round(middle);
 			int x0 = cx - wide, x1 = cx + wide, y0 = cy - up, y1 = cy + down;
 			Vector3f at = new Vector3f((x - (x0 + x1) / 2f) / block, TALL / 2 + (middle - (y0 + y1) / 2f) / block, 0);
-			g.entity(s, block, at, new Quaternionf().rotateZ((float) Math.PI).rotateX(-0.07f), null, x0, y0, x1, y1);
+			g.entity(s, block, at, new Quaternionf().rotateZ((float) Math.PI).rotateX(-tilt), null, x0, y0, x1, y1);
 		});
 	}
 }

@@ -19,6 +19,7 @@
 		"ItemEntityMixin",
 		"LevelRendererMixin",
 		"LightmapMixin",
+		"LivingEntityRendererMixin",
 		"MouseHandlerMixin",
 		"NameTagMixin",
 		"PauseScreenMixin",

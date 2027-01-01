@@ -22,13 +22,16 @@ import java.util.zip.CRC32;
  * Every game gets everybody's skin anyway, so friends see it on every server, and nobody has to run anything for it. It is written only when
  * you press the button for it ({@link Skins#share}). It holds nothing but the names of the things, and only the ones in our own lists count.
  */
-public record Look(String cape, String hat, String pet, String extra, String trail) {
-	public static final Look NONE = new Look("", "", "", "", "");
+public record Look(String cape, String hat, String pet, String extra, String trail, String aura) {
+	public static final Look NONE = new Look("", "", "", "", "", "");
 
 	/** Goes along with a character that is about to be drawn. */
 	public static final RenderStateDataKey<Look> KEY = RenderStateDataKey.create(() -> "OXYGEN look");
 
-	public static Look mine() { return new Look(Cosmetics.worn("cape"), Cosmetics.worn("hat"), Cosmetics.worn("pet"), Cosmetics.worn("extra"), Cosmetics.worn("trail")); }
+	public static Look mine() { return new Look(Cosmetics.worn("cape"), Cosmetics.worn("hat"), Cosmetics.worn("pet"), Cosmetics.worn("extra"), Cosmetics.worn("trail"), Cosmetics.worn("aura")); }
+
+	/** The same without what lies on the ground, for small pictures of you. */
+	Look bare() { return new Look(cape, hat, pet, extra, trail, ""); }
 
 	// ---------------------------------------------------------------- others
 
@@ -57,15 +60,15 @@ public record Look(String cape, String hat, String pet, String extra, String tra
 
 	private String code() {
 		StringBuilder b = new StringBuilder();
-		String[] keys = {"c", "h", "p", "e", "t"}, values = {cape, hat, pet, extra, trail};
-		for (int i = 0; i < 5; i++) if (!values[i].isEmpty()) b.append(b.isEmpty() ? "" : ";").append(keys[i]).append('=').append(values[i]);
+		String[] keys = {"c", "h", "p", "e", "t", "a"}, values = {cape, hat, pet, extra, trail, aura};
+		for (int i = 0; i < keys.length; i++) if (!values[i].isEmpty()) b.append(b.isEmpty() ? "" : ";").append(keys[i]).append('=').append(values[i]);
 		return b.toString();
 	}
 
 	private static Look decode(String s) {
 		Map<String, String> m = new HashMap<>();
 		for (String e : s.split(";")) if (e.indexOf('=') > 0) m.put(e.substring(0, e.indexOf('=')), e.substring(e.indexOf('=') + 1));
-		return new Look(m.getOrDefault("c", ""), m.getOrDefault("h", ""), m.getOrDefault("p", ""), m.getOrDefault("e", ""), m.getOrDefault("t", ""));
+		return new Look(m.getOrDefault("c", ""), m.getOrDefault("h", ""), m.getOrDefault("p", ""), m.getOrDefault("e", ""), m.getOrDefault("t", ""), m.getOrDefault("a", ""));
 	}
 
 	/** Puts the code into a skin of 64 by 64, instead of an older one. False if the skin has a picture of its own in all of the corners. */

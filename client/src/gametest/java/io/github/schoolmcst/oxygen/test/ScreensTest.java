@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.sun.net.httpserver.HttpServer;
 import io.github.schoolmcst.oxygen.Config;
+import io.github.schoolmcst.oxygen.cosmetics.Aura;
 import io.github.schoolmcst.oxygen.cosmetics.Person;
 import io.github.schoolmcst.oxygen.cosmetics.Look;
 import io.github.schoolmcst.oxygen.cosmetics.Dance;
@@ -299,7 +300,13 @@ public class ScreensTest implements FabricClientGameTest {
 				.downloadAndRegisterSkin(Oxygen.id("skins/plain"), mc.gameDirectory.toPath().resolve("plain.png"), "http://localhost:25580/texture/last", true));
 		wait(mc -> plain.isDone());
 		if (!c.computeOnClient(mc -> Look.of(new PlayerSkin(plain.join(), null, null, PlayerModelType.WIDE, true))).equals(Look.NONE)) throw new AssertionError("The look is still in the skin");
-		for (String w : new String[]{"cape", "hat", "pet", "extra", "trail"}) set("wear." + w, "");
+		for (String w : new String[]{"cape", "hat", "pet", "extra", "trail", "aura"}) set("wear." + w, "");
+		press("w:AURAS");
+		set("wear.aura", "runes");
+		shot("menu-auras");
+		set("wear.aura", "floor");
+		shot("menu-auras-floor");
+		set("wear.aura", "");
 		press("w:DANCES");
 		shot("menu-dances");
 		press("dancecheer");
@@ -903,6 +910,27 @@ public class ScreensTest implements FabricClientGameTest {
 				set("wear.pet", wear[1]);
 				shot("wear-" + wear[0]);
 			}
+			for (Aura.Thing a : Aura.ALL) {
+				set("wear.aura", a.id());
+				c.waitTicks(3);
+				c.takeScreenshot("aura-" + a.id());
+			}
+			world.getServer().runCommand("execute as @p at @s run fill ~1 ~ ~-1 ~1 ~ ~1 minecraft:stone_brick_slab");
+			world.getServer().runCommand("execute as @p at @s run fill ~-1 ~-1 ~-1 ~-1 ~-1 ~1 minecraft:air");
+			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~-1 minecraft:oak_stairs");
+			set("wear.aura", "runes");
+			c.runOnClient(mc -> mc.player.setXRot(-38)); // seen from above
+			c.waitTicks(8);
+			shot("aura-steps");
+			world.getServer().runCommand("time set midnight");
+			c.waitTicks(4);
+			shot("aura-night");
+			world.getServer().runCommand("time set noon");
+			world.getServer().runCommand("execute as @p at @s run fill ~-1 ~ ~-1 ~1 ~ ~1 minecraft:air");
+			world.getServer().runCommand("execute as @p at @s run fill ~-1 ~-1 ~-1 ~-1 ~-1 ~1 minecraft:grass_block");
+			c.runOnClient(mc -> mc.player.setXRot(0));
+			set("wear.aura", "");
+			c.waitTicks(8);
 			c.runOnClient(mc -> Features.MY_NAME.set(true));
 			shot("my-name");
 			c.runOnClient(mc -> Features.MY_NAME.set(false));
