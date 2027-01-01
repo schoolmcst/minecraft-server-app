@@ -504,7 +504,6 @@ public class ScreensTest implements FabricClientGameTest {
 		world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:air");
 	}
 
-	/** Dark spots, things that lie on the ground, TNT, what is in a box, and little health. */
 	/** The block outline: its settings, and every way it can look in the world. */
 	private void outlines(TestSingleplayerContext world) {
 		String[] keys = {"style", "paint", "color", "color.hue", "color.tone", "fill", "wide", "breathe", "tool", "glide", "whole", "mine"};
@@ -517,7 +516,9 @@ public class ScreensTest implements FabricClientGameTest {
 
 		c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.FEATURES)));
 		c.waitTicks(3);
-		press("o:outline");
+		press("g:VIEW");
+		c.waitTicks(3);
+		click("o:outline");
 		shot("outline-settings-off");
 		click("sheetswitch");
 		c.waitTicks(40);
@@ -553,8 +554,8 @@ public class ScreensTest implements FabricClientGameTest {
 		Object[][] all = {{"first", "setblock ~-1 ~ ~2 minecraft:stone"},
 				{"thick", "setblock ~-1 ~ ~2 minecraft:bookshelf", "paint", 0, "color", 3, "wide", 6, "fill", 0},
 				{"rainbow", "setblock ~-1 ~ ~2 minecraft:smooth_quartz", "paint", 2, "wide", 4},
-				{"corners", "setblock ~-1 ~ ~2 minecraft:chest[type=right,facing=north]", "setblock ~ ~ ~2 minecraft:chest[type=left,facing=north]", "style", 2, "paint", 0, "color", 1, "wide", 6},
-				{"half", "setblock ~-1 ~ ~2 minecraft:chest[type=right,facing=north]", "setblock ~ ~ ~2 minecraft:chest[type=left,facing=north]", "whole", false},
+				{"corners", "setblock ~-1 ~ ~2 minecraft:chest[type=left,facing=north]", "setblock ~ ~ ~2 minecraft:chest[type=right,facing=north]", "style", 2, "paint", 0, "color", 1, "wide", 6},
+				{"half", "setblock ~-1 ~ ~2 minecraft:chest[type=left,facing=north]", "setblock ~ ~ ~2 minecraft:chest[type=right,facing=north]", "whole", false},
 				{"door", "setblock ~-1 ~ ~2 minecraft:oak_door[half=lower,facing=south]", "setblock ~-1 ~1 ~2 minecraft:oak_door[half=upper,facing=south]", "fill", 0.3},
 				{"stairs", "setblock ~-1 ~ ~2 minecraft:stone_brick_stairs[facing=south]", "style", 3, "fill", 0.5},
 				{"fence", "setblock ~-1 ~ ~2 minecraft:oak_fence[east=true,north=true]", "paint", 0, "color", 4, "fill", 0.4},
@@ -592,6 +593,7 @@ public class ScreensTest implements FabricClientGameTest {
 		world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:netherite_sword");
 	}
 
+	/** Dark spots, things that lie on the ground, TNT, what is in a box, and little health. */
 	private void more(TestSingleplayerContext world) {
 		c.waitTicks(5); // it has just been moved
 		c.runOnClient(mc -> {
