@@ -417,6 +417,31 @@ def voice():
         save(name + '-files.txt', '\n'.join(sorted(listing)))
 
 
+def newer():
+    """Games that are newer than the server: what lets them in, and what the anti-cheat knows about them."""
+    out = []
+    for slug in ('viaversion', 'viabackwards', 'grimac', 'simple-voice-chat', 'viafabricplus'):
+        for l in (['paper'], ['fabric']):
+            vs = js(f'https://api.modrinth.com/v2/project/{slug}/version?loaders=' + urllib.parse.quote(json.dumps(l)))
+            out.append(f'== {slug} {l} {len(vs)}')
+            for x in vs[:7]:
+                out.append(f"  {x['id']} {x['version_number']} {x['version_type']} {x['date_published'][:16]} {x['game_versions'][-6:]} {x['files'][0]['filename']} {x['files'][0]['size']} deps {[(d['project_id'], d['dependency_type']) for d in x['dependencies']]}")
+                if x['changelog'] and slug != 'simple-voice-chat':
+                    out.append('      ' + ' / '.join(x['changelog'].split('\n'))[:500])
+    save('newer.txt', '\n'.join(out))
+    print('\n'.join(out)[:6000])
+    for name, url, files in (('via', 'https://github.com/ViaVersion/ViaVersion', ('config.yml', 'README.md', 'BukkitViaConfig.java', 'plugin.yml', 'paper-plugin.yml')),
+                             ('grim', 'https://github.com/GrimAnticheat/Grim', ('config/en.yml', 'en.yml', 'README.md'))):
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', url, '/tmp/' + name], capture_output=True, text=True)
+        print(name, r.returncode, r.stderr[-300:])
+        for d, dirs, fs in os.walk('/tmp/' + name):
+            for f in fs:
+                if f in files:
+                    to = os.path.join(OUT, name, os.path.relpath(os.path.join(d, f), '/tmp/' + name))
+                    os.makedirs(os.path.dirname(to), exist_ok=True)
+                    shutil.copy(os.path.join(d, f), to)
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
