@@ -12,6 +12,7 @@ import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.cosmetics.Skins;
 import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
+import io.github.schoolmcst.oxygen.features.Outline;
 import io.github.schoolmcst.oxygen.features.HudEditor;
 import io.github.schoolmcst.oxygen.features.HudFeature;
 import io.github.schoolmcst.oxygen.features.NewYear;
@@ -601,6 +602,38 @@ public class ScreensTest implements FabricClientGameTest {
 		}
 		world.getServer().runCommand("time set noon");
 		for (String k : keys) set("f.outline." + k, null);
+		// from a stone to a slab two blocks further, and then into the sky
+		run(world, "setblock ~-1 ~ ~2 minecraft:stone");
+		run(world, "setblock ~1 ~ ~2 minecraft:oak_slab");
+		set("f.outline.wide", 5);
+		long clock = 1_000_000_000_000L;
+		c.runOnClient(mc -> Outline.pretend(clock));
+		c.waitTicks(3);
+		for (int i = 1; i <= 8; i++) {
+			long now = clock + i * 100_000_000L;
+			c.runOnClient(mc -> Outline.pretend(now));
+			c.waitTicks(1);
+		}
+		float[][] looks = {{-27, 30}, {-27, 30}, {-27, 30}, {-27, 30}, {-27, -40}, {-27, -40}};
+		int[] later = {20, 55, 110, 400, 440, 700};
+		for (int i = 0; i < looks.length; i++) {
+			float[] to = looks[i];
+			long now = clock + 800_000_000L + later[i] * 1_000_000L;
+			if (i == 0 || i == 4) { // first only the head, with the clock standing still
+				c.runOnClient(mc -> {
+					mc.player.setYRot(to[0]);
+					mc.player.setXRot(to[1]);
+				});
+				c.waitTicks(3);
+			}
+			c.runOnClient(mc -> Outline.pretend(now));
+			c.waitTicks(1);
+			c.takeScreenshot("outline-glide-" + later[i]);
+		}
+		c.runOnClient(mc -> Outline.pretend(0));
+		world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 27 27");
+		run(world, "setblock ~1 ~ ~2 minecraft:air");
+		set("f.outline.wide", null);
 		run(world, "setblock ~-1 ~ ~2 minecraft:cobblestone");
 		world.getServer().runCommand("gamemode survival @p");
 		c.waitTicks(5);

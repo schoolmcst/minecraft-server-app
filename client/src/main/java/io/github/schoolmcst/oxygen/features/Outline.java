@@ -103,6 +103,12 @@ public final class Outline {
 	private static double there, mined, wrong;
 	private static long last;
 	private static boolean broken;
+	private static long pretend;
+
+	/** For the picture tests: what the clock says, until it is 0 again. */
+	public static void pretend(long nanos) { pretend = nanos; }
+
+	private static long time() { return pretend != 0 ? pretend : System.nanoTime(); }
 
 	static void init() {
 		LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register((c, hit) -> {
@@ -122,7 +128,7 @@ public final class Outline {
 	private static void look(LevelExtractionContext c) {
 		Minecraft mc = Minecraft.getInstance();
 		BlockOutlineRenderState o = c.levelState().blockOutlineRenderState;
-		long time = System.nanoTime();
+		long time = time();
 		double dt = Math.clamp((time - last) / 1e9, 0, 0.1);
 		last = time;
 		if (o == null || mc.player == null) {
@@ -194,6 +200,8 @@ public final class Outline {
 	}
 
 	private static final Identifier WHITE = Oxygen.id("textures/cosmetic/white.png");
+	/** The glow of neon is wider and wider lines over each other: how much wider than the line itself, and how strong. */
+	private static final float[][] GLOW = {{10, 0.045f}, {7.4f, 0.06f}, {5.4f, 0.08f}, {3.8f, 0.11f}, {2.5f, 0.16f}, {1.6f, 0.24f}};
 
 	private static void draw(LevelSubmitContext c) {
 		Form f = form;
@@ -201,7 +209,7 @@ public final class Outline {
 		CameraRenderState cam = c.levelState().cameraRenderState;
 		float[] o = {(float) (now[0] - cam.pos.x), (float) (now[1] - cam.pos.y), (float) (now[2] - cam.pos.z)}, size = new float[3];
 		for (int i = 0; i < 3; i++) size[i] = (float) (now[i + 3] - now[i]);
-		double t = System.nanoTime() / 1e9 % 10000;
+		double t = time() / 1e9 % 10000;
 		float there = (float) Outline.there, breath = breath(t), screen = c.gameRenderer().gameRenderState().windowRenderState.appropriateLineWidth / 2.5f, wide = wide() * screen;
 		int paint = paint(), one = paint == BLOCK ? f.color : chosen(), style = style();
 		// how long half a line's thickness is in the world, one block away: lines that meet in a corner have to overlap by that much
@@ -212,7 +220,7 @@ public final class Outline {
 		Pen sides = new Pen();
 		if (fill > 0.004f || mined > 0) for (float[] b : f.boxes) {
 			sides(sides, b, o, size, 0.002f, 1, paint, one, t, fill);
-			if (mined > 0.01) sides(sides, b, o, size, 0.0035f, (float) mined, paint, one, t, (0.20f + 0.25f * (float) mined) * there);
+			if (mined > 0.01) sides(sides, b, o, size, 0.0035f, (float) mined, paint, one, t, (0.24f + 0.24f * (float) mined) * there);
 		}
 		if (sides.n > 0) c.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE), (p, v) -> {
 			for (int i = 0; i < sides.n; i++) v.addVertex(p, sides.at[i * 3], sides.at[i * 3 + 1], sides.at[i * 3 + 2]).setColor(sides.color[i]).setUv(i % 4 < 2 ? 0 : 1, i % 4 == 1 || i % 4 == 2 ? 1 : 0)
@@ -221,10 +229,7 @@ public final class Outline {
 		if (style == FILL) return;
 
 		float[][] edges = style == CORNERS ? corners(size) : f.edges;
-		if (style == NEON) for (int i = 0; i < 2; i++) {
-			Pen glow = lines(edges, o, size, reach, paint, one, t, (i == 0 ? 0.13f : 0.24f) * breath * there, 0);
-			submit(c, pose, glow, wide * (i == 0 ? 4.2f : 2.3f), false);
-		}
+		if (style == NEON) for (int i = 0; i < GLOW.length; i++) submit(c, pose, lines(edges, o, size, reach, paint, one, t, GLOW[i][1] * breath * there, 0), wide * GLOW[i][0], false);
 		submit(c, pose, lines(edges, o, size, reach, paint, one, t, (style == NEON ? 1 : breath) * there, style == NEON ? 0.55f : 0), wide, !c.gameRenderer().useImprovedTransparency());
 	}
 

@@ -62,7 +62,7 @@ public final class OutlineView {
 		float breath = Outline.breath(t), wide = 0.45f + 0.30f * Outline.wide();
 		for (int axis = 0; axis < 3; axis++) {
 			side(axis, 1, Skin.alpha(middle(paint, axis, t), Outline.fill() * breath));
-			if (mined > 0.01) side(axis, (float) mined, Skin.alpha(middle(paint, axis, t), 0.20f + 0.25f * (float) mined));
+			if (mined > 0.01) side(axis, (float) mined, Skin.alpha(middle(paint, axis, t), 0.24f + 0.24f * (float) mined));
 		}
 		if (style == Outline.FILL) return;
 		float[][] edges = style == Outline.CORNERS ? Outline.corners(size) : box();
