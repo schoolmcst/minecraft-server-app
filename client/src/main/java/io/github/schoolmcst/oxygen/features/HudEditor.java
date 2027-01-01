@@ -61,6 +61,7 @@ public final class HudEditor extends OxScreen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
+		if (super.mouseClicked(e, doubled)) return true; // a button, even where something lies under it
 		HudFeature f = at(e.x(), e.y());
 		if (f != null) {
 			if (e.isRightMouse()) {
@@ -74,7 +75,7 @@ public final class HudEditor extends OxScreen {
 			}
 			return true;
 		}
-		return super.mouseClicked(e, doubled);
+		return false;
 	}
 
 	@Override

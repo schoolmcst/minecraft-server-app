@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.Function;
 
@@ -803,11 +804,18 @@ public final class Ui {
 
 	// ---------------------------------------------------------------- input
 
+	/** For the picture tests: clicks only say here which button they would have pressed. */
+	public static Consumer<String> probe;
+
 	public boolean click(double x, double y, int button) {
 		x /= scale;
 		y /= scale;
 		for (Zone z : zones.reversed()) {
 			if (!z.has(x, y)) continue;
+			if (probe != null) {
+				probe.accept(z.id);
+				return true;
+			}
 			focus = null;
 			if (z.drag != null) {
 				dragging = z;

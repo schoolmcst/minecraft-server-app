@@ -17,12 +17,14 @@ import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.features.Quality;
 import io.github.schoolmcst.oxygen.features.Sets;
 import io.github.schoolmcst.oxygen.menu.ClientMenu;
+import io.github.schoolmcst.oxygen.menu.DanceWheel;
 import io.github.schoolmcst.oxygen.menu.PauseMenu;
 import io.github.schoolmcst.oxygen.servers.LastPlayed;
 import io.github.schoolmcst.oxygen.servers.ServerRows;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Sky;
+import io.github.schoolmcst.oxygen.ui.Ui;
 import io.github.schoolmcst.oxygen.worlds.ModPickerScreen;
 import io.github.schoolmcst.oxygen.worlds.PacksScreen;
 import io.github.schoolmcst.oxygen.worlds.RestartScreen;
@@ -45,6 +47,8 @@ import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
@@ -77,8 +81,10 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -91,6 +97,7 @@ public class ScreensTest implements FabricClientGameTest {
 	private void shot(String name) {
 		c.waitTicks(12);
 		c.takeScreenshot(name);
+		reach(name);
 	}
 
 	private void open(String name, Function<Screen, Screen> make) {
@@ -122,6 +129,51 @@ public class ScreensTest implements FabricClientGameTest {
 
 	private void press(String button) {
 		c.runOnClient(mc -> { if (!((OxScreen) mc.gui.screen()).ui.press(button)) System.out.println("OXYGEN test: no button " + button); });
+	}
+
+	/** A real click of the mouse on this button. */
+	private void click(String button) {
+		int[] at = c.computeOnClient(mc -> places(mc).get(button));
+		if (at == null) throw new AssertionError("No button " + button);
+		c.getInput().setCursorPos(at[0], at[1]);
+		c.waitTicks(2);
+		c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		c.waitTicks(2);
+	}
+
+	/** Where the middle of every button is, in pixels of the window. */
+	private static Map<String, int[]> places(Minecraft mc) {
+		Map<String, int[]> all = new LinkedHashMap<>();
+		if (!(mc.gui.screen() instanceof OxScreen s)) return all;
+		int k = (int) mc.getWindow().getGuiScale();
+		for (String one : s.ui.places().split(" \\| ")) {
+			int a = one.lastIndexOf(" @"), b = one.lastIndexOf(',');
+			if (a > 0) all.put(one.substring(0, a), new int[]{Integer.parseInt(one.substring(a + 2, b)) * k, Integer.parseInt(one.substring(b + 1)) * k});
+		}
+		return all;
+	}
+
+	/** Whether a click in the middle of each button gets to it, and not to something that lies over it. */
+	private void reach(String where) {
+		String lost = c.computeOnClient(mc -> {
+			StringBuilder b = new StringBuilder();
+			int k = (int) mc.getWindow().getGuiScale();
+			if (mc.gui.screen() instanceof DanceWheel) return "";
+			for (Map.Entry<String, int[]> e : places(mc).entrySet()) {
+				String[] got = {"nothing"};
+				Ui.probe = id -> got[0] = id;
+				try {
+					MouseButtonEvent at = new MouseButtonEvent(e.getValue()[0] / (double) k, e.getValue()[1] / (double) k, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+					mc.gui.screen().mouseClicked(at, false);
+					mc.gui.screen().mouseReleased(at);
+				} finally {
+					Ui.probe = null;
+				}
+				if (!got[0].equals(e.getKey())) b.append(' ').append(e.getKey()).append(" (").append(got[0]).append(')');
+			}
+			return b.toString();
+		});
+		if (!lost.isEmpty()) System.out.println("OXYGEN test: the mouse can't reach on " + where + ":" + lost);
 	}
 
 	private static Quality.Step step(String id) { return Quality.all().stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow(); }
@@ -859,10 +911,10 @@ public class ScreensTest implements FabricClientGameTest {
 			c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.COSMETICS)));
 			shot("wardrobe");
 			Look wore = c.computeOnClient(mc -> Look.mine());
-			press("surprise");
+			click("surprise");
 			shot("wardrobe-surprise");
 			if (c.computeOnClient(mc -> Look.mine()).equals(wore)) throw new AssertionError("No surprise: " + wore);
-			press("earlier");
+			click("earlier");
 			if (!c.computeOnClient(mc -> Look.mine()).equals(wore)) throw new AssertionError("It did not go back to " + wore);
 			set("wear.trail", "o2");
 			c.runOnClient(mc -> mc.gui.setScreen(null));

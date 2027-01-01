@@ -138,6 +138,8 @@ Still "Do more".
 - **More to wear**: `tools/cloth.py` has the newer capes and wings (SVG), `tools/wear.py` the boxes for hats and pets. How boxes can move: `Wear.move` (left, right, tail,
   drop, flame, spin, sway). `Cosmetics.EXTRAS` and `TRAILS` are in the order of `wear.marks()`. Names must never change, they are in people's skins.
 - `Cosmetics.surprise`: an outfit by chance, `back` undoes it (only while the game runs).
+- 0.7.0 went out with a button that the mouse could not reach: `ClientMenu.mouseClicked` started to turn the character first. The tests only used `press(id)`, which
+  skips the mouse. Now `click(id)` in `ScreensTest` is a real click, and `reach` checks on every OXYGEN page that a click in the middle of each button gets there.
 - Launcher 0.7.1: **`Wear`** puts hat, pet, wings, halo and atoms onto your character on the bank (`You`), from the same `wear.json` and wing pictures (`tools/art.py` copies
   them to `launcher/res`). It reads `wear.*` in `.minecraft/config/oxygen.json` every two seconds. Boxes show their front and right side, sorted from far to near; what is
   behind the middle of the head is drawn before it. New ways for boxes to move go into `cosmetics/Wear` and here.

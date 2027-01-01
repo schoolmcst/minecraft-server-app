@@ -723,11 +723,9 @@ public final class ClientMenu extends OxScreen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
-		if (overPerson(e.x(), e.y())) {
-			turning = true;
-			return true;
-		}
-		return super.mouseClicked(e, doubled);
+		if (super.mouseClicked(e, doubled)) return true; // first the small buttons in its corners
+		turning = overPerson(e.x(), e.y());
+		return turning;
 	}
 
 	@Override
