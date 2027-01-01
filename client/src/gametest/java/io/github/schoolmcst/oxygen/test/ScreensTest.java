@@ -559,7 +559,7 @@ public class ScreensTest implements FabricClientGameTest {
 		c.runOnClient(mc -> mc.gui.hud.toggle());
 	}
 
-	/** The block outline: its settings, and every way it can look in the world. */
+	/** The block outline: its settings, every way it can look in the world, how it glides to the next block, and mining. */
 	private void outlines(TestSingleplayerContext world) {
 		String[] keys = {"style", "paint", "color", "color.hue", "color.tone", "fill", "wide", "breathe", "tool", "glide", "whole", "mine"};
 		for (String k : keys) set("f.outline." + k, null);
