@@ -142,7 +142,7 @@ public final class Features {
 
 		CHAT_CLOCK = add(new Feature("chatclock", Sign.CHAT, Group.PLAY, "Chat times", "When somebody wrote it").with(new Option.Flip("f.clock.day24", "24-hour clock", false)));
 		FACES = add(new Feature("faces", Sign.FRIENDS, Group.PLAY, "Faces in the chat", "Who wrote it, in front of every line"));
-		QUICK = add(new Feature("quick", Sign.SHARE, Group.PLAY, "Quick messages", "Hold G and pick what to say").with(
+		QUICK = add(new Feature("quick", Sign.SHARE, Group.PLAY, "Quick messages", "Hold H and pick what to say").with(
 				new Option.Act("What is on the wheel", "Change", () -> Oxygen.mc().gui.setScreen(new QuickScreen(Oxygen.mc().gui.screen())))));
 		HINTS = add(new Feature("hints", Sign.COPY, Group.PLAY, "Scroll long hints", "When one is higher than the window"));
 		PINGS = add(new Feature("pings", Sign.BARS, Group.PLAY, "Ping in numbers", "In the list of players"));
@@ -190,7 +190,7 @@ public final class Features {
 
 	public static void tick(Minecraft mc) {
 		Combo.tick(mc);
-		Hits.tick(mc);
+		Hits.tick();
 		if (WAYPOINTS.on()) Waypoints.tick(mc);
 		for (Feature f : ALL) if (f.on()) f.tick(mc);
 	}

@@ -371,7 +371,7 @@ final class Look {
 
     // ------------------------------------------------------------------ controls
 
-    private static void plain(AbstractButton b) {
+    static void plain(AbstractButton b) {
         b.setContentAreaFilled(false);
         b.setBorderPainted(false);
         b.setFocusPainted(false);

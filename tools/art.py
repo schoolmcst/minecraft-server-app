@@ -648,6 +648,8 @@ def launcher():
     shutil.copy(os.path.join(A, 'wear.json'), RES)  # what you wear in the game, the character in the launcher wears too
     for n in ('glasswings', 'emberwings', *cloth.WINGS):
         save(Image.open(os.path.join(A, 'textures', 'cosmetic', n + '.png')).resize((156, 221), Image.LANCZOS), RES, 'wings_' + n + '.png')
+    for n in ('garden_upper.png', 'garden_lower.png'):
+        shutil.copy(os.path.join(A, 'textures', 'photo', n), RES)
     for n in os.listdir(os.path.join(A, 'textures', 'aura')):
         if n.endswith('.png'):
             save(Image.open(os.path.join(A, 'textures', 'aura', n)).resize((440, 220), Image.LANCZOS), RES, 'aura_' + n)

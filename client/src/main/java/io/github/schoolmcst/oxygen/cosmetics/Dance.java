@@ -331,7 +331,7 @@ public record Dance(String id, String name, float seconds, float view, Move move
 				b.bend = -5 + calm(t);
 				Body.set(b.head, -7 + calm(t), 16, 0);
 			}),
-			pose("crossed", "Arms crossed", 20, (t, b) -> {
+			pose("crossed", "Crossed", 20, (t, b) -> {
 				Body.set(b.right, -64 + calm(t), 46, 2);
 				Body.set(b.left, -52 + calm(t), 48, 2);
 				Body.set(b.rightLeg, 4, 8, 7);
@@ -412,7 +412,7 @@ public record Dance(String id, String name, float seconds, float view, Move move
 				Body.set(b.leftLeg, -14, 0, 3);
 				b.head[0] = -58;
 			}),
-			pose("lounge", "Lying around", 0, (t, b) -> {
+			pose("lounge", "Lounging", 0, (t, b) -> {
 				b.roll = -84;
 				b.x = -0.9f;
 				b.y = 0.16f;

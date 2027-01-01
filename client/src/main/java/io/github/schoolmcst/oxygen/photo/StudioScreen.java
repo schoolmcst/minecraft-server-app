@@ -45,14 +45,14 @@ public final class StudioScreen extends OxScreen {
 
 	private static Part part = Part.POSE;
 
-	private final Strip strip = new Strip();
 	private final long since = Util.getMillis();
 	/** How many frames without any button are still to be drawn, and whether the picture can be taken now. */
 	private int bare;
 	private boolean ready, waiting;
 	private long asked;
 	private int held = -1;
-	private int top;
+	/** Where the pane at the side is, or null. */
+	private int[] side;
 
 	public StudioScreen(Screen back) { super("Photo mode", back); }
 
@@ -69,7 +69,6 @@ public final class StudioScreen extends OxScreen {
 	public void added() {
 		super.added();
 		Studio.start(minecraft);
-		strip.show(1 + POSES.indexOf(Studio.pose), 46, width == 0 ? 400 : width - 60);
 	}
 
 	@Override
@@ -121,13 +120,13 @@ public final class StudioScreen extends OxScreen {
 			if (--bare == 0) ready = true;
 			return;
 		}
-		int mid = width / 2, bar = Math.min(width - 16, 318), bx = mid - bar / 2, by = height - 42;
+		int mid = width / 2, bar = Math.min(width - 16, 272), bx = mid - bar / 2, by = height - 42;
 		ui.button("back", Sign.BACK, null, 10, 10, 21, 21, Ui.Kind.GLASS, true, this::onClose);
 		hint(ui, mid);
 
 		ui.pane(bx, by, bar, 32, 1, 0);
-		int each = (bar - 62) / 4;
-		for (int i = 0; i < 4; i++) tab(ui, Part.values()[i], bx + 5 + i * each + (i > 1 ? 52 : 0), by + 4, each - 2);
+		int each = (bar - 58) / 4;
+		for (int i = 0; i < 4; i++) tab(ui, Part.values()[i], bx + 4 + i * each + (i > 1 ? 50 : 0), by + 4, each - 2);
 		float t = ui.anim("shoot", ui.hover(mid - 20, by - 4, 40, 40) || ui.focused("shoot"), 18);
 		ui.slab(mid - 20, by - 4, 40, 40, 20, 0xFFFFFFFF);
 		ui.slab(mid - 17.5f, by - 1.5f, 35, 35, 17.5f, 0xFF12152A);
@@ -138,25 +137,20 @@ public final class StudioScreen extends OxScreen {
 		ui.zone("shoot", mid - 20, by - 4, 40, 40, this::shoot);
 		if (ui.hover(mid - 20, by - 4, 40, 40)) ui.tip("Take the picture");
 
-		int w = Math.min(width - 16, 460), x = mid - w / 2;
-		if (part == null) {
-			top = by;
-			return;
-		}
-		int h = switch (part) {
-			case POSE -> 74;
-			case YOU -> 29;
-			case LIGHT -> 46;
-			case LENS -> 46;
+		side = null;
+		if (part == null) return;
+		int w = 120, x = width - 10 - w, room = by - 20, h = switch (part) { // at the side, so that nothing is in front of you
+			case POSE -> room;
+			case YOU -> 4 * 21 + 9;
+			case LIGHT -> 5 * 19 + 21 + 26 + 9;
+			case LENS -> 70;
 		};
-		if (part != Part.POSE) {
-			w = Math.min(w, part == Part.LENS ? 270 : 360);
-			x = mid - w / 2;
-		}
-		int y = top = by - h - 9;
+		h = Math.min(h, room);
+		int y = part == Part.POSE ? 10 : 10 + (room - h) / 2;
+		side = new int[]{x, y, w, h};
 		ui.pane(x, y, w, h, 1, 0);
 		switch (part) {
-			case POSE -> strip.draw(ui, "pose", POSES.size() + 1, 1 + POSES.indexOf(Studio.pose), x + 6, y + 6, w - 12, 46, h - 12, this::pose, i -> Studio.pose(i == 0 ? Studio.pose : POSES.get(i - 1)));
+			case POSE -> poses(ui, x + 6, y + 6, w - 8, h - 7);
 			case YOU -> you(ui, x, y, w);
 			case LIGHT -> light(ui, x, y, w);
 			case LENS -> lens(ui, x, y, w);
@@ -166,10 +160,11 @@ public final class StudioScreen extends OxScreen {
 	private void hint(Ui ui, int mid) {
 		float a = Math.clamp((9000 - (Util.getMillis() - since)) / 900f, 0f, 1f);
 		if (a <= 0) return;
-		String s = width < 420 ? "Drag to turn, wheel to get closer" : "Drag to turn  ·  right button to look around  ·  wheel to get closer";
+		String s = "Drag to turn. Right button: look around. Wheel: closer.";
 		int w = ui.width(Skin.body(s)) + 22;
-		ui.pane(mid - w / 2f, 11, w, 19, a, 0);
-		ui.center(Skin.body(s), mid, 17, Skin.white(a));
+		int x = part == null ? mid - w / 2 : Math.min(mid - w / 2, width - 138 - w);
+		ui.pane(x, 11, w, 19, a, 0);
+		ui.center(Skin.body(s), x + w / 2, 17, Skin.white(a));
 	}
 
 	private void tab(Ui ui, Part p, int x, int y, int w) {
@@ -187,55 +182,76 @@ public final class StudioScreen extends OxScreen {
 		ui.zone(id, x, y, w, 24, () -> part = part == p ? null : p);
 	}
 
-	private void pose(int i, int x, int y) {
-		boolean on = i == 1 + POSES.indexOf(Studio.pose);
-		if (i == 0) ui.sign(Sign.CROSS, x + 23, y + 26, 15, Skin.white(0.85f));
-		else {
-			Dance d = POSES.get(i - 1);
-			ui.g.enableScissor(x, y, x + 46, y + 49);
-			Person.draw(ui.g, x + 23, y + 46, 31, d.view(), 0, 0, d);
-			ui.g.disableScissor();
+	/** Two next to each other, the first one is to stand as you are. */
+	private void poses(Ui ui, int x, int y, int w, int h) {
+		int gap = 4, tw = (w - 5 - gap) / 2, th = 62, n = POSES.size() + 1, now = 1 + POSES.indexOf(Studio.pose);
+		int off = ui.startScroll("poses", x, y, w, h);
+		for (int i = 0; i < n; i++) {
+			int tx = x + i % 2 * (tw + gap), ty = y - off + i / 2 * (th + gap), k = i;
+			if (ty + th < y || ty > y + h) continue;
+			String id = "pose" + i;
+			ui.card(id, tx, ty, tw, th);
+			if (i == now) ui.lit(tx, ty, tw, th, 0.30f, 1f);
+			if (i == 0) ui.sign(Sign.CROSS, tx + tw / 2f, ty + 26, 15, Skin.white(0.85f));
+			else {
+				Dance d = POSES.get(i - 1);
+				Person.draw(ui.g, tx + tw / 2f, ty + 46, 32, d.view(), 0, 0, d);
+			}
+			ui.center(Skin.small(ui.trimSmall(i == 0 ? "As you are" : POSES.get(i - 1).name(), tw - 2)), tx + tw / 2, ty + 50, i == now ? Skin.TEXT : Skin.MUTED);
+			ui.focus(id, tx, ty, tw, th);
+			ui.zone(id, tx, ty, tw, th, () -> Studio.pose(k == 0 ? Studio.pose : POSES.get(k - 1)));
 		}
-		ui.center(Skin.small(ui.trimSmall(i == 0 ? "No pose" : POSES.get(i - 1).name(), 42)), x + 23, y + 50, on ? Skin.TEXT : Skin.MUTED);
+		ui.endScroll("poses", x, y, w, h, (n + 1) / 2 * (th + gap) - gap, 5);
 	}
 
-	private int flip(Ui ui, String id, String label, boolean on, int x, int y, Runnable act) { return x + ui.chip(id, label, on, x, y, act) + 4; }
+	private int flip(Ui ui, String id, String label, boolean on, int x, int y, int w, Runnable act) {
+		float t = ui.anim("n:" + id, ui.hover(x + 4, y, w - 8, 20) || ui.focused(id), 18);
+		if (t > 0) ui.slab(x + 4, y, w - 8, 20, Skin.white(0.10f * t));
+		ui.text(ui.trim(label, w - 46), x + 11, y + 6, Skin.TEXT);
+		ui.toggle(id + "!", on, x + w - 31, y + 5);
+		ui.focus(id, x + 4, y, w - 8, 20);
+		ui.zone(id, x + 4, y, w - 8, 20, act);
+		return y + 21;
+	}
 
 	private void you(Ui ui, int x, int y, int w) {
-		String[] all = {"Look here", "Armor", "Things in hand", "Light on you"};
-		int wide = -4;
-		for (String s : all) wide += ui.chipWidth(s) + 4;
-		int at = x + (w - wide) / 2;
-		at = flip(ui, "eyes", all[0], Studio.eyes, at, y + 7, () -> Studio.eyes = !Studio.eyes);
-		at = flip(ui, "armor", all[1], Studio.armor, at, y + 7, () -> Studio.armor = !Studio.armor);
-		at = flip(ui, "hands", all[2], Studio.hands, at, y + 7, () -> Studio.hands = !Studio.hands);
-		flip(ui, "lamp", all[3], Studio.lamp, at, y + 7, () -> Studio.lamp = !Studio.lamp);
+		int at = y + 5;
+		at = flip(ui, "eyes", "Look here", Studio.eyes, x, at, w, () -> Studio.eyes = !Studio.eyes);
+		at = flip(ui, "armor", "Armor", Studio.armor, x, at, w, () -> Studio.armor = !Studio.armor);
+		at = flip(ui, "hands", "In your hand", Studio.hands, x, at, w, () -> Studio.hands = !Studio.hands);
+		flip(ui, "lamp", "Light on you", Studio.lamp, x, at, w, () -> Studio.lamp = !Studio.lamp);
 	}
 
-	private static final String[] TIMES = {"Now", "Sunrise", "Noon", "Sunset", "Night"};
-	private static final int[] WHEN = {-1, 23500, 6000, 12500, 18000};
+	private static final String[] TIMES = {"As it is", "Sunrise", "Noon", "Sunset", "Night"};
+	private static final int[] WHEN = {-1, 23300, 6000, 12600, 18000};
 
 	private void light(Ui ui, int x, int y, int w) {
-		int wide = ui.chipWidth("Clear sky") + 6;
-		for (String s : TIMES) wide += ui.chipWidth(s) + 2;
-		int at = x + (w - wide) / 2;
+		int at = y + 5;
 		for (int i = 0; i < TIMES.length; i++) {
 			int when = WHEN[i];
-			at += ui.chip("time" + i, TIMES[i], Studio.time == when, at, y + 6, () -> Studio.time = when) + 2;
+			boolean on = Studio.time == when;
+			String id = "time" + i;
+			float t = ui.anim("n:" + id, ui.hover(x + 5, at, w - 10, 18) || ui.focused(id), 18);
+			if (on) ui.lit(x + 5, at, w - 10, 18, 0.42f, 1f);
+			else if (t > 0) ui.slab(x + 5, at, w - 10, 18, Skin.white(0.12f * t));
+			ui.center(Skin.body(TIMES[i]), x + w / 2, at + 5, Skin.white(on ? 1f : 0.80f + 0.20f * t));
+			ui.focus(id, x + 5, at, w - 10, 18);
+			ui.zone(id, x + 5, at, w - 10, 18, () -> Studio.time = when);
+			at += 19;
 		}
-		ui.chip("clear", "Clear sky", Studio.clear, at + 6, y + 6, () -> Studio.clear = !Studio.clear);
-		int real = (int) Math.floorMod(minecraft.level.getOverworldClockTime(), 24000L), now = Studio.time < 0 ? real : Studio.time; // it starts in the morning, at 6 o'clock
-		ui.sign(Sign.SUN, x + 16, y + 33, 10, Skin.white(0.8f));
-		ui.sign(Sign.MOON, x + w - 16, y + 33, 10, Skin.white(0.8f));
-		ui.slider("day", x + 27, y + 28, w - 54, Math.floorMod(now + 1000, 24000) / 24000.0, v -> Studio.time = Math.floorMod((int) Math.round(v * 23990) - 1000, 24000));
+		int real = (int) Math.floorMod(minecraft.level.getOverworldClockTime(), 24000L), now = Studio.time < 0 ? real : Studio.time; // a day starts at 6 o'clock in the morning
+		ui.sign(Sign.SUN, x + 15, at + 11, 10, Skin.white(0.8f));
+		ui.sign(Sign.MOON, x + w - 15, at + 11, 10, Skin.white(0.8f));
+		ui.slider("day", x + 25, at + 6, w - 50, Math.floorMod(now + 1000, 24000) / 24000.0, v -> Studio.time = Math.floorMod((int) Math.round(v * 23990) - 1000, 24000));
+		flip(ui, "clear", "Clear sky", Studio.clear, x, at + 24, w, () -> Studio.clear = !Studio.clear);
 	}
 
 	private void lens(Ui ui, int x, int y, int w) {
 		double log = Math.log(Studio.NEAR / Studio.WIDE);
-		ui.small("Closer", x + 12, y + 9, Skin.TEXT);
-		ui.slider("near", x + 56, y + 7, w - 68, Math.log(Studio.near() / Studio.WIDE) / log, v -> Studio.near((float) (Studio.WIDE * Math.exp(v * log))));
-		ui.small("Height", x + 12, y + 28, Skin.TEXT);
-		ui.slider("high", x + 56, y + 26, w - 68, (Studio.height - Studio.LOW) / (Studio.HIGH - Studio.LOW), v -> Studio.height = (float) (Studio.LOW + v * (Studio.HIGH - Studio.LOW)));
+		ui.text("Closer", x + 11, y + 8, Skin.TEXT);
+		ui.slider("near", x + 10, y + 19, w - 20, Math.log(Studio.near() / Studio.WIDE) / log, v -> Studio.near((float) (Studio.WIDE * Math.exp(v * log))));
+		ui.text("Height", x + 11, y + 38, Skin.TEXT);
+		ui.slider("high", x + 10, y + 49, w - 20, (Studio.height - Studio.LOW) / (Studio.HIGH - Studio.LOW), v -> Studio.height = (float) (Studio.LOW + v * (Studio.HIGH - Studio.LOW)));
 	}
 
 	// ---------------------------------------------------------------- mouse and keys
@@ -243,9 +259,12 @@ public final class StudioScreen extends OxScreen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
 		if (super.mouseClicked(e, doubled)) return true;
-		if (e.y() < top) held = e.button() == InputConstants.MOUSE_BUTTON_LEFT ? 0 : 1;
+		if (!over(e.x(), e.y())) held = e.button() == InputConstants.MOUSE_BUTTON_LEFT ? 0 : 1;
 		return true;
 	}
+
+	/** Whether this is on one of the panes. */
+	private boolean over(double x, double y) { return y > height - 46 && Math.abs(x - width / 2.0) < 140 || side != null && x >= side[0] && x < side[0] + side[2] && y >= side[1] && y < side[1] + side[3]; }
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
@@ -265,7 +284,7 @@ public final class StudioScreen extends OxScreen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double h, double v) {
-		if (part == Part.POSE && strip.over(x, y) && strip.scroll(v)) return true;
+		if (ui.scroll(x, y, v) || over(x, y)) return true;
 		Studio.near(Studio.near() * (float) Math.pow(1.12, Math.clamp(v, -4, 4)));
 		return true;
 	}

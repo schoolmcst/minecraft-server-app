@@ -63,6 +63,7 @@ abstract class Page extends JPanel {
 
     void show(Window over) {
         over.setGlassPane(this);
+        setVisible(false); // where another page was open, it is there already, but without a size
         rise = 1;
         up.start();
         air.sleep(true);

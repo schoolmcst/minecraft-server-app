@@ -363,18 +363,21 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitTicks(25);
 		shot("print");
 		for (String look : new String[]{"look5", "look9"}) {
+			reveal(look);
 			click(look);
 			c.waitTicks(12);
 			shot("print-" + look);
 		}
 		click("partFRAME");
 		for (String frame : new String[]{"frame2", "frame5", "frame7"}) {
+			reveal(frame);
 			click(frame);
 			c.runOnClient(mc -> mc.gui.screen().children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).forEach(b -> b.setValue("Back at base")));
 			c.waitTicks(12);
 			shot("print-" + frame);
 		}
 		click("partLOOK");
+		reveal("look1");
 		click("look1");
 		click("partSHAPE");
 		click("cut2");
@@ -395,6 +398,15 @@ public class ScreensTest implements FabricClientGameTest {
 		for (String k : new String[]{"photo.tone", "photo.frame", "photo.cut"}) set(k, null);
 		for (String w : new String[]{"hat", "cape", "pet", "aura"}) set("wear." + w, "");
 		world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
+	}
+
+	/** Turns the wheel over the row of small pictures until this one is in sight. */
+	private void reveal(String button) {
+		for (int i = 0; i < 24 && !c.computeOnClient(mc -> places(mc).containsKey(button)); i++) {
+			int down = i < 12 ? -1 : 1;
+			c.runOnClient(mc -> mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, mc.gui.screen().height - 30, 0, down));
+			c.waitTicks(4);
+		}
 	}
 
 	/** How many pictures the game has saved. */
@@ -468,7 +480,7 @@ public class ScreensTest implements FabricClientGameTest {
 			Features.QUICK.set(true);
 			Features.FACES.set(true);
 		});
-		c.getInput().holdKey(InputConstants.KEY_G);
+		c.getInput().holdKey(InputConstants.KEY_H);
 		c.waitTicks(4);
 		c.getInput().setCursorPos(900, 160);
 		c.waitTicks(3);
@@ -478,7 +490,7 @@ public class ScreensTest implements FabricClientGameTest {
 		} catch (InterruptedException e) {
 			throw new AssertionError(e);
 		}
-		c.getInput().releaseKey(InputConstants.KEY_G);
+		c.getInput().releaseKey(InputConstants.KEY_H);
 		c.waitTicks(8);
 		shot("quick-sent");
 		c.runOnClient(mc -> {

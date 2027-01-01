@@ -18,6 +18,8 @@ final class PhotoPage extends Page {
     private record Photo(Path file, long taken, String from) { }
 
     private final Look.Btn folder = new Look.Btn("Open folder", Look.Icon.FOLDER, false, () -> open(Kit.MINECRAFT.resolve("screenshots")));
+    private final EditPage edit;
+    private Window over;
     private String note = "";
 
     private final Grid<Photo> list = new Grid<>("Screenshots", 150) {
@@ -28,6 +30,7 @@ final class PhotoPage extends Page {
         void press(Photo i, Point at, double w) {
             if (w > 0 && at.y < 44 && at.x > w - 44) delete(i);
             else if (w > 0 && at.y < 44 && at.x > w - 80) copy(i);
+            else if (w > 0 && at.y < 44 && at.x > w - 116) edit.open(over, i.file, i.taken);
             else open(i.file);
         }
 
@@ -42,18 +45,21 @@ final class PhotoPage extends Page {
             if (at == null) return;
             p.round(8, h - 32, Math.min(w - 16, p.wide(Look.MEDIUM, 12f, label(i)) + 20), 24, 12, Look.night(190));
             p.text(p.trim(label(i), Look.MEDIUM, 12f, w - 36), Look.MEDIUM, 12f, 18, h - 16, Look.TEXT, 0);
-            for (int x : new int[]{26, 62}) p.round(w - x - 15, 11, 30, 30, 15, Look.night(170));
+            for (int x : new int[]{26, 62, 98}) p.round(w - x - 15, 11, 30, 30, 15, Look.night(170));
             p.dot(Look.Icon.TRASH, w - 26, 26, at, false);
             p.dot(Look.Icon.COPY, w - 62, 26, at, false);
+            p.dot(Look.Icon.BRUSH, w - 98, 26, at, false);
         }
     };
 
     PhotoPage(Look.Air air, Runnable closed) {
         super(air, "Screenshots", closed);
+        edit = new EditPage(air, () -> open(over));
         for (JComponent c : List.of(folder, list.scroll)) add(c);
     }
 
     void open(Window over) {
+        this.over = over;
         look();
         show(over);
     }
@@ -103,7 +109,7 @@ final class PhotoPage extends Page {
     static int count() { return all().size(); }
 
     private void look() {
-        note = "No screenshots yet. Press F2 in the game to take one.";
+        note = "No screenshots yet. Press F2 in the game to take one, or F8 for the photo mode.";
         list.fill(all(), null);
         repaint();
     }

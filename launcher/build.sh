@@ -5,7 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 V=$(sed -n 's/.*VERSION = "\([^"]*\)".*/\1/p' src/Kit.java | head -1)
 rm -rf build && mkdir -p build/classes
-javac --release 21 -Xlint:all,-serial,-this-escape -d build/classes src/*.java
+# the darkroom for pictures is the one of the game
+javac --release 21 -Xlint:all,-serial,-this-escape -d build/classes src/*.java ../client/src/main/java/io/github/schoolmcst/oxygen/photo/Darkroom.java
 if [ "$(javac -version 2>&1 | sed -n 's/^javac \([0-9]*\).*/\1/p')" -ge 22 ]; then
   mkdir -p build/classes/META-INF/versions/22
   javac --release 22 -Xlint:all,-restricted,-classfile -cp build/classes -d build/classes/META-INF/versions/22 src22/*.java

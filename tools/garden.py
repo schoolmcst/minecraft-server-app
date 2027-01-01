@@ -151,8 +151,8 @@ def lower():
 def write(assets):
     to = os.path.join(assets, 'textures', 'photo')
     os.makedirs(to, exist_ok=True)
-    upper().save(os.path.join(to, 'upper.png'), optimize=True)
-    lower().save(os.path.join(to, 'lower.png'), optimize=True)
+    upper().save(os.path.join(to, 'garden_upper.png'), optimize=True)
+    lower().save(os.path.join(to, 'garden_lower.png'), optimize=True)
 
 
 if __name__ == '__main__':

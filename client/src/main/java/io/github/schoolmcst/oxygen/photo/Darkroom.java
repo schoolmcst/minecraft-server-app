@@ -27,7 +27,8 @@ import java.util.stream.IntStream;
 
 /**
  * Makes a picture out of what the game has drawn: cuts it to a shape, gives it a look and puts a frame around it. It knows nothing of the
- * game, so it can be tried out without it. Everything is measured in hundredths of the shorter side, so small previews look like the real one.
+ * game, so that the launcher can use it as well (launcher/build.sh takes it along). Everything is measured in hundredths of the shorter side,
+ * so small previews look like the real one.
  */
 public final class Darkroom {
 	private Darkroom() { }
@@ -336,9 +337,15 @@ public final class Darkroom {
 	private static final Color[] PARTY = {GOLD, CORAL, ROSE, new Color(0x62DDA0), new Color(0x7CC8FF), new Color(0xB79BFF)};
 	private static final Map<String, Font> FONTS = new HashMap<>();
 
+	/** One of OXYGEN's files: the launcher has them all in one place. */
+	private static InputStream file(String folder, String name) {
+		InputStream in = Darkroom.class.getResourceAsStream("/assets/oxygen/" + folder + "/" + name);
+		return in != null ? in : Darkroom.class.getResourceAsStream("/" + name);
+	}
+
 	private static synchronized Font font(String name, double size, String text) {
 		Font f = FONTS.computeIfAbsent(name, n -> {
-			try (InputStream in = Darkroom.class.getResourceAsStream("/assets/oxygen/font/" + n + ".ttf")) {
+			try (InputStream in = file("font", n + ".ttf")) {
 				return Font.createFont(Font.TRUETYPE_FONT, in);
 			} catch (Exception e) {
 				return new Font(Font.SANS_SERIF, Font.PLAIN, 1);
@@ -372,7 +379,7 @@ public final class Darkroom {
 		float px = (float) (x - w * side), py = (float) base;
 		if (shadow != null) {
 			g.setColor(shadow);
-			float deep = (float) Math.max(1, f.getSize2D() / 16);
+			float deep = Math.max(1, f.getSize2D() / 16);
 			g.drawString(text, px + deep * 0.5f, py + deep);
 		}
 		g.setColor(c);
@@ -629,7 +636,7 @@ public final class Darkroom {
 	private static BufferedImage garden(BufferedImage i, int w, int h) {
 		Graphics2D g = i.createGraphics();
 		int one = Math.max(1, Math.round(Math.min(w, h) / 135f));
-		for (String n : new String[]{"upper", "lower"}) try (InputStream in = Darkroom.class.getResourceAsStream("/assets/oxygen/textures/photo/" + n + ".png")) {
+		for (String n : new String[]{"upper", "lower"}) try (InputStream in = file("textures/photo", "garden_" + n + ".png")) {
 			BufferedImage p = javax.imageio.ImageIO.read(in);
 			int pw = p.getWidth() * one, ph = p.getHeight() * one;
 			g.drawImage(p, n.equals("upper") ? 0 : w - pw, n.equals("upper") ? 0 : h - ph, pw, ph, null);

@@ -193,7 +193,7 @@ public final class PrintScreen extends OxScreen {
 		if (ui.hover(width - 118, 10, 20, 19)) ui.tip("Your screenshots");
 		ui.button("save", saved != null ? Sign.CHECK : Sign.SAVE, saving ? "One moment…" : saved != null ? "Saved" : failed ? "Try again" : "Save", width - 12 - 82, 10, 82, 19, saved != null ? Ui.Kind.GLASS : Ui.Kind.PRIMARY, !saving && saved == null, this::save);
 
-		int th = 62, y = height - th - 12, row = y - 24, x = 12, w = width - 24;
+		int th = 57, y = height - th - 12, row = y - 24, x = 12, w = width - 24;
 		for (Part p : Part.values()) x = tab(ui, p, x, row);
 		boolean write = frame.words();
 		words.setVisible(write);
@@ -205,12 +205,12 @@ public final class PrintScreen extends OxScreen {
 			ui.field(words, width - 12 - bw, row, bw, 19);
 		}
 		switch (part) {
-			case LOOK -> strip.draw(ui, "look", Darkroom.Tone.values().length, tone.ordinal(), 12, y, w, 70, th, (i, tx, ty) -> thumb(ui, looks, i, Darkroom.Tone.values().length, Darkroom.Tone.values()[i].label, tx, ty, tone.ordinal() == i), i -> {
+			case LOOK -> strip.draw(ui, "look", Darkroom.Tone.values().length, tone.ordinal(), 12, y, w, 62, th, (i, tx, ty) -> thumb(ui, looks, i, Darkroom.Tone.values().length, Darkroom.Tone.values()[i].label, tx, ty, tone.ordinal() == i), i -> {
 				tone = Darkroom.Tone.values()[i];
 				keep("photo.tone", tone);
 				again();
 			});
-			case FRAME -> strip.draw(ui, "frame", frames.size(), frames.indexOf(frame), 12, y, w, 70, th, (i, tx, ty) -> thumb(ui, framed, i, frames.size(), frames.get(i).label, tx, ty, frames.get(i) == frame), i -> {
+			case FRAME -> strip.draw(ui, "frame", frames.size(), frames.indexOf(frame), 12, y, w, 62, th, (i, tx, ty) -> thumb(ui, framed, i, frames.size(), frames.get(i).label, tx, ty, frames.get(i) == frame), i -> {
 				frame = frames.get(i);
 				keep("photo.frame", frame);
 				again();
@@ -248,8 +248,8 @@ public final class PrintScreen extends OxScreen {
 	}
 
 	private void thumb(Ui ui, Print from, int i, int n, String name, int x, int y, boolean on) {
-		if (from != null) from.draw(ui, x + 4, y + 4, 62, 40, i, n);
-		ui.center(Skin.small(ui.trimSmall(name, 64)), x + 35, y + 49, on ? Skin.TEXT : Skin.MUTED);
+		if (from != null) from.draw(ui, x + 4, y + 5, 54, 34, i, n);
+		ui.center(Skin.small(ui.trimSmall(name, 58)), x + 31, y + 44, on ? Skin.TEXT : Skin.MUTED);
 	}
 
 	private void shapes(Ui ui, int y, int w, int th) {
@@ -262,8 +262,8 @@ public final class PrintScreen extends OxScreen {
 			ui.card(id, x, y, tw, th);
 			if (c == cut) ui.lit(x, y, tw, th, 0.30f, 1f);
 			float cw = (float) (k * wide), ch = (float) k;
-			ui.frame(x + tw / 2f - cw / 2, y + 25 - ch / 2, cw, ch, 3, Skin.white(0.9f));
-			ui.center(Skin.small(c.label), x + tw / 2, y + 49, c == cut ? Skin.TEXT : Skin.MUTED);
+			ui.frame(x + tw / 2f - cw / 2, y + 22 - ch / 2, cw, ch, 3, Skin.white(0.9f));
+			ui.center(Skin.small(c.label), x + tw / 2, y + 44, c == cut ? Skin.TEXT : Skin.MUTED);
 			ui.focus(id, x, y, tw, th);
 			ui.zone(id, x, y, tw, th, () -> {
 				cut = c;

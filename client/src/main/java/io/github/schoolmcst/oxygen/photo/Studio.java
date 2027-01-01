@@ -20,9 +20,9 @@ public final class Studio {
 	static boolean on;
 	static Dance pose;
 	/** How far you are turned away from the camera, in degrees, and how much lower or higher it is, in blocks. */
-	static float turn, height = -0.55f;
+	static float turn, height = -0.72f;
 	static final float LOW = -1.2f, HIGH = 0.3f, WIDE = 0.75f, NEAR = 6;
-	private static float closer = 1.25f, shown = 1;
+	private static float closer = 1.15f, shown = 1;
 	/** In ticks of a day, or -1 for the real one. */
 	static int time = -1;
 	static boolean clear, lamp, eyes = true, armor = true, hands = true;
