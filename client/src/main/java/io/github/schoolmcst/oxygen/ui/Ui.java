@@ -881,7 +881,7 @@ public final class Ui {
 	/** The middle of every button, for {@link Tell}. */
 	public String places() {
 		StringBuilder b = new StringBuilder();
-		for (Zone z : zones) if (z.click != null) b.append(" | ").append(z.id).append(" @").append(Math.round((z.x + z.w / 2f) * scale)).append(',').append(Math.round((z.y + z.h / 2f) * scale));
+		for (Zone z : zones) if (z.click != null || z.drag != null) b.append(" | ").append(z.id).append(" @").append(Math.round((z.x + z.w / 2f) * scale)).append(',').append(Math.round((z.y + z.h / 2f) * scale));
 		return b.toString();
 	}
 

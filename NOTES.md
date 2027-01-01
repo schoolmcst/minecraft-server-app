@@ -1,6 +1,6 @@
 # What's new
 
-- Photo mode: press F8 in the game, strike a pose, pick the light, then give the picture a look and a frame.
-- Auras for the ground at your feet, 8 more dances and 16 poses. Press Show friends again and they see your aura.
-- New to switch on: What is this?, faces in the chat, quick messages, hit color, smaller hand and more.
-- In the launcher, the brush on a screenshot gives it a look and a frame, too.
+- Block outline, made new: a line, neon, corners or only a fill, in any color, in the colors of your menu or as a rainbow.
+- It glides from block to block, fills up while you mine, and takes doors, beds and big chests as one.
+- Turn it on with Right Shift, View, Block outline. A small island in its settings shows what it will look like.
+- Any color for your crosshair and the hit color, too.

@@ -40,7 +40,8 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
   - Playing: zoom (C), always sprint, toggle sneak, waypoints (B) with a marker where you died, the time in front of chat lines,
     faces in the chat, quick messages on a wheel (hold H), ping in numbers, a timer over TNT, pictures of what is in a shulker box, marks where it is
     dark enough for monsters, long hints that scroll.
-  - View: block outline in your color and thickness, time of day (only for your eyes), full brightness, low fire, no hurt shake, hide rain
+  - View: **block outline** as a line, neon, corners or only a fill, in any color, in the colors of your menu or as a rainbow. It glides from block to block, fills up
+    while you mine, and takes doors, beds and big chests as one. Time of day (only for your eyes), full brightness, low fire, no hurt shake, hide rain
     and snow, hide the scoreboard, your own name above you, a glow at low health, items that lie on the ground, a smaller hand, your own hit color,
     a steady view while you walk, a small sign next to friends who play with OXYGEN.
   - **Sets**: Explorer, Builder, Fighter, Racer or Numbers switch on what goes well together, with one click. "Yours" brings back what you had.
@@ -49,7 +50,7 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Inventories in dark glass** (Client, Look, off at first): chests, furnaces, villagers, the recipe book, the creative inventory, advancements, the hotbar
   and the messages at the corner, all smooth and dark like the menus. Everything stays where it is, and a resource pack with inventories of its own wins.
 - **New Year's Eve**: the menus count down, and at midnight there are fireworks over your world, only on your own screen.
-- **Crosshair**: seven shapes with your own size, gap, thickness and color.
+- **Crosshair**: seven shapes with your own size, gap, thickness and any color.
 - **Photo mode** (F8): you from the front in any of 16 poses or 24 dances, with the light of any time of day. Drag to turn, scroll to get closer. Then give the
   picture one of ten looks, a frame with your words on it and a shape, and save it. The launcher can do the same with every screenshot you have.
 - **Cosmetics**: 18 capes, 17 hats, 12 little pets, 8 pairs of wings and other things around you, 10 auras for the ground at your feet, and 13 trails. **Surprise me** picks an outfit for you, and your

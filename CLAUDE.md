@@ -163,6 +163,19 @@ Still "Do more".
 - The year page reads Minecraft's logs, which have no dates in them: only a step back of more than two hours is midnight (`Year.Log`); smaller ones are the clock change in autumn or two
   games in one file. The first test run in 2027 failed because of that: `tools/chain.py` had started two games in one folder. Every game gets its own working folder now.
 
+## Game 0.9 (1 Jan 2027)
+"Add in a block outline". There had been a plain one since 0.5 (color, thickness, rainbow), but they hadn't found it, so it was made new and put where one sees it.
+- `features/Outline`: Fabric's events around the game's own outline (`AFTER_BLOCK_OUTLINE_EXTRACTION` to look, `BEFORE_BLOCK_OUTLINE` to keep the game's away, `COLLECT_SUBMITS` to
+  draw). Edges and boxes of the shape are kept as 0..1 inside the box around it; only that box moves, so a slab turns into a chest smoothly. Lines are the game's own line type with a
+  color at each end, the fill is the same type as the auras. Lines that meet are drawn a little longer, or thick ones would have a notch in every corner. If drawing fails once, the
+  game draws its own again. `GameModeAccessor` says how far you are with mining.
+- Who had chosen a color before keeps it (`Outline.paint`); everybody else starts with the colors of the menu.
+- `features/OutlineView` and `tools/outline.py`: the small island in the settings. The numbers of its projection are in both files. In a scene that is drawn flat, the three edges at
+  the far corner have to be left out by hand.
+- A color of your own (`Skin.picked`, `Skin.own`): one more after the eight plain ones, kept as `.hue` and `.tone` next to the key. For the outline, the crosshair and the hit color. Not for
+  the accent of the menus, which is made of pictures.
+- The client menu has a page of its own for the outline (`ClientMenu.outline`), and the crosshair page a button that leads there.
+
 ## The look (0.4, 29 Dec 2026)
 The owner sent three pictures of other clients' menus and wanted "the themes of these combined": a pixel sunrise with the
 character in the middle, a gold Play button and a servers panel; northern lights over a lake, dark see-through buttons and an

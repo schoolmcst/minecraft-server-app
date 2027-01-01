@@ -335,8 +335,8 @@ public final class ClientMenu extends OxScreen {
 		for (int i = names.size() - 1; i >= 0; i--) {
 			int k = i, w = ui.chipWidth(names.get(i));
 			x -= w;
-			ui.chip("op" + key + i, names.get(i), i == now, x, y + 3, () -> Config.set(key, k));
-			if (tips != null && ui.hover(x, y + 3, w, 15)) ui.tip(tips.get(i));
+			ui.chip("op" + key + i, names.get(i), i == now, x, y + 4, () -> Config.set(key, k));
+			if (tips != null && ui.hover(x, y + 4, w, 15)) ui.tip(tips.get(i));
 			x -= 1;
 		}
 		return next;
