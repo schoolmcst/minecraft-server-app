@@ -187,7 +187,7 @@ public class Try {
     }
   }
 }""")
-    subprocess.run(['javac', '--release', '21', '-d', '/tmp/try/out', '-sourcepath', here + 'java', '/tmp/try/Try.java'], check=True)
+    subprocess.run([os.environ['JAVA_HOME_21_X64'] + '/bin/javac', '--release', '21', '-d', '/tmp/try/out', '-sourcepath', here + 'java', '/tmp/try/Try.java'], check=True)
     r = subprocess.run([java + '/bin/java', '-cp', '/tmp/try/out:' + here + 'resources', 'Try', OUT], capture_output=True, text=True)
     save('darkroom.txt', '\n'.join(out) + '\n' + r.stdout + r.stderr)
     print('\n'.join(out) + '\n' + r.stdout + r.stderr)
