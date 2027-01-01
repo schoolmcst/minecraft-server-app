@@ -289,6 +289,58 @@ def post():
     save('post.txt', '\n'.join(out))
 
 
+def tunnel():
+    """e4mc used as a library for "play together": its fingerprint, and how it gets its own network code. And which of the best mods there are for the newest Minecraft."""
+    v = js('https://api.modrinth.com/v2/project/e4mc/version/6.2.3-fabric-modern')
+    save('version.json', v)
+    b = get(v['files'][0]['url'])
+    print(v['files'][0]['hashes']['sha512'] == hashlib.sha512(b).hexdigest(), len(b))
+    shutil.rmtree('/tmp/e4mc', ignore_errors=True)
+    zipfile.ZipFile(io.BytesIO(b)).extractall('/tmp/e4mc/jar')
+    inner = [f'/tmp/e4mc/jar/META-INF/jars/{n}' for n in os.listdir('/tmp/e4mc/jar/META-INF/jars')]
+    out = []
+    for name in ('folk.sisby.kaleido.lib.quiltconfig.api.values.TrackedValue', 'link.e4mc.shadow.dirs.Util', 'io.netty.incubator.codec.quic.Quic', 'io.netty.incubator.codec.quic.Quiche', 'link.e4mc.Agnos', 'link.e4mc.QuiclimeSession', 'link.e4mc.Config'):
+        r = subprocess.run(['javap', '-p', '-cp', ':'.join(['/tmp/e4mc/jar'] + inner), name], capture_output=True, text=True, cwd='/tmp')
+        out.append(r.stdout + r.stderr)
+    save('classes.txt', '\n'.join(out))
+    r = subprocess.run(['git', 'clone', '-q', '--depth', '1', 'https://github.com/vgskye/netty-incubator-codec-quic', '/tmp/quic-src'], capture_output=True, text=True)
+    print(r.returncode, r.stderr[-300:])
+    for d, dirs, fs in os.walk('/tmp/quic-src'):
+        for f in fs:
+            if f in ('Quic.java', 'Quiche.java', 'README.md', 'LICENSE.txt') or f.endswith('.java') and b'e4mc' in open(os.path.join(d, f), 'rb').read():
+                to = os.path.join(OUT, 'quic-src', os.path.relpath(os.path.join(d, f), '/tmp/quic-src'))
+                os.makedirs(os.path.dirname(to), exist_ok=True)
+                shutil.copy(os.path.join(d, f), to)
+    best = '''lambdynamiclights distanthorizons sound-physics-remastered ambientsounds presence-footsteps fallingleaves visuality particle-rain continuity not-enough-animations first-person-model wavey-capes
+    jade jei rei litematica flashback replaymod controlify simple-voice-chat xaeros-minimap xaeros-minimap-fair xaeros-world-map journeymap do-a-barrel-roll hold-my-items sounds inventory-profiles-next smooth-swapping
+    chat-animation enchantment-descriptions pick-up-notifier effective make_bubbles_pop cool-rain subtle-effects euphoria-patches better-clouds betterf3 zoomify okzoomer bobby capes skinlayers3d appleskin mouse-tweaks
+    freecam entitytexturefeatures entity-model-features more-culling physicsmod eating-animation blur-plus dynamic-crosshair shulkerboxtooltip travelersbackpack waystones naturescompass explorerscompass comforts tectonic terralith
+    camerapture exposure immersive-paintings supplementaries farmers-delight create-fabric create bettercombat beautify-refabricated ambient-environment cull-less-leaves 3dskinlayers sodium-extra veinminer fallingtree
+    treeharvester right-click-harvest carry-on easy-anvils easy-magic universal-graves gravestone-mod corpse you-re-in-grave-danger dungeons-and-taverns yungs-better-dungeons'''.split()
+    ids = {}
+    for p in js('https://api.modrinth.com/v2/projects?' + urllib.parse.urlencode({'ids': json.dumps(best)})):
+        ids[p['id']] = p
+    found = {}
+    some = list(ids)
+    for i in range(0, len(some), 40):
+        facets = json.dumps([[f'project_id:{x}' for x in some[i:i + 40]], ['versions:26.4.1'], ['categories:fabric']])
+        for h in js('https://api.modrinth.com/v2/search?' + urllib.parse.urlencode({'limit': 100, 'facets': facets}))['hits']:
+            found[h['project_id']] = h
+    rows = []
+    for i, p in ids.items():
+        h = found.get(i)
+        more = ''
+        if h:
+            vs = js(f'https://api.modrinth.com/v2/project/{i}/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%2226.4.1%22%5D')
+            x = vs[0] if vs else None
+            more = f"{x['version_type']} {x['files'][0]['size'] >> 10} KB needs {[d['project_id'] for d in x['dependencies'] if d['dependency_type'] == 'required']}" if x else '?'
+        rows.append((p['followers'], f"{p['followers']:6} {p['slug']:28} {i} {'YES' if h else 'no '} {p['client_side']}/{p['server_side']} pics {len(p['gallery'])} {'F' if h and h.get('featured_gallery') else '-'} {more} | {p['title']} | {p['description'][:110]}"))
+    rows.sort(reverse=True)
+    save('best.txt', '\n'.join(r for _, r in rows))
+    if found:
+        save('hit.json', next(iter(found.values())))
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
