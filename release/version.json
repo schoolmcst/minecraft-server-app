@@ -1,20 +1,20 @@
 {
   "launcher": {
-    "version": "0.7.0",
+    "version": "0.7.1",
     "file": "oxygen-launcher.jar",
-    "sha256": "c58f81832faf0d97acfad25edcb40f0a47f35a329aedcaf19efd5e7fe362cf24"
+    "sha256": "23249c7cee1bcdf9c190ed60f242b53c187d1d88f7d368df9de8564c13ebe55b"
   },
   "clients": {
     "26.4.1": {
-      "version": "0.6.0",
-      "file": "oxygen-client-0.6.0-mc26.4.1.jar",
-      "sha256": "8ae1564cdb3581d9b87c85f28f4611773d60851f041df8cbffe29b26f0b54af0"
+      "version": "0.7.0",
+      "file": "oxygen-client-0.7.0-mc26.4.1.jar",
+      "sha256": "ae11975c70bc994ea08bdca5685b1a4cd9f7c23f624485374ca67c96d45f0154"
     }
   },
   "notes": [
-    "Friends see your cape, hat, pet and wings, on every server: Cosmetics, Show friends.",
-    "16 dances: hold X in the game and pick one.",
-    "Give a friend all your mods in one small file: Mods, Share.",
-    "Also new: 2027 glasses, a TNT timer, what a box holds, and \"Keep trying\" when a server is off."
+    "Inventories, chests, furnaces, the hotbar and more in dark glass. It's off until you switch it on: Client, Look.",
+    "25 new things to wear: butterfly, dragon, angel and ice wings, a cat, a fox and a small dragon, shades, six capes and more.",
+    "Surprise me: the button next to your character picks an outfit.",
+    "Your character in the launcher wears your hat, pet and wings too."
   ]
 }
