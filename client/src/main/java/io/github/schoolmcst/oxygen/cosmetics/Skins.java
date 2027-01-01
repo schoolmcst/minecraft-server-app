@@ -99,6 +99,9 @@ public final class Skins {
 
 	public static Skin worn() { return worn; }
 
+	/** For the tests: as if this one had been put on, without telling anybody. */
+	public static void pretend(Skin s) { worn = s; }
+
 	// ---------------------------------------------------------------- the folder
 
 	private record Read(Path file, long changed, byte[] png, boolean thin) { }
@@ -168,18 +171,19 @@ public final class Skins {
 		return new Skin(r.file, r.changed, id, r.thin);
 	}
 
-	/** What is in there at first: the skin that you have now, so that you can always go back to it, and three that come with OXYGEN (tools/skins.py). */
+	/** What is in there at first: the skin that you have now, so that you can always go back to it, and four that come with OXYGEN (tools/skins.py). */
 	private static void start() throws IOException {
-		if (Config.bool("skins.given", false)) return;
+		boolean before = Config.bool("skins.given", false); // came along with an older version, which had three
+		if (before && Config.bool("skins.given.skater", false)) return;
 		long now = System.currentTimeMillis();
 		int n = 0;
-		for (String s : List.of("you.png", "you-slim.png")) {
+		if (!before) for (String s : List.of("you.png", "you-slim.png")) {
 			Path f = folder().resolveSibling(s), to = folder().resolve("My first skin.png");
 			if (!Files.exists(f) || Files.exists(to)) continue;
 			Files.copy(f, to);
 			Files.setLastModifiedTime(to, FileTime.fromMillis(now));
 		}
-		for (String s : List.of("Explorer", "Diver", "Stargazer")) {
+		for (String s : before ? List.of("Skater") : List.of("Skater", "Explorer", "Diver", "Stargazer")) {
 			Path to = folder().resolve(s + ".png");
 			if (Files.exists(to)) continue;
 			try (InputStream in = Skins.class.getResourceAsStream("/assets/oxygen/skins/" + s.toLowerCase(Locale.ROOT) + ".png")) {
@@ -189,6 +193,7 @@ public final class Skins {
 			Files.setLastModifiedTime(to, FileTime.fromMillis(now - 1000L * ++n)); // the newest ones come first
 		}
 		Config.set("skins.given", true);
+		Config.set("skins.given.skater", true);
 	}
 
 	private static Path free(String name) {
@@ -457,6 +462,7 @@ public final class Skins {
 			} catch (IOException | RuntimeException e) {
 				img = new NativeImage(64, 64, true);
 			}
+			Depth.found(id, img);
 			return new TextureContents(img, new TextureMetadataSection(false, true, MipmapStrategy.AUTO, 0f));
 		}
 	}

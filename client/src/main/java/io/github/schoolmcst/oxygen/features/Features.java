@@ -34,10 +34,11 @@ public final class Features {
 	public static final List<HudFeature> HUD = new ArrayList<>();
 	public static HudFeature POTIONS;
 	public static HudFeature STOPWATCH;
-	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK, PINGS, TNT, DETAILS, LOW_HEALTH, FLAT, HAND, HIT_COLOR, STEADY, HINTS, QUICK, BADGE, FACES;
+	public static HudFeature PICKED;
+	public static Feature ZOOM, SPRINT, SNEAK, BRIGHT, LOW_FIRE, NO_RAIN, WAYPOINTS, OUTLINE, TIME, NO_BOARD, MY_NAME, CHAT_CLOCK, PINGS, TNT, DETAILS, LOW_HEALTH, FLAT, HAND, HIT_COLOR, STEADY, HINTS, QUICK, BADGE, FACES, MEAL, DEPTH, MOTION, COLORS;
 
 	/** What came with this version, for the chip "New" in the menu. */
-	public static final Set<String> NEW = Set.of("outline", "seen", "breaking", "faces", "quick", "hints", "hand", "hitcolor", "steady", "badge");
+	public static final Set<String> NEW = Set.of("depth", "motion", "colors", "meal", "picked", "outline");
 
 	private static final long STARTED = System.currentTimeMillis();
 	private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
@@ -117,6 +118,7 @@ public final class Features {
 
 		add(new Seen());
 		add(new Breaking());
+		PICKED = add(new Picked());
 
 		// ------------------------------------------------ playing
 		ZOOM = add(new Feature("zoom", Sign.SEARCH, Group.PLAY, "Zoom", "Hold C to look closer").with(
@@ -151,6 +153,10 @@ public final class Features {
 		HINTS = add(new Feature("hints", Sign.COPY, Group.PLAY, "Scroll long hints", "When one is higher than the window"));
 		PINGS = add(new Feature("pings", Sign.BARS, Group.PLAY, "Ping in numbers", "In the list of players"));
 		TNT = add(new Feature("tnt", Sign.BOLT, Group.PLAY, "TNT timer", "Seconds until it goes off"));
+		MEAL = add(new Feature("meal", Sign.FOOD, Group.PLAY, "Food preview", "What a food gives you, before you eat it").with(
+				new Option.Flip("f.meal.held", "What is in your hand", true),
+				new Option.Flip("f.meal.spare", "Gold line for the hidden reserve", true),
+				new Option.Flip("f.meal.hint", "In the hint of an item", true)));
 		DETAILS = add(new Feature("details", Sign.BOOK, Group.PLAY, "Item details", "What a box holds, what a tool has left"));
 		add(new Feature("light", Sign.SPARKLE, Group.PLAY, "Dark spots", "Where monsters can appear") {
 			@Override
@@ -167,6 +173,19 @@ public final class Features {
 				new Option.Flip("f.outline.whole", "Doors, beds and big chests as one", true),
 				new Option.Flip("f.outline.breathe", "Breathe", false),
 				new Option.Flip("f.outline.tool", "Red with the wrong tool", false)));
+		DEPTH = add(new Feature("depth", Sign.DEPTH, Group.VIEW, "3D skins", "Hair, jackets and sleeves stand out").with(
+				new Option.Slide("f.depth.much", "How far", 0.4, 1.6, 0.1, 1, v -> Math.round(v * 100) + "%"),
+				new Option.Flip("f.depth.all", "On everybody, not only on you", true)));
+		MOTION = add(new Feature("motion", Sign.MOTION, Group.VIEW, "Motion blur", "Fast moves look soft, like in a film").with(
+				new Option.Slide("f.motion.much", "Strength", 1, 10, 1, 5, v -> String.valueOf(Math.round(v)))));
+		COLORS = add(new Feature("colors", Sign.PALETTE, Group.VIEW, "Colors", "A look for the whole game").with(
+				new Option.Pick("f.colors.look", "Look", Lens.names(), 1),
+				new Option.Slide("f.colors.much", "How much of it", 0, 1, 0.05, 1, v -> Math.round(v * 100) + "%"),
+				new Option.Slide("f.colors.light", "Light", 0.5, 1.5, 0.05, 1, v -> Math.round(v * 100) + "%"),
+				new Option.Slide("f.colors.contrast", "Contrast", 0.5, 1.5, 0.05, 1, v -> Math.round(v * 100) + "%"),
+				new Option.Slide("f.colors.colors", "Strong colors", 0, 2, 0.05, 1, v -> Math.round(v * 100) + "%"),
+				new Option.Slide("f.colors.warm", "Cold or warm", -1, 1, 0.05, 0, v -> v == 0 ? "As it is" : (v < 0 ? "Cold " : "Warm ") + Math.round(Math.abs(v) * 100) + "%"),
+				new Option.Slide("f.colors.edges", "Dark edges", 0, 1, 0.05, 0, v -> Math.round(v * 100) + "%")));
 		TIME = add(new Feature("time", Sign.MOON, Group.VIEW, "Time of day", "Only for your eyes").with(
 				new Option.Pick("f.time.of", "What you see", List.of("Noon", "Sunset", "Midnight", "Sunrise"), 0)));
 		HAND = add(new Feature("hand", Sign.PICKAXE, Group.VIEW, "Smaller hand", "How large and how low what you hold is").with(
@@ -201,6 +220,7 @@ public final class Features {
 	public static void tick(Minecraft mc) {
 		Combo.tick(mc);
 		Hits.tick();
+		Lens.tick(mc);
 		if (WAYPOINTS.on()) Waypoints.tick(mc);
 		for (Feature f : ALL) if (f.on()) f.tick(mc);
 	}

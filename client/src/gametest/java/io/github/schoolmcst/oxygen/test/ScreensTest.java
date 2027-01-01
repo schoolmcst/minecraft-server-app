@@ -15,6 +15,7 @@ import io.github.schoolmcst.oxygen.features.Feature;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.Outline;
 import io.github.schoolmcst.oxygen.features.HudEditor;
+import io.github.schoolmcst.oxygen.features.Lens;
 import io.github.schoolmcst.oxygen.features.HudFeature;
 import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.features.Quality;
@@ -559,6 +560,121 @@ public class ScreensTest implements FabricClientGameTest {
 		c.runOnClient(mc -> mc.gui.hud.toggle());
 	}
 
+	/** New in game 1.0, part one: skins with depth, motion blur and colors, food, and what was picked up. */
+	private void lenses(TestSingleplayerContext world) {
+		world.getServer().runCommand("time set 2000");
+		world.getServer().runCommand("gamemode survival @p");
+		world.getServer().runCommand("execute as @p at @s align xyz run tp @s ~0.5 ~ ~0.5 27 4");
+		c.runOnClient(mc -> Skins.look());
+		wait(mc -> Skins.all.stream().anyMatch(s -> s.name().equals("Skater")));
+		c.runOnClient(mc -> Skins.pretend(Skins.all.stream().filter(s -> s.name().equals("Skater")).findFirst().orElseThrow()));
+		for (boolean on : new boolean[]{false, true}) {
+			set("f.depth", on);
+			for (CameraType t : new CameraType[]{CameraType.THIRD_PERSON_FRONT, CameraType.THIRD_PERSON_BACK, CameraType.FIRST_PERSON}) {
+				c.runOnClient(mc -> mc.options.setCameraType(t));
+				c.waitTicks(6);
+				c.takeScreenshot("depth-" + (on ? "on" : "off") + "-" + t.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+			}
+		}
+		c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.COSMETICS)));
+		shot("depth-menu");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		if (packs().length > 0) {
+			c.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			c.waitTicks(10);
+			c.takeScreenshot("depth-shaders");
+			c.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		}
+
+		// something to look at: water, flowers, a lamp, animals
+		run(world, "fill ~-3 ~-1 ~6 ~2 ~-1 ~10 minecraft:water");
+		run(world, "fill ~4 ~ ~6 ~5 ~3 ~7 minecraft:cherry_log");
+		run(world, "fill ~2 ~4 ~4 ~7 ~6 ~9 minecraft:cherry_leaves");
+		run(world, "setblock ~-1 ~ ~4 minecraft:poppy");
+		run(world, "setblock ~-2 ~ ~5 minecraft:cornflower");
+		run(world, "setblock ~1 ~ ~5 minecraft:dandelion");
+		run(world, "fill ~-5 ~ ~7 ~-5 ~2 ~7 minecraft:oak_log");
+		run(world, "setblock ~-5 ~3 ~7 minecraft:glowstone");
+		run(world, "summon minecraft:sheep ~0.5 ~ ~7 {NoAI:1b,Color:4b,Rotation:[160f,0f]}");
+		run(world, "tp @s ~ ~ ~ 0 8");
+		c.waitTicks(20);
+		set("f.colors", true);
+		for (int i = 0; i < Lens.LOOKS.size(); i++) {
+			set("f.colors.look", i);
+			c.waitTicks(5);
+			c.takeScreenshot("colors-" + Lens.LOOKS.get(i).name().toLowerCase(Locale.ROOT).replace(' ', '-'));
+		}
+		set("f.colors.look", 0);
+		for (Object[] o : new Object[][]{{"light", 1.4}, {"contrast", 0.6}, {"colors", 1.8}, {"warm", -0.9}, {"edges", 1.0}}) {
+			set("f.colors." + o[0], o[1]);
+			c.waitTicks(4);
+			c.takeScreenshot("colors-by-hand-" + o[0]);
+			set("f.colors." + o[0], null);
+		}
+		set("f.motion", true);
+		c.waitTicks(5);
+		if (!c.computeOnClient(Lens::works)) throw new AssertionError("Motion blur and colors are not drawn");
+		set("f.colors", false);
+		for (int much : new int[]{3, 6, 10}) {
+			set("f.motion.much", much);
+			for (int i = 0; i < 12; i++) {
+				c.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 3));
+				c.waitTick();
+			}
+			c.takeScreenshot("motion-" + much);
+			c.waitTicks(40);
+			c.takeScreenshot("motion-" + much + "-after");
+			c.runOnClient(mc -> mc.player.setYRot(0));
+			c.waitTicks(30);
+		}
+		set("f.motion.much", null);
+		set("f.motion", false);
+
+		// food, and things from the ground
+		set("f.meal", true);
+		set("f.picked", true);
+		world.getServer().runOnServer(s -> {
+			s.getPlayerList().getPlayers().get(0).getFoodData().setFoodLevel(9);
+			s.getPlayerList().getPlayers().get(0).getFoodData().setSaturation(5);
+		});
+		world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:cooked_beef 12");
+		c.waitTicks(15);
+		c.takeScreenshot("meal-beef");
+		world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:cookie 12");
+		c.waitTicks(15);
+		c.takeScreenshot("meal-cookie");
+		world.getServer().runCommand("item replace entity @p hotbar.3 with minecraft:golden_carrot 5");
+		world.getServer().runCommand("item replace entity @p hotbar.5 with minecraft:cobblestone 40");
+		run(world, "summon minecraft:item ~ ~ ~ {Item:{id:\"minecraft:diamond\",count:3}}");
+		run(world, "summon minecraft:item ~ ~ ~ {Item:{id:\"minecraft:cobblestone\",count:12}}");
+		run(world, "summon minecraft:item ~ ~ ~ {Item:{id:\"minecraft:waxed_lightly_weathered_cut_copper_stairs\",count:2}}");
+		c.waitTicks(25);
+		c.takeScreenshot("picked");
+		run(world, "summon minecraft:item ~ ~ ~ {Item:{id:\"minecraft:cobblestone\",count:5}}");
+		c.waitTicks(14);
+		c.takeScreenshot("picked-more");
+		c.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+		c.waitTicks(4);
+		int[] at = c.computeOnClient(mc -> { // the golden carrots in the bar at the bottom
+			int k = (int) mc.getWindow().getGuiScale(), x = (mc.getWindow().getGuiScaledWidth() - 176) / 2, y = (mc.getWindow().getGuiScaledHeight() - 166) / 2;
+			return new int[]{(x + 8 + 3 * 18 + 8) * k, (y + 142 + 8) * k};
+		});
+		c.getInput().setCursorPos(at[0], at[1]);
+		c.waitTicks(6);
+		c.takeScreenshot("meal-hint");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		for (String f : new String[]{"depth", "motion", "colors", "meal", "picked"}) {
+			c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.FEATURES)));
+			c.waitTicks(3);
+			press(f.equals("meal") ? "g:PLAY" : f.equals("picked") ? "g:SCREEN" : "g:VIEW");
+			c.waitTicks(3);
+			press("o:" + f);
+			shot("settings-" + f);
+		}
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		c.runOnClient(mc -> Skins.pretend(null));
+	}
+
 	/** The block outline: its settings, every way it can look in the world, how it glides to the next block, and mining. */
 	private void outlines(TestSingleplayerContext world) {
 		String[] keys = {"style", "paint", "color", "color.hue", "color.tone", "fill", "wide", "breathe", "tool", "glide", "whole", "mine"};
@@ -967,6 +1083,7 @@ public class ScreensTest implements FabricClientGameTest {
 				switch (only) {
 					case "shining" -> shining(world);
 					case "outlines" -> outlines(world);
+					case "lenses" -> lenses(world);
 					case "photos" -> photos(world);
 					case "helpers" -> helpers(world);
 					default -> throw new AssertionError("There is no part called " + only);

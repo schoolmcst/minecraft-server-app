@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.schoolmcst.oxygen.cosmetics.CosmeticLayer;
 import io.github.schoolmcst.oxygen.cosmetics.Cosmetics;
 import io.github.schoolmcst.oxygen.cosmetics.Dance;
+import io.github.schoolmcst.oxygen.cosmetics.Depth;
 import io.github.schoolmcst.oxygen.features.Crosshair;
 import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.HudLayer;
@@ -116,7 +117,9 @@ public final class Oxygen implements ClientModInitializer {
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	private static void addLayer(Object renderer, LivingEntityRenderLayerRegistrationCallback.RegistrationHelper helper) {
-		if (renderer instanceof AvatarRenderer r) helper.register(new CosmeticLayer(r));
+		if (!(renderer instanceof AvatarRenderer r)) return;
+		helper.register(new Depth.Layer(r));
+		helper.register(new CosmeticLayer(r));
 	}
 
 	public static Minecraft mc() { return Minecraft.getInstance(); }

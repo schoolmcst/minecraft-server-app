@@ -131,6 +131,7 @@ public final class Person {
 			s.setData(Look.KEY, look);
 			Cosmetics.wearCape(s, look);
 			if (dance != null) s.setData(Dance.KEY, dance.loop(t / 20));
+			Depth.look(s, true);
 			s.boundingBoxWidth = 0.6f;
 			s.boundingBoxHeight = TALL;
 			s.eyeHeight = 1.62f;

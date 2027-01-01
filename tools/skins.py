@@ -172,6 +172,54 @@ def stargazer():
     return s.i
 
 
+def skater():
+    """Made for skins with depth: wild hair, headphones, a thick hoodie, rolled sleeves, big pockets and fat shoes, all on the second layer."""
+    s = Skin(41)
+    skin, hair, pink, teal, gold, dark = (226, 172, 132), (74, 222, 196), (255, 96, 138), (46, 190, 190), (255, 206, 84), (38, 34, 62)
+    face(s, skin, hair, (80, 70, 190), (255, 255, 255), shade(hair, 0.6))
+    s.fill('body', (244, 240, 250))
+    for arm in ('rarm', 'larm'):
+        s.fill(arm, (244, 240, 250), rows=range(0, 5))
+        s.fill(arm, skin, rows=range(5, 12), grain=0.02)
+        s.ring(arm, 9, dark)
+    for leg in ('rleg', 'lleg'):
+        s.fill(leg, (70, 78, 150))
+        s.fill(leg, (236, 236, 244), rows=(10, 11))
+    h, H, t = hair, shade(hair, 0.84), shade(hair, 1.14)
+    c = {'h': h, 'H': H, 't': t, 'p': pink, 'P': shade(pink, 0.78), 'k': dark, 'g': gold}
+    s.picture('hat', 'front', ['tthhtthh', 'hth.hthH', 'h.h..h.H', 'H......H'], c)
+    s.picture('hat', 'back', ['hthhhthh', 'hhtHhhth', 'thhhHhhh', 'hHhthhHh', 'hhh.hHhh', 'H.h..h.H', '..H...H.'], c)
+    for name in ('right', 'left'):
+        rows = ['hhtkkhht', 'thhkkthh', 'hhkPPkhh', 'hHkppkh.', 'h.kPPk..', '..hkk...', '..H.....']
+        s.picture('hat', name, rows if name == 'right' else [r[::-1] for r in rows], c)
+    s.picture('hat', 'top', ['hthhhhth', 'hhththhh', 'thhhhhht', 'kkkkkkkk', 'kkkkkkkk', 'hthhhthh', 'hhhthhhh', 'thhhhtht'], c)
+    for name in ('right', 'left', 'back'):  # the hoodie is open in front
+        for x in range(side('coat', name)[2]):
+            for y in range(11):
+                s.dot('coat', name, x, y, shade(pink, (0.97 if name == 'back' else 0.88) * (1.05 - 0.016 * y) * s.r.uniform(0.96, 1.03)) if y < 10 else shade(pink, 0.66))
+    b = {'p': pink, 'P': shade(pink, 0.84), 'D': shade(pink, 0.66), 'w': (255, 255, 255), 'g': gold, 't': teal}
+    s.picture('coat', 'front', ['Dp....pD', 'pp....pp', 'ppw..wpp', 'pPw..wPp', 'pP.w..Pp', 'pP....Pp', 'DDD..DDD', 'DppD.DpD', 'DppD.DpD', 'DDDD.DDD', 'DDD...DD'], b)
+    s.picture('coat', 'back', ['DDDDDDDD', 'DPPPPPPD', '.DPPPPD.', '..DDDD..', '...gg...', '..gppg..', '..gppg..', '...gg...'], b, y0=0)
+    s.picture('coat', 'top', ['pppppppp', 'pppppppp', 'pp....pp', 'pp....pp'], b)
+    for arm in ('rsleeve', 'lsleeve'):
+        s.fill(arm, pink, rows=range(0, 5), sides=('top', 'right', 'front', 'left', 'back'), grain=0.04)
+        s.ring(arm, 5, shade(pink, 0.66))
+        s.ring(arm, 2, gold)
+        for name in ('right', 'front', 'left', 'back'):  # a band around the wrist
+            for x in range(4):
+                s.dot(arm, name, x, 9, teal if x % 2 else shade(teal, 0.8))
+    for leg, out in (('rtrouser', 'right'), ('ltrouser', 'left')):
+        s.picture(leg, out, ['....', '....', 'kkkk', 'kbbk', 'kbbk', 'kkkk'], {'k': (44, 50, 106), 'b': (58, 66, 130)})
+        s.picture(leg, 'front', ['....', '....', '....', '....', '....', '.gg.', '.gg.'], {'g': gold})
+        s.ring(leg, 9, (52, 58, 120))
+        for name in ('right', 'front', 'left', 'back'):
+            for x in range(4):
+                s.dot(leg, name, x, 10, teal if name != 'front' else (255, 255, 255) if x in (1, 2) else teal)
+                s.dot(leg, name, x, 11, (250, 250, 255))
+        s.fill(leg, (250, 250, 255), rows=(11,), sides=('bottom',))
+    return s.i
+
+
 def old(i):
     """The same in the shape that skins had before 2014: half as high, one arm and one leg."""
     return i.crop((0, 0, 64, 32))
@@ -180,7 +228,7 @@ def old(i):
 if __name__ == '__main__':
     to = sys.argv[1]
     os.makedirs(to, exist_ok=True)
-    for f in (explorer, diver, stargazer):
+    for f in (explorer, diver, stargazer, skater):
         f().save(os.path.join(to, f.__name__ + '.png'), optimize=True)
     if len(sys.argv) > 2:
         os.makedirs(sys.argv[2], exist_ok=True)

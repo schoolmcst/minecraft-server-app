@@ -21,17 +21,17 @@ public final class Details {
 	private record Inside(List<ItemStack> items) implements TooltipComponent { }
 
 	static void init() {
-		ClientTooltipComponentCallback.EVENT.register(c -> c instanceof Inside i ? new Slots(i.items) : null);
+		ClientTooltipComponentCallback.EVENT.register(c -> c instanceof Inside i ? new Slots(i.items) : Food.show(c));
 		ItemTooltipCallback.EVENT.register((item, context, flag, lines) -> {
 			if (Features.DETAILS.on() && item.isDamaged() && !flag.isAdvanced())
 				lines.add(Component.literal("Durability " + (item.getMaxDamage() - item.getDamageValue()) + " / " + item.getMaxDamage()).withStyle(ChatFormatting.GRAY));
 		});
 	}
 
-	/** What is in this box, or null if it is none or empty. */
+	/** A picture for its hint: what is in this box, or what this food gives. Null if there is nothing to show. */
 	public static TooltipComponent in(ItemStack box) {
 		ItemContainerContents c = Features.DETAILS != null && Features.DETAILS.on() ? box.get(DataComponents.CONTAINER) : null; // the first items are made before our features
-		if (c == null) return null;
+		if (c == null) return Food.hint(box);
 		List<ItemStack> all = c.itemCopies().toList();
 		return all.stream().allMatch(ItemStack::isEmpty) ? null : new Inside(all);
 	}
