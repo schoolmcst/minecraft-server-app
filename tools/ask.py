@@ -341,6 +341,32 @@ def tunnel():
         save('hit.json', next(iter(found.values())))
 
 
+def eggs():
+    """Which of the recommended mods puts a Christmas tree onto your head: what their files and classes say about holidays."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    r = subprocess.run([sys.executable, os.path.join(here, 'speedmods.py'), '/tmp/mods', '@best'], capture_output=True, text=True)
+    out = [r.stderr[-500:]]
+    word = re.compile(rb'(?i)[\w$./ -]{0,60}(?:christmas|xmas|santa|festive|holiday|december|DECEMBER|new.?year|orbit|easter.?egg|april|party.?hat|birthday)[\w$./ -]{0,60}')
+
+    def look(name, data, deep=0):
+        z = zipfile.ZipFile(io.BytesIO(data))
+        for n in z.namelist():
+            b = z.read(n)
+            if n.endswith('.jar') and deep < 2:
+                look(name + ' > ' + os.path.basename(n), b, deep + 1)
+                continue
+            if word.search(n.encode()):
+                out.append(f'{name}: {n}')
+            if n.endswith(('.class', '.json', '.toml')) and len(b) < 400000:
+                hits = {m.decode(errors='replace').strip() for m in word.findall(b)}
+                if hits:
+                    out.append(f'{name}: {n}: ' + ' | '.join(sorted(hits)[:6]))
+    for f in sorted(r.stdout.strip().split(':')):
+        look(os.path.basename(f), open(f, 'rb').read())
+    save('eggs.txt', '\n'.join(out))
+    print('\n'.join(out)[:9000])
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
