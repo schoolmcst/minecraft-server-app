@@ -95,6 +95,8 @@ public class Shots {
             if (set == 0) shot("best-getting");
             for (int i = 0; i < 120 && !((java.util.Map<?, ?>) of(page, "coming")).isEmpty(); i++) Thread.sleep(1000);
             System.out.println("after set " + set + ": " + of(page, "trouble") + " " + files(mods));
+            String needed = List.of("cloth-config", "CreativeCore", "prickle").get(set); // another mod that one of this set can't do without
+            if (files(mods).stream().noneMatch(f -> f.toLowerCase().startsWith(needed.toLowerCase()))) System.out.println("MISSING: " + needed);
         }
         Thread.sleep(2000);
         shot("best-all");

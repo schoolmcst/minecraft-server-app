@@ -1,6 +1,8 @@
 package io.github.schoolmcst.oxygen.test;
 
 import io.github.schoolmcst.oxygen.ui.OxScreen;
+import io.github.schoolmcst.oxygen.servers.Together;
+import io.github.schoolmcst.oxygen.servers.TogetherScreen;
 import io.github.schoolmcst.oxygen.worlds.ModPickerScreen;
 import io.github.schoolmcst.oxygen.worlds.PacksScreen;
 import io.github.schoolmcst.oxygen.worlds.RestartScreen;
@@ -83,7 +85,10 @@ public class ModdedWorldTest implements FabricClientGameTest {
 		c.waitTicks(5);
 	}
 
-	/** A world other games can join, on port 25599, until the file named by oxygen.stop exists. */
+	/**
+	 * A world other games can join, on port 25599, until the file named by oxygen.stop exists. When there is a file called "together" next to that, it opens for friends far away,
+	 * through the real service, and lets in whoever has waited for six seconds.
+	 */
 	private void host() {
 		TestSingleplayerContext world = c.worldBuilder().create();
 		world.getServer().runOnServer(s -> {
@@ -93,8 +98,28 @@ public class ModdedWorldTest implements FabricClientGameTest {
 			System.out.println("OXYGEN: scopes " + Arrays.toString(all) + ", hosting " + ((IntegratedServer) s).publishServer(scope, 25599) + " with " + scope);
 		});
 		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true))); // lets go of the mouse; an open world keeps running
-		Path stop = Path.of(System.getProperty("oxygen.stop"));
-		for (int i = 0; i < 20 * 600 && !Files.exists(stop); i += 10) c.waitTicks(10);
+		Path stop = Path.of(System.getProperty("oxygen.stop")), together = stop.resolveSibling("together");
+		int step = 0, waits = 0;
+		for (int i = 0; i < 20 * 900 && !Files.exists(stop); i += 10) {
+			c.waitTicks(10);
+			if (step == 0 && Files.exists(together)) {
+				c.runOnClient(Together::open);
+				step = 1;
+			}
+			Together.State st = c.computeOnClient(Together::state);
+			if (step == 1 && (st == Together.State.OPEN || st == Together.State.TROUBLE)) {
+				System.out.println("OXYGEN: together " + (st == Together.State.OPEN ? Together.address() : "nothing, " + Together.problem()));
+				c.runOnClient(mc -> mc.gui.setScreen(new TogetherScreen(null)));
+				step = 2;
+			}
+			waits = Together.waiting().isEmpty() ? 0 : waits + 1;
+			if (waits == 4) c.takeScreenshot("somebody-waits");
+			if (waits > 12) {
+				System.out.println("OXYGEN: letting in " + Together.waiting().getFirst().name());
+				c.runOnClient(mc -> Together.letIn(Together.waiting().getFirst()));
+				waits = 0;
+			}
+		}
 		System.out.flush();
 		Runtime.getRuntime().halt(0);
 	}

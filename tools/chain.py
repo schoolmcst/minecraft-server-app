@@ -389,9 +389,16 @@ cmd[cmd.index('--username') + 1] = 'Host'
 h = Game('host', cmd)
 h.wait('OXYGEN: scopes .*', 240)
 print(re.search('OXYGEN: scopes .*', h.text())[0])
-text = lambda s: struct.pack('>H', len(s)) + s.encode()
-with open(os.path.join(MC, 'servers.dat'), 'wb') as f:
-    f.write(b'\x0a\0\0\x09' + text('servers') + b'\x0a' + struct.pack('>i', 1) + b'\x08' + text('name') + text("Friend's server") + b'\x08' + text('ip') + text('localhost:25599') + b'\0\0')
+
+
+def server_list(name, ip):
+    """The game's own list of servers, with this one in it."""
+    text = lambda t: struct.pack('>H', len(t)) + t.encode()
+    with open(os.path.join(MC, 'servers.dat'), 'wb') as f:
+        f.write(b'\x0a\0\0\x09' + text('servers') + b'\x0a' + struct.pack('>i', 1) + b'\x08' + text('name') + text(name) + b'\x08' + text('ip') + text(ip) + b'\0\0')
+
+
+server_list("Friend's server", 'localhost:25599')
 settings = os.path.join(MC, 'config', 'oxygen.json')
 have = json.load(open(settings, encoding='utf-8')) if os.path.exists(settings) else {}
 json.dump({**have, 'f.ping': True, 'f.server': True, 'f.fps': True}, open(settings, 'w', encoding='utf-8'))
@@ -517,6 +524,37 @@ print(sorted(os.listdir(logs)))
 said = launcher('--year', time.strftime('%Y'))
 if not re.search(r"year Player0 \| \d+ s .*New World \d+", said) or not re.search(r'world New World \| New World \| \w+ \| ' + re.escape(GAME), said):
     fail('the launcher does not understand the logs or the worlds of the real game')
+
+part('A friend joins a world of your own, over the internet')
+# Two real games and the real service in between: the host opens the world for friends, the friend is asked to wait, tries again by itself, and comes in after a yes.
+open(os.path.join(WORK, 'together'), 'w').close()
+h.wait('OXYGEN: together .*', 120)
+at = re.search(r'OXYGEN: together (.*)', h.text())[1].strip()
+print('the address is', at)
+if at.startswith('nothing'):
+    print('WARNING: the free service does not answer today, so this part was left out')
+else:
+    server_list("Friend's world", at)
+    friend = Game('friend', command('oxygen-' + GAME))
+    friend.until('TitleScreen', 240)
+    time.sleep(4)
+    friend.win.find() or fail('no window')
+    friend.press('el:Mp')
+    friend.until('ServersScreen', 10)
+    time.sleep(6)
+    friend.win.picture('friend-servers')
+    friend.press('join0')
+    friend.until('DisconnectedScreen', 60)
+    time.sleep(1)
+    friend.win.picture('friend-waits')
+    h.times('OXYGEN: letting in Player0', 1, 60)
+    h.times(CAME, 5, 60)
+    friend.until('none', 60)
+    time.sleep(8)
+    friend.win.picture('friend-joined')
+    for shot in glob.glob(os.path.join(glob.escape(hosting), 'screenshots', '*somebody-waits*')):
+        shutil.copy(shot, os.path.join(PICS, 'host-somebody-waits.png'))
+    print('joined over', at)
 open(os.path.join(WORK, 'stop'), 'w').close()
 kill()
 print('\nall fine')

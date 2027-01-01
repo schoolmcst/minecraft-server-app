@@ -19,6 +19,8 @@ final class Speed {
 
     private static Job quiet(String... mods) { return new Job(true, mods); }
 
+    static final String FABRIC_API = "P7dR8mSH";
+
     // Drawing the world, shaders, the game's own calculations, memory, starting up, things behind walls, menus and maps, small things.
     private static final List<Job> FABRIC = List.of(job("sodium"), job("iris"), quiet("lithium"), quiet("ferrite-core"), quiet("modernfix", "modernfix-mvus", "lazydfu"), job("entityculling"), job("immediatelyfast"),
             job("badoptimizations"), job("krypton"), job("starlight", "phosphor"));

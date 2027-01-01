@@ -24,7 +24,7 @@ final class Best {
             new Pick("H5XMjpHi", "See your own body", "First-person Model"),
             new Pick("fM515JnW", "Birds, wind and waves", "AmbientSounds"),
             new Pick("WhbRG4iK", "Leaves drift down", "Falling Leaves"),
-            new Pick("1bokaNcj", "A map in the corner", "Xaero's Minimap, not on every server"),
+            new Pick("1bokaNcj", "A map in the corner", "Xaero's, not on every server"),
             new Pick("NcUtCpym", "Your world as a map", "Xaero's World Map"),
             new Pick("6FtRfnLg", "Fly like a plane", "Do a Barrel Roll"),
             new Pick("rcTfTZr3", "Steps that fit the floor", "Presence Footsteps"),
@@ -35,13 +35,12 @@ final class Best {
             new Pick("ydZic5r4", "Items glide into place", "Smooth Swapping"),
             new Pick("gPCdW0Wr", "Bubbles rise and pop", "Make Bubbles Pop"),
             new Pick("bEpr0Arc", "Build from a blueprint", "Litematica"),
-            new Pick("2M01OLQq", "Look into a shulker box", "Shulker Box Tooltip"),
             new Pick("DOUdJVEm", "Play with a controller", "Controlify"));
 
     static final List<Bundle> BUNDLES = List.of(
             new Bundle("Beautiful world", "world", List.of("yBW8D80W", "nrikgvxm", "WhbRG4iK", "rI0hvYcd", "gPCdW0Wr")),
             new Bundle("Hear everything", "sound", List.of("qyVF9oeo", "fM515JnW", "rcTfTZr3")),
-            new Bundle("Know everything", "know", List.of("nvQzSEkH", "u6dRKJwZ", "UVtY3ZAC", "2M01OLQq", "NcUtCpym")));
+            new Bundle("Know everything", "know", List.of("nvQzSEkH", "u6dRKJwZ", "UVtY3ZAC", "NcUtCpym")));
 
     /** Those that there are for this loader and this Minecraft. */
     static Map<String, Modrinth.Hit> there(Setup s) throws IOException, InterruptedException {

@@ -207,9 +207,10 @@ final class Mods {
         Deque<String[]> todo = new ArrayDeque<>(List.<String[]>of(new String[]{project, null}));
         Set<String> seen = new HashSet<>(have.keySet());
         seen.remove(project);
+        if (s.pack == null && s.loader.fabric()) seen.add(Speed.FABRIC_API); // that one always comes by itself
         while (!todo.isEmpty()) {
             String[] next = todo.remove();
-            if (!seen.add(next[0]) || !next[0].equals(project) && Modrinth.there(next[0], seen)) continue;
+            if (!seen.add(next[0]) || !next[0].equals(project) && Modrinth.inside(next[0], seen)) continue;
             Object v = next[1] != null ? Modrinth.version(next[1]) : Modrinth.best(Modrinth.versions(next[0], s.loader, s.game.id));
             Modrinth.Need n = v == null ? null : Modrinth.file(v);
             if (n == null) {
