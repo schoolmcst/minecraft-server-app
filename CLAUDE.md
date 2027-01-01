@@ -133,7 +133,7 @@ Still "Do more".
   game's), and one sheet with everything on top (`parts.png` and `glass.json`: name of the game's sprite, place on the sheet, border, 1 if it is white and gets the accent
   color). `GuiGraphicsMixin` swaps in `blit` and `blitSprite`, `ink` turns the game's dark lettering light, `readable` helps with headings that a server wrote in
   black. Only where the game's own picture would be shown (`sourcePackId` is `vanilla`): a resource pack wins. The hotbar, experience bar and effects (`hud/`) and
-  the messages at the corner (`toast/`, between `ToastManagerMixin`'s two marks) go the same way. A new kind of inventory needs a line in `Glass.KINDS` and one in `BACKS`.
+  the messages at the corner (`toast/`, between `ToastManagerMixin`'s two marks) go the same way, and so does the page of the advancements. A new kind of inventory needs a line in `Glass.KINDS` and one in `BACKS`.
 - The test opens every kind once as the game draws it (`theirs-*`) and once in glass (`glass-*`). A left click is `InputConstants.MOUSE_BUTTON_LEFT` there, not 0.
 - **More to wear**: `tools/cloth.py` has the newer capes and wings (SVG), `tools/wear.py` the boxes for hats and pets. How boxes can move: `Wear.move` (left, right, tail,
   drop, flame, spin, sway). `Cosmetics.EXTRAS` and `TRAILS` are in the order of `wear.marks()`. Names must never change, they are in people's skins.

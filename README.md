@@ -43,8 +43,8 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
   - **Sets**: Explorer, Builder, Fighter, Racer or Numbers switch on what goes well together, with one click. "Yours" brings back what you had.
   - They make room by themselves when the game shows effects, boss bars or a scoreboard in the same place.
 - **Graphics** with one click (Client, Look): Fast, Balanced or Beautiful, with your FPS next to it. "Yours" brings back your own settings.
-- **Inventories in dark glass** (Client, Look, off at first): chests, furnaces, villagers, the recipe book, the creative inventory, the hotbar and the messages
-  at the corner, all smooth and dark like the menus. Everything stays where it is, and a resource pack with inventories of its own wins.
+- **Inventories in dark glass** (Client, Look, off at first): chests, furnaces, villagers, the recipe book, the creative inventory, advancements, the hotbar
+  and the messages at the corner, all smooth and dark like the menus. Everything stays where it is, and a resource pack with inventories of its own wins.
 - **New Year's Eve**: the menus count down, and at midnight there are fireworks over your world, only on your own screen.
 - **Crosshair**: seven shapes with your own size, gap, thickness and color.
 - **Cosmetics**: 18 capes, 17 hats, 12 little pets, 8 pairs of wings and other things around you, and 13 trails. **Surprise me** picks an outfit for you, and your
