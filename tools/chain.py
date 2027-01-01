@@ -535,7 +535,10 @@ if at.startswith('nothing'):
     print('WARNING: the free service does not answer today, so this part was left out')
 else:
     server_list("Friend's world", at)
-    friend = Game('friend', command('oxygen-' + GAME))
+    cmd = command('oxygen-' + GAME)
+    for i in [i for i, c in enumerate(cmd) if c.startswith('--quickPlay')][::-1]:  # the launcher has just sent it straight into a world
+        del cmd[i:i + 2]
+    friend = Game('friend', cmd)
     friend.until('TitleScreen', 240)
     time.sleep(4)
     friend.win.find() or fail('no window')
