@@ -221,6 +221,54 @@ def forge12():
     print('\n'.join(out) + f'\n\nended with {r.returncode}\n' + r.stdout[-5000:] + r.stderr[-3000:])
 
 
+def loved():
+    """What people like best on Modrinth among the mods that only change the client, and how e4mc (friends join a world) works."""
+    seen, out = set(), []
+    for index in ('follows', 'downloads'):
+        for off in (0, 100, 200):
+            facets = json.dumps([['project_type:mod'], ['client_side:required', 'client_side:optional'], ['server_side:unsupported', 'server_side:optional'], ['versions:26.4.1']])
+            for h in js('https://api.modrinth.com/v2/search?' + urllib.parse.urlencode({'limit': 100, 'offset': off, 'index': index, 'facets': facets}))['hits']:
+                if h['slug'] in seen:
+                    continue
+                seen.add(h['slug'])
+                out.append((h['follows'], h['downloads'], h['slug'], h['title'], h['description'][:150], ','.join(c for c in h['categories'] if c not in ('fabric', 'forge', 'neoforge', 'quilt')), h['client_side'], h['server_side']))
+    out.sort(reverse=True)
+    save('loved.txt', '\n'.join(' | '.join(str(x) for x in o) for o in out))
+    say = []
+    for slug in ('e4mc', 'simple-voice-chat', 'essential', 'world-host', 'lambdynamiclights'):
+        for l in ('fabric', 'paper'):
+            try:
+                for v in js(f'https://api.modrinth.com/v2/project/{slug}/version?loaders=%5B%22{l}%22%5D&game_versions=%5B%2226.4.1%22%5D')[:3]:
+                    say.append(f"{slug} {l} {v['version_number']} {v['version_type']} {v['date_published'][:10]} {v['game_versions'][-4:]} {v['files'][0]['filename']} {v['files'][0]['size']} {[(d['project_id'], d['dependency_type']) for d in v['dependencies']]}")
+            except Exception as e:
+                say.append(f'{slug} {l}: {e!r}')
+        try:
+            q = js(f'https://api.modrinth.com/v2/project/{slug}')
+            say.append(f"{slug}: {q['license']} {q['source_url']} {q['downloads']} {q['followers']}")
+        except Exception as e:
+            say.append(f'{slug}: {e!r}')
+    vs = js('https://api.modrinth.com/v2/project/e4mc/version')
+    for v in vs[:12]:
+        say.append(f"e4mc {v['version_number']} {v['loaders']} {v['game_versions']} {v['date_published'][:10]} {v['files'][0]['filename']} {v['files'][0]['size']}")
+    v = next(v for v in vs if 'fabric' in v['loaders'])
+    z = zipfile.ZipFile(io.BytesIO(get(v['files'][0]['url'])))
+    say += [f'{i.file_size:9} {i.filename}' for i in z.infolist()]
+    say.append(z.read('fabric.mod.json').decode())
+    save('e4mc.txt', '\n'.join(say))
+    src = js('https://api.modrinth.com/v2/project/e4mc')['source_url']
+    for url, name in ((src, 'e4mc-src'), ('https://github.com/vgskye/quiclime', 'quiclime-src')):
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', url, '/tmp/' + name], capture_output=True, text=True)
+        print(url, r.returncode, r.stderr[-300:])
+        for d, dirs, fs in os.walk('/tmp/' + name):
+            dirs[:] = [x for x in dirs if x != '.git']
+            for f in fs:
+                if f.endswith(('.java', '.kt', '.json', '.md', '.rs', '.gradle', '.kts', '.properties', '.toml')) or 'LICENSE' in f:
+                    to = os.path.join(OUT, name, os.path.relpath(os.path.join(d, f), '/tmp/' + name))
+                    os.makedirs(os.path.dirname(to), exist_ok=True)
+                    shutil.copy(os.path.join(d, f), to)
+    print('\n'.join(say)[:6000])
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
