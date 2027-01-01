@@ -385,6 +385,38 @@ def shots():
         '-Doxygen.noupdate=true', '-cp', classes + ':/tmp/shots', 'Shots', OUT)
 
 
+def voice():
+    """Voice chat on your own server: which versions of Simple Voice Chat there are, its settings and channels, how playit makes an address for it, and which Paper there is."""
+    v = js('https://api.modrinth.com/v2/project/9eGKb6K1/version?loaders=%5B%22paper%22,%22bukkit%22%5D')
+    save('voice-paper.txt', '\n'.join(f"{x['version_number']} {x['version_type']} {x['date_published'][:10]} {x['loaders']} {x['game_versions']} {[f['filename'] for f in x['files']]} {x['files'][0]['size']}" for x in v[:40]))
+    v = js('https://api.modrinth.com/v2/project/9eGKb6K1/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%2226.4.1%22%5D')
+    save('voice-fabric.json', v[:2])
+    save('paper.json', js('https://fill.papermc.io/v3/projects/paper'))
+    for mc in ('26.4.1', '26.4', '26.3'):
+        try:
+            save(f'paper-{mc}.json', js(f'https://fill.papermc.io/v3/projects/paper/versions/{mc}/builds')[:2])
+        except Exception as e:
+            print(mc, e)
+    for name, url in (('svc', 'https://github.com/henkelmax/simple-voice-chat'), ('playit', 'https://github.com/playit-cloud/playit-agent')):
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', url, '/tmp/' + name], capture_output=True, text=True)
+        print(name, r.returncode, r.stderr[-300:])
+    want = {'svc': ('ServerConfig.java', 'plugin.yml', 'paper-plugin.yml', 'NetManager.java', 'PluginChannels.java', 'ServerVoiceEvents.java', 'RequestSecretPacket.java', 'SecretPacket.java', 'README.md', 'CommonCompatibilityManager.java', 'FabricNetManager.java', 'ClientVoicechatConnection.java', 'InitializationData.java', 'VoicechatSocketImpl.java', 'VoiceChatBukkit.java', 'Voicechat.java', 'gradle.properties'),
+            'playit': ('api.rs', 'README.md')}
+    for name, files in want.items():
+        listing = []
+        for d, dirs, fs in os.walk('/tmp/' + name):
+            if '.git' in d.split(os.sep):
+                continue
+            for f in fs:
+                rel = os.path.relpath(os.path.join(d, f), '/tmp/' + name)
+                listing.append(rel)
+                if f in files:
+                    to = os.path.join(OUT, name, rel)
+                    os.makedirs(os.path.dirname(to), exist_ok=True)
+                    shutil.copy(os.path.join(d, f), to)
+        save(name + '-files.txt', '\n'.join(sorted(listing)))
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
