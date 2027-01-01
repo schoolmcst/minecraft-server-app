@@ -81,7 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Look it up
-        run: python3 tools/ask.py /tmp/p/answers skins
+        run: python3 tools/ask.py /tmp/p/answers darkroom
       - name: Share it
         if: always()
         env: { TOKEN: '${{ github.token }}' }

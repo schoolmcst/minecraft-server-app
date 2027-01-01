@@ -153,6 +153,46 @@ def skins():
     save('skins.txt', '\n'.join(out))
 
 
+def darkroom():
+    """Whether the Java that Minecraft brings along has what the photo mode draws pictures with, on Windows too, and whether it can."""
+    newest = next(v for v in js('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')['versions'] if v['type'] == 'release')
+    component = js(newest['url'])['javaVersion']['component']
+    out = [f"{newest['id']}: {component}"]
+    for where in ('windows-x64', 'windows-arm64', 'mac-os-arm64', 'linux'):
+        entry = js(runtime.ALL)[where].get(component)
+        if not entry:
+            out.append(f'{where}: none')
+            continue
+        files = js(entry[0]['manifest']['url'])['files']
+        release = next((f['downloads']['raw']['url'] for n, f in files.items() if n.endswith('release') and f['type'] == 'file'), None)
+        modules = re.search(r'MODULES="([^"]*)"', get(release).decode()).group(1) if release else ''
+        out.append(f"{where}: {entry[0]['version']['name']}, java.desktop {'java.desktop' in modules}, " + ', '.join(sorted(n.split('/')[-1] for n in files if re.search(r'(awt|fontmanager|freetype|javajpeg|mlib|lcms)[^/]*\.(dll|so|dylib)$', n))))
+    java = '/tmp/mojang'
+    runtime.fetch(java, component)
+    here = os.path.dirname(os.path.abspath(__file__)) + '/../client/src/main/'
+    os.makedirs('/tmp/try', exist_ok=True)
+    with open('/tmp/try/Try.java', 'w') as f:
+        f.write("""import io.github.schoolmcst.oxygen.photo.Darkroom;
+import java.awt.image.BufferedImage;
+public class Try {
+  public static void main(String[] a) throws Exception {
+    System.setProperty("java.awt.headless", "true");
+    BufferedImage i = new BufferedImage(1920, 1080, BufferedImage.TYPE_INT_RGB);
+    for (int y = 0; y < 1080; y++) for (int x = 0; x < 1920; x++) i.setRGB(x, y, x * 255 / 1920 << 16 | y * 255 / 1080 << 8 | 120);
+    for (Darkroom.Frame f : Darkroom.Frame.values()) {
+      long t = System.nanoTime();
+      BufferedImage o = Darkroom.make(i, new Darkroom.Order(Darkroom.Tone.values()[f.ordinal()], Darkroom.Cut.WHOLE, 0.5f, f, "Back at base", "Jan 1, 2027", "2027"), 0);
+      javax.imageio.ImageIO.write(o, "png", new java.io.File(a[0] + "/" + f + ".png"));
+      System.out.println(System.getProperty("java.version") + " " + f + " " + o.getWidth() + "x" + o.getHeight() + " " + (System.nanoTime() - t) / 1000000 + " ms");
+    }
+  }
+}""")
+    subprocess.run(['javac', '--release', '21', '-d', '/tmp/try/out', '-sourcepath', here + 'java', '/tmp/try/Try.java'], check=True)
+    r = subprocess.run([java + '/bin/java', '-cp', '/tmp/try/out:' + here + 'resources', 'Try', OUT], capture_output=True, text=True)
+    save('darkroom.txt', '\n'.join(out) + '\n' + r.stdout + r.stderr)
+    print('\n'.join(out) + '\n' + r.stdout + r.stderr)
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
