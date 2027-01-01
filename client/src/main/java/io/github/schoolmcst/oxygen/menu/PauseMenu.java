@@ -141,8 +141,8 @@ public final class PauseMenu {
 		if (options != null) tile("options", Sign.GEAR, "Options", left + TILE_W + GAP, y, slide(in, 3), () -> press(options));
 		y += tileH + GAP;
 		if (!small.isEmpty()) {
-			int each = Math.min(48, (COLUMN - (small.size() - 1) * GAP) / small.size());
-			for (int i = 0; i < small.size(); i++) square(small.get(i), left + i * (each + GAP), y, each, slide(in, 4));
+			float step = Math.min(48 + GAP, (COLUMN + GAP) / (float) small.size()); // they end where the buttons above them end
+			for (int i = 0; i < small.size(); i++) square(small.get(i), left + Math.round(i * step), y, Math.round((i + 1) * step) - Math.round(i * step) - GAP, slide(in, 4));
 			y += ROW_H + GAP;
 		}
 		for (int i = 0; i < others.size(); i++) {
