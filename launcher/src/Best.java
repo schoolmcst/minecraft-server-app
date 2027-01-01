@@ -29,7 +29,6 @@ final class Best {
             new Pick("6FtRfnLg", "Fly like a plane", "Do a Barrel Roll"),
             new Pick("rcTfTZr3", "Steps that fit the floor", "Presence Footsteps"),
             new Pick("Xy8aRQKS", "Blocks fall apart", "Physics Mod"),
-            new Pick("AP8rDDLS", "Hands that feel alive", "Hold My Items"),
             new Pick("1IjD5062", "Glass without edges", "Continuity"),
             new Pick("UVtY3ZAC", "What enchantments do", "Enchantment Descriptions"),
             new Pick("rI0hvYcd", "Sparks and feathers", "Visuality"),
