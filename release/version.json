@@ -6,15 +6,14 @@
   },
   "clients": {
     "26.4.1": {
-      "version": "1.0.0",
-      "file": "oxygen-client-1.0.0-mc26.4.1.jar",
-      "sha256": "3b01dfbb94b13e18fe9ff7e598a1fd645a251dfc47c4e4eaaa08ad9abb5da49e"
+      "version": "1.1.0",
+      "file": "oxygen-client-1.1.0-mc26.4.1.jar",
+      "sha256": "4953bcec40c7e66221063ef3d49ec05fe4293c839a6007a9f6a284f7555e27d1"
     }
   },
   "notes": [
-    "Friends join your own world, no server needed: pause, Play together. Nobody gets in before you say yes.",
-    "3D skins, motion blur and ten color looks for the whole game.",
-    "Sort and search your bag and chests with one click. See what food gives you.",
-    "Here under Mods: the best ones, picked by hand, and whole sets with one click."
+    "Friends with OXYGEN see you dance: on your own server, and in worlds that you open with Play together.",
+    "Voice chat with one click: OXYGEN says when a server has it, gets it, and brings you right back.",
+    "Your server needs the Minecraft Server app 5.5 for both. It updates by itself."
   ]
 }
