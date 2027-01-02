@@ -83,9 +83,9 @@ public final class Talk {
 
 	private static boolean asking(Minecraft mc) { return since != 0 && System.nanoTime() - since < SHOWN && mc.gui.screen() == null && missing(mc) != null; }
 
-	/** Over the game, for a moment after joining. Where there is no room next to the game's own messages, it waits for them. */
-	public static void draw(Ui ui, Minecraft mc, int sw, int top) {
-		if (top > 0 && asking(mc) && !Together.asking(mc)) ui.ask(Sign.MIC, "Voice chat", " is on here", Oxygen.letInKey, "Get it", sw, top);
+	/** Over the game, for a moment after joining. */
+	public static void draw(Ui ui, Minecraft mc, int sw) {
+		if (asking(mc) && !Together.asking(mc)) ui.ask(Sign.MIC, "Voice chat", " is on here", Oxygen.letInKey, "Get it", sw);
 	}
 
 	/** The key was pressed. */

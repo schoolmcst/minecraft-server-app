@@ -2,6 +2,7 @@ package io.github.schoolmcst.oxygen.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import io.github.schoolmcst.oxygen.features.Room;
 import io.github.schoolmcst.oxygen.ui.Glass;
 import io.github.schoolmcst.oxygen.ui.Letters;
 import net.minecraft.client.gui.Font;
@@ -32,6 +33,7 @@ public abstract class GuiGraphicsMixin {
 
 	@Inject(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIII)V", at = @At("HEAD"), cancellable = true)
 	private void oxygen$part(GuiPipeline how, Identifier part, int x, int y, int w, int h, int color, CallbackInfo ci) {
+		Room.part((GuiGraphicsExtractor) (Object) this, x, y, w, h);
 		if (Glass.part((GuiGraphicsExtractor) (Object) this, how, part, x, y, w, h, color)) ci.cancel();
 	}
 

@@ -221,8 +221,8 @@ public final class Together {
 	static boolean asking(Minecraft mc) { return ours && mc.gui.screen() == null && !waiting().isEmpty(); }
 
 	/** Over the game: somebody waits, and one key lets them in. */
-	public static void draw(Ui ui, Minecraft mc, int sw, int top) {
-		if (asking(mc)) ui.ask(Sign.FRIENDS, waiting().getFirst().name, " wants to play with you", Oxygen.letInKey, "Let in", sw, top);
+	public static void draw(Ui ui, Minecraft mc, int sw) {
+		if (asking(mc)) ui.ask(Sign.FRIENDS, waiting().getFirst().name, " wants to play with you", Oxygen.letInKey, "Let in", sw);
 	}
 
 	public static void tick(Minecraft mc) {

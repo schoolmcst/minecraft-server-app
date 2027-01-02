@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -605,16 +606,28 @@ public final class Ui {
 
 	public void heavy(String s, int x, int y, int color) { text(Skin.heavy(s), x, y, color); }
 
-	/** Where a question at the top of the game stands when nothing is in its way. */
-	public static final int ASK = 24;
-	private int low = ASK;
+	private static final int ASK = 24; // where a question at the top stands when nothing is in its way
+	private int[][] taken = {}; // what the game itself draws there: left, top, right, bottom each, or null
+	private int lowest = ASK;
+	private float askY;
+	private long asked;
 
-	/** A question at the top of the game: who or what it is about, and the key that says yes. {@code top} is how far down it has to go, 0 if there is no room for it. */
-	public void ask(Sign sign, String who, String text, KeyMapping yes, String act, int screen, int top) {
-		if (top > ASK) low = top;
-		float down = anim("ask", top > ASK, 9);
+	/** Where a question at the top can't stand, and how far down it may go. */
+	public void taken(int lowest, int[]... places) {
+		this.lowest = lowest;
+		taken = places;
+	}
+
+	/** A question at the top of the game: who or what it is about, and the key that says yes. It goes down for what the game draws there itself. */
+	public void ask(Sign sign, String who, String text, KeyMapping yes, String act, int screen) {
 		Component key = Skin.heavy(yes.getTranslatedKeyMessage().getString()), name = Skin.heavy(trimHeavy(who, 90)), rest = Skin.body(text), does = Skin.body(act);
-		int kw = Math.max(14, width(key) + 8), w = 26 + width(name) + width(rest) + 14 + kw + 5 + width(does) + 10, x = (screen - w) / 2, y = Math.round(ASK + (low - ASK) * down), tx = x + 26;
+		int kw = Math.max(14, width(key) + 8), w = 26 + width(name) + width(rest) + 14 + kw + 5 + width(does) + 10, x = (screen - w) / 2, tx = x + 26, to = ASK;
+		for (int[] r : taken) if (r != null && r[0] < x + w + 4 && r[2] > x - 4) to = Math.max(to, r[3] + 4);
+		to = Math.max(ASK, Math.min(to, lowest));
+		long now = Util.getMillis();
+		askY = now - asked > 500 ? to : askY + (to - askY) * (1 - (float) Math.exp(-9 * dt));
+		asked = now;
+		int y = Math.round(askY);
 		pane(x, y, w, 22, 1, 0);
 		sign(sign, x + 14, y + 11, 12, Skin.TEXT);
 		text(name, tx, y + 7, Skin.TEXT);
