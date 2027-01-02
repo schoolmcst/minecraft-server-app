@@ -1,5 +1,6 @@
 package io.github.schoolmcst.oxygen.test;
 
+import io.github.schoolmcst.oxygen.cosmetics.Dance;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.servers.Together;
 import io.github.schoolmcst.oxygen.servers.TogetherScreen;
@@ -87,7 +88,7 @@ public class ModdedWorldTest implements FabricClientGameTest {
 
 	/**
 	 * A world other games can join, on port 25599, until the file named by oxygen.stop exists. When there is a file called "together" next to that, it opens for friends far away,
-	 * through the real service, and lets in whoever has waited for six seconds.
+	 * through the real service, and lets in whoever has waited for six seconds. With a file called "dance" it stands in front of its guest and dances.
 	 */
 	private void host() {
 		TestSingleplayerContext world = c.worldBuilder().create();
@@ -98,10 +99,26 @@ public class ModdedWorldTest implements FabricClientGameTest {
 			System.out.println("OXYGEN: scopes " + Arrays.toString(all) + ", hosting " + ((IntegratedServer) s).publishServer(scope, 25599) + " with " + scope);
 		});
 		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true))); // lets go of the mouse; an open world keeps running
-		Path stop = Path.of(System.getProperty("oxygen.stop")), together = stop.resolveSibling("together");
+		Path stop = Path.of(System.getProperty("oxygen.stop")), together = stop.resolveSibling("together"), dance = stop.resolveSibling("dance");
 		int step = 0, waits = 0;
-		for (int i = 0; i < 20 * 900 && !Files.exists(stop); i += 10) {
+		boolean danced = false;
+		for (int i = 0; i < 20 * 1500 && !Files.exists(stop); i += 10) {
 			c.waitTicks(10);
+			if (danced != Files.exists(dance)) {
+				danced = !danced;
+				boolean now = danced;
+				if (now) {
+					world.getServer().runCommand("time set noon");
+					world.getServer().runCommand("execute as Player0 at @s run tp @s ~ ~ ~ 0 6");
+					world.getServer().runCommand("execute at Player0 run tp Host ~ ~ ~3.4 180 0");
+					c.waitTicks(10);
+				}
+				c.runOnClient(mc -> {
+					if (now) Dance.play(mc, Dance.find("cheer"));
+					else Dance.stop(mc);
+				});
+				System.out.println("OXYGEN: the host " + (now ? "dances" : "stands"));
+			}
 			if (step == 0 && Files.exists(together)) {
 				c.runOnClient(Together::open);
 				step = 1;

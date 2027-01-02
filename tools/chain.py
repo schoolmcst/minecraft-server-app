@@ -380,6 +380,11 @@ hosting = os.path.join(WORK, 'host')
 shutil.copytree(mods, os.path.join(hosting, 'mods'), dirs_exist_ok=True)
 for j in glob.glob(os.path.join(glob.escape(DIST), 'test', '*.jar')):
     shutil.copy(j, os.path.join(hosting, 'mods'))
+# The host has voice chat, like the owner's server has it. Those who join don't, until they ask OXYGEN for it.
+voice = json.loads(urllib.request.urlopen(urllib.request.Request(f'https://api.modrinth.com/v2/project/simple-voice-chat/version?include_changelog=false&loaders=%5B%22fabric%22%5D&game_versions=%5B%22{GAME}%22%5D',
+                                                                  headers={'User-Agent': 'oxygen-tests'}), timeout=60).read())[0]['files'][0]
+get(voice['url'], os.path.join(hosting, 'mods', voice['filename']), voice['hashes']['sha1'])
+print('the host has', voice['filename'])
 cmd = command('oxygen-' + GAME, ['-Dfabric.client.gametest', '-Doxygen.test=host', '-Doxygen.stop=' + os.path.join(WORK, 'stop')])
 cmd = [c.replace('-Dfabric.modsFolder=' + mods, '-Dfabric.modsFolder=' + os.path.join(hosting, 'mods')) for c in cmd]
 if not any(hosting in c for c in cmd):
@@ -525,6 +530,88 @@ said = launcher('--year', time.strftime('%Y'))
 if not re.search(r"year Player0 \| \d+ s .*New World \d+", said) or not re.search(r'world New World \| New World \| \w+ \| ' + re.escape(GAME), said):
     fail('the launcher does not understand the logs or the worlds of the real game')
 
+part('Dances and voice chat on a server')
+server_list("Friend's server", 'localhost:25599')
+cmd = command('oxygen-' + GAME)
+for i in [i for i, c in enumerate(cmd) if c.startswith('--quickPlay')][::-1]:  # the launcher has just sent it straight into a world
+    del cmd[i:i + 2]
+came = len(re.findall(CAME, h.text()))
+t = Game('talk', cmd)
+t.until('TitleScreen', 240)
+time.sleep(4)
+t.win.find() or fail('no window')
+t.press('el:Mp')
+t.until('ServersScreen', 10)
+time.sleep(4)
+t.press('join0')
+h.times(CAME, came + 1, 60)
+t.until('none', 60)
+t.wait('OXYGEN: localhost:25599 has voice chat', 60)
+time.sleep(1)
+t.win.find()
+t.win.picture('talk-offer')
+open(os.path.join(WORK, 'dance'), 'w').close()
+t.wait(r'OXYGEN: \S+ does cheer', 60)
+time.sleep(3)
+t.win.picture('friend-sees-dance')
+t.win.hold('x')
+t.until('DanceWheel', 10)
+time.sleep(0.5)
+t.win.move(t.win.grid[0] / 2, t.win.grid[1] * 0.2)
+t.win.let_go('x')
+h.wait(r'OXYGEN: \S+ does wave', 30)
+print('each sees the other dance')
+os.remove(os.path.join(WORK, 'dance'))
+t.wait(r'OXYGEN: \S+ does nothing', 30)
+time.sleep(3)  # the wave is over
+t.win.find()
+t.win.escape()
+t.until('PauseScreen', 10)
+time.sleep(1)
+t.win.picture('talk-pause')
+t.press('talk')
+t.until('TalkScreen', 10)
+time.sleep(1)
+t.win.picture('talk-page')
+t.press('get')
+time.sleep(2)
+t.win.picture('talk-getting')
+t.p.wait(300)  # it closes by itself once the new one has begun
+h.times(CAME, came + 2, 300)
+
+
+def those(what):
+    """The numbers of all running programs with this in their command."""
+    if WIN:
+        out = subprocess.run(['powershell', '-NoProfile', '-Command', f"Get-CimInstance Win32_Process -Filter \"name like 'java%'\" | Where-Object {{ $_.CommandLine -match '{what}' }} | ForEach-Object {{ $_.ProcessId }}"],
+                             capture_output=True, text=True).stdout
+    else:
+        out = subprocess.run(['pgrep', '-f', '--', what], capture_output=True, text=True).stdout
+    return [int(n) for n in out.split() if int(n) != os.getpid()]
+
+
+new = those('--quickPlayMultiplayer localhost:25599')
+print('the new game is', new)
+latest = os.path.join(MC, 'logs', 'latest.log')
+for _ in range(90):
+    if re.search('successfully connected to voice chat', h.text()):
+        break
+    time.sleep(1)
+time.sleep(6)
+if new:
+    w = Window(new[0], PICS)
+    w.find() and w.picture('talk-back')
+shutil.copy(latest, os.path.join(PICS, 'talk-back.log'))
+print('\n'.join(l[:200] for l in (open(latest, encoding='utf-8', errors='replace').read() + h.text()).splitlines() if 'voice' in l.lower())[-3500:])
+for n in new:
+    subprocess.run(['taskkill', '/F', '/PID', str(n)] if WIN else ['kill', '-9', str(n)], capture_output=True)
+if not re.search('successfully connected to voice chat', h.text()):
+    fail('the game came back, but not into voice chat')
+print('voice chat: got it, started again, came back and is in')
+for j in glob.glob(os.path.join(glob.escape(mods), 'voicechat-fabric-*.jar')):
+    print('the launcher finds', os.path.basename(j))
+h.times(WENT, came + 2, 60)
+
 part('A friend joins a world of your own, over the internet')
 # Two real games and the real service in between: the host opens the world for friends, the friend is asked to wait, tries again by itself, and comes in after a yes.
 open(os.path.join(WORK, 'together'), 'w').close()
@@ -535,9 +622,6 @@ if at.startswith('nothing'):
     print('WARNING: the free service does not answer today, so this part was left out')
 else:
     server_list("Friend's world", at)
-    cmd = command('oxygen-' + GAME)
-    for i in [i for i, c in enumerate(cmd) if c.startswith('--quickPlay')][::-1]:  # the launcher has just sent it straight into a world
-        del cmd[i:i + 2]
     friend = Game('friend', cmd)
     friend.until('TitleScreen', 240)
     time.sleep(4)
@@ -551,7 +635,7 @@ else:
     time.sleep(1)
     friend.win.picture('friend-waits')
     h.times('OXYGEN: letting in Player0', 1, 60)
-    h.times(CAME, 5, 60)
+    h.times(CAME, came + 3, 60)
     friend.until('none', 60)
     time.sleep(8)
     friend.win.picture('friend-joined')

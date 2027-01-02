@@ -635,8 +635,11 @@ public record Dance(String id, String name, float seconds, float view, Move move
 		if (o == null || !Config.bool("look.others", true)) return null;
 		long time = Util.getMillis();
 		float t = (time - o.start) / 1000f, part = Math.min(1, t / SOFT);
-		if (time - o.heard > SILENT) o.over = true;
-		if (o.end == Long.MAX_VALUE && (o.over || o.dance.seconds > 0 && t >= o.dance.seconds - SOFT)) o.end = time;
+		if (o.dance.seconds > 0) o.end = Math.min(o.end, o.start + (long) ((o.dance.seconds - SOFT) * 1000));
+		if (time - o.heard > SILENT) {
+			o.end = Math.min(o.end, o.heard + SILENT);
+			o.over = true;
+		}
 		if (o.end != Long.MAX_VALUE) part = Math.min(part, 1 - (time - o.end) / 1000f / SOFT);
 		return part <= 0 ? null : new Step(o.dance, Math.max(0, t), soft(part));
 	}

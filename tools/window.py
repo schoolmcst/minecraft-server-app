@@ -95,12 +95,25 @@ class Window:
                 raise RuntimeError(f'nothing called {name} here: {[n[0] for n in now]}')
             time.sleep(0.5)
 
+    KEYS = {'Escape': (0x1B, 1), 'Shift_R': (0xA1, 0x36), 'x': (0x58, 0x2D), 'y': (0x59, 0x15)}
+
+    def hold(self, name):
+        if WIN:
+            self.u.keybd_event(*self.KEYS[name], 0, 0)
+        else:
+            self.sh('xdotool', 'keydown', name)
+
+    def let_go(self, name):
+        if WIN:
+            self.u.keybd_event(*self.KEYS[name], 2, 0)
+        else:
+            self.sh('xdotool', 'keyup', name)
+
     def key(self, name):
         if WIN:
-            code, scan = {'Escape': (0x1B, 1), 'Shift_R': (0xA1, 0x36)}[name]
-            self.u.keybd_event(code, scan, 0, 0)
+            self.hold(name)
             time.sleep(0.08)
-            self.u.keybd_event(code, scan, 2, 0)
+            self.let_go(name)
         else:
             self.sh('xdotool', 'key', name)
 
