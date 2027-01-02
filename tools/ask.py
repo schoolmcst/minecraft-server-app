@@ -559,7 +559,7 @@ def paper():
         return ':'.join(jars)
 
     for want in ('26.3', '26.4.1'):
-        fit = [v for v in versions if re.match(re.escape(want) + r'(?![\d.]*\d\.?\d*$)', v) or v.startswith(want + '.build') or v.startswith(want + '-')]
+        fit = [v for v in versions if v.startswith(want + '.build')]
         if not fit:
             say(want, 'no paper-api')
             continue
@@ -588,7 +588,8 @@ def paper():
         for kind in sorted(kinds, key=key)[::-1][:2]:
             m = get(f'https://repo1.maven.org/maven2/org/mockbukkit/mockbukkit/{kind}/maven-metadata.xml').decode()
             mv = re.findall('<version>([^<]+)</version>', m)[-1]
-            cp = lib(kind, [('org.mockbukkit.mockbukkit', kind, mv)])
+            api = [v for v in versions if v.startswith(kind.split('-v')[1] + '.build')]
+            cp = lib(kind, [('org.mockbukkit.mockbukkit', kind, mv), ('io.papermc.paper', 'paper-api', api[-1] if api else versions[-1])])
             sh('rm -rf /tmp/m /tmp/ms; mkdir -p /tmp/m /tmp/ms/xraywatch')
             sh(f"cp {here}/src/xraywatch/*.java {here}/MockRun.java /tmp/ms/xraywatch/ && sed -i 's/public final class XrayWatch/public class XrayWatch/' /tmp/ms/xraywatch/XrayWatch.java")
             say(kind, mv, 'compile', sh(f"javac -nowarn -proc:none -cp {cp} -d /tmp/m /tmp/ms/xraywatch/*.java"))
