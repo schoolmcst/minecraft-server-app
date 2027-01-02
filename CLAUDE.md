@@ -251,6 +251,9 @@ you say yes." So `main` was changed too, for exactly this: server app 5.5 (its C
   the pause menu. `Modrinth.fitting` takes the newest version of the same line that the server has (2.6 with 2.6: the versions in between don't talk to each other). It goes into the
   launcher's mods folder, so it shows up there like any other mod. `Relaunch.andClose(mc, null, server)` starts again with `--quickPlayMultiplayer`. Not offered on `e4mc.link`: voices
   need a port of their own, which doesn't come through there.
+- `ChatMixin.oxygen$thread`: Simple Voice Chat 2.6.28 writes "Microphone unavailable" into the chat from its own thread. On 26.4.1 that closes the whole game when one of the letters is new
+  (seen in the Windows test, on a machine without a microphone). Lines from other threads wait for the game's own now. The server app's page doesn't know this: friends with plain Fabric and no
+  microphone can still be hit by it until the mod is fixed.
 - **OXYGEN only plays on the newest Minecraft, and servers (Paper) are weeks behind.** That is why the server app has ViaVersion now. The launcher asks a server with the number of the version
   that is chosen, and a server with ViaVersion answers with the same, so it stays with OXYGEN.
 - Tests: `[only friends]`, and "Dances and voice chat on a server" in `chain.py`: two real games see each other dance, and one gets voice chat from the real Modrinth, starts again by itself
