@@ -6,6 +6,8 @@ import io.github.schoolmcst.oxygen.features.Features;
 import io.github.schoolmcst.oxygen.features.NewYear;
 import io.github.schoolmcst.oxygen.servers.ServerIcon;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
+import io.github.schoolmcst.oxygen.servers.Talk;
+import io.github.schoolmcst.oxygen.servers.TalkScreen;
 import io.github.schoolmcst.oxygen.servers.Together;
 import io.github.schoolmcst.oxygen.servers.TogetherScreen;
 import io.github.schoolmcst.oxygen.ui.Photo;
@@ -128,8 +130,8 @@ public final class PauseMenu {
 
 		List<Item> small = small();
 		int beside = others.size() > 4 ? 3 : 2, rows = (others.size() + beside - 1) / beside, top = 20 + Math.round(high * 0.36f);
-		boolean mine = Together.possible(mc);
-		int need = 36 + 36 + 2 * (TILE_H + GAP) + (mine ? ROW_H + GAP : 0) + (small.isEmpty() ? 0 : ROW_H + GAP) + rows * (ROW_H + GAP - 2) + ROW_H, over = Math.max(0, need - (h - 34));
+		boolean mine = Together.possible(mc), talk = Talk.missing(mc) != null;
+		int need = 36 + 36 + 2 * (TILE_H + GAP) + (mine || talk ? ROW_H + GAP : 0) + (small.isEmpty() ? 0 : ROW_H + GAP) + rows * (ROW_H + GAP - 2) + ROW_H, over = Math.max(0, need - (h - 34));
 		tileH = Math.max(24, TILE_H - (over + 1) / 2); // the more other mods bring along, the flatter the tiles get
 		int y = Math.max(over > 0 ? 14 : 16, Math.min(top, h - 20 - need));
 		place(left, y, slide(in, 0));
@@ -143,8 +145,9 @@ public final class PauseMenu {
 		AbstractButton options = known.get(Role.OPTIONS);
 		if (options != null) tile("options", Sign.GEAR, "Options", left + TILE_W + GAP, y, slide(in, 3), () -> press(options));
 		y += tileH + GAP;
-		if (mine) {
-			together(left, y, slide(in, 4));
+		if (mine || talk) {
+			if (mine) together(left, y, slide(in, 4));
+			else wide("talk", Sign.MIC, "Get voice chat", 0, left, y, slide(in, 4), () -> mc.gui.setScreen(new TalkScreen(screen)));
 			y += ROW_H + GAP;
 		}
 		if (!small.isEmpty()) {
@@ -234,13 +237,18 @@ public final class PauseMenu {
 		List<Together.Guest> wait = open ? Together.waiting() : List.of();
 		int here = open ? Math.max(0, mc.getSingleplayerServer().getPlayerCount() - 1) : 0;
 		String name = !wait.isEmpty() ? wait.getFirst().name() + " wants to come in" : here > 0 ? here == 1 ? "One friend is here" : here + " friends are here" : open ? "Your world is open" : st == Together.State.TROUBLE ? "Open your world again" : "Play together";
-		float t = lit("together", x, y, COLUMN, ROW_H), dy = (1 - part) * 10 - t;
+		wide("together", Sign.FRIENDS, name, !open ? 0 : wait.isEmpty() ? 0.001f : 0.35f, x, y, part, () -> mc.gui.setScreen(new TogetherScreen(screen)));
+	}
+
+	/** A row of its own under the tiles. {@code glow} is how much it is filled with the accent color; above 0 it also has a frame in it. */
+	private void wide(String id, Sign sign, String name, float glow, int x, int y, float part, Runnable act) {
+		float t = lit(id, x, y, COLUMN, ROW_H), dy = (1 - part) * 10 - t;
 		ui.pane(x, y + dy, COLUMN, ROW_H, part, t);
-		if (open) ui.lit(x, y + dy, COLUMN, ROW_H, wait.isEmpty() ? 0 : 0.35f * part, part);
-		ui.sign(Sign.FRIENDS, x + 14, y + dy + ROW_H / 2f, 11, Skin.white(part));
+		if (glow > 0) ui.lit(x, y + dy, COLUMN, ROW_H, glow * part, part);
+		ui.sign(sign, x + 14, y + dy + ROW_H / 2f, 11, Skin.white(part));
 		ui.large(name, x + 25, y + dy + 13.2f, 9.2f, Face.MEDIUM, Skin.white(part), 0, COLUMN - 34);
-		ui.focus("together", x, y + dy, COLUMN, ROW_H);
-		ui.zone("together", x, y, COLUMN, ROW_H, () -> mc.gui.setScreen(new TogetherScreen(screen)));
+		ui.focus(id, x, y + dy, COLUMN, ROW_H);
+		ui.zone(id, x, y, COLUMN, ROW_H, act);
 	}
 
 	/** One of the game's buttons, or one of ours with something to do. */

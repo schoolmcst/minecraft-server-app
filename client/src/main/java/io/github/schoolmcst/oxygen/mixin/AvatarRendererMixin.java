@@ -38,7 +38,7 @@ public abstract class AvatarRendererMixin {
 		Oxygen.guard("Ground", () -> Aura.look(who, state, l));
 		if (Features.BADGE.on()) state.nameTag = Badge.with(state.nameTag, state.skin);
 		boolean you = who == Minecraft.getInstance().player;
-		state.setData(Dance.KEY, !you ? null : Studio.on() ? Studio.step(state.ageInTicks) : Dance.yours(state.ageInTicks));
+		state.setData(Dance.KEY, !you ? Dance.theirs(who.getUUID()) : Studio.on() ? Studio.step(state.ageInTicks) : Dance.yours(state.ageInTicks));
 		if (you) Studio.dress(who, state, partial);
 		Oxygen.guard("Depth", () -> Depth.look(state, you));
 	}

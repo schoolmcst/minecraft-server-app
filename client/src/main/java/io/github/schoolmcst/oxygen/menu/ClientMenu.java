@@ -24,6 +24,7 @@ import io.github.schoolmcst.oxygen.features.OutlineView;
 import io.github.schoolmcst.oxygen.features.Quality;
 import io.github.schoolmcst.oxygen.features.Sets;
 import io.github.schoolmcst.oxygen.photo.StudioScreen;
+import io.github.schoolmcst.oxygen.servers.Relay;
 import io.github.schoolmcst.oxygen.servers.ServersScreen;
 import io.github.schoolmcst.oxygen.ui.OxScreen;
 import io.github.schoolmcst.oxygen.ui.Sign;
@@ -511,7 +512,8 @@ public final class ClientMenu extends OxScreen {
 			ui.zone("thinz", vx + 4, ly + lh - 47, pv - 8, 17, () -> s.slim(!slim));
 			ui.button("wearit", Skins.busy ? "One moment…" : "Wear it", vx + 6, ly + lh - 26, pv - 12, 20, Ui.Kind.PRIMARY, !Skins.busy, () -> Skins.wear(s));
 		} else {
-			ui.center(Skin.small("Drag to turn"), vx + pv / 2, ly + lh - (rail == Rail.SKINS ? 26 : 40), Skin.MUTED);
+			String hint = rail != Rail.DANCES || minecraft.player == null ? "Drag to turn" : Relay.works() ? "OXYGEN friends see it" : "Only you see it here";
+			ui.center(Skin.small(hint), vx + pv / 2, ly + lh - (rail == Rail.SKINS ? 26 : 40), Skin.MUTED);
 			if (rail == Rail.SKINS) ui.center(Skin.small("Everybody sees this"), vx + pv / 2, ly + lh - 15, Skin.MUTED);
 			else if (rail == Rail.DANCES) {
 				if (dancing == null || minecraft.player == null) ui.center(Skin.small("Hold " + Oxygen.danceKey.getTranslatedKeyMessage().getString() + " in the game"), vx + pv / 2, ly + lh - 19, Skin.MUTED);
@@ -832,7 +834,7 @@ public final class ClientMenu extends OxScreen {
 		y = option(ui, new Option.Color("look.accent", "Accent color", 0), y);
 		if (NewYear.near()) y = option(ui, new Option.Flip("look.newyear", "New Year at midnight", true), y);
 		y = option(ui, new Option.Flip("look.glass", "Inventories and hotbar in dark glass", false), y);
-		y = option(ui, new Option.Flip("look.others", "Capes, hats and pets of other players", true), y);
+		y = option(ui, new Option.Flip("look.others", "What other players wear and dance", true), y);
 		y = option(ui, new Option.Flip("look.title", "OXYGEN main menu", true), y);
 		y = option(ui, new Option.Flip("look.pause", "OXYGEN pause menu", true), y);
 		y = option(ui, new Option.Flip("look.worlds", "OXYGEN world list", true), y);

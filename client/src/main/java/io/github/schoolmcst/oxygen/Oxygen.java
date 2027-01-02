@@ -17,6 +17,8 @@ import io.github.schoolmcst.oxygen.menu.PauseButtons;
 import io.github.schoolmcst.oxygen.menu.QuickWheel;
 import io.github.schoolmcst.oxygen.servers.Again;
 import io.github.schoolmcst.oxygen.servers.LastPlayed;
+import io.github.schoolmcst.oxygen.servers.Relay;
+import io.github.schoolmcst.oxygen.servers.Talk;
 import io.github.schoolmcst.oxygen.servers.Together;
 import io.github.schoolmcst.oxygen.ui.Sky;
 import io.github.schoolmcst.oxygen.worlds.WorldPacks;
@@ -75,6 +77,7 @@ public final class Oxygen implements ClientModInitializer {
 	public void onInitializeClient() {
 		Config.load();
 		Features.init();
+		Relay.open();
 
 		KeyMapping.Category keys = KeyMapping.Category.register(id("keys"));
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oxygen.menu", InputConstants.KEY_RSHIFT, keys));
@@ -105,6 +108,8 @@ public final class Oxygen implements ClientModInitializer {
 			guard("New Year", () -> NewYear.tick(mc));
 			guard("Modded world", () -> WorldPacks.tick(mc));
 			guard("Playing together", () -> Together.tick(mc));
+			guard("Voice chat", () -> Talk.tick(mc));
+			while (letInKey.consumeClick()) if (!Together.yes(mc)) Talk.yes(mc);
 			if (mc.level != null) guard("Landscape", Sky::rest);
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Config.save());

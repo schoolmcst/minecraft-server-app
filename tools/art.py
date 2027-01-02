@@ -629,7 +629,7 @@ def words():
     os.makedirs(os.path.join(A, 'lang'), exist_ok=True)
     with open(os.path.join(A, 'lang', 'en_us.json'), 'w') as o:
         json.dump({'key.category.oxygen.keys': 'OXYGEN', 'key.oxygen.menu': 'Open the OXYGEN menu', 'key.oxygen.zoom': 'Zoom', 'key.oxygen.waypoint': 'Mark this place', 'key.oxygen.stopwatch': 'Stopwatch', 'key.oxygen.dance': 'Dance (hold)', 'key.oxygen.photo': 'Photo mode',
-                   'key.oxygen.quick': 'Quick messages (hold)', 'key.oxygen.letin': 'Let a friend into my world'}, o, indent='\t')
+                   'key.oxygen.quick': 'Quick messages (hold)', 'key.oxygen.letin': 'Say yes (friend at the door, voice chat)'}, o, indent='\t')
 
 
 def launcher():

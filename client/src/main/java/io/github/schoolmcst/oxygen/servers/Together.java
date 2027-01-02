@@ -3,7 +3,6 @@ package io.github.schoolmcst.oxygen.servers;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.ui.Sign;
-import io.github.schoolmcst.oxygen.ui.Skin;
 import io.github.schoolmcst.oxygen.ui.Ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
@@ -219,28 +218,22 @@ public final class Together {
 	/** Everybody has to ask again. */
 	static void forget() { friends(Map.of()); }
 
+	static boolean asking(Minecraft mc) { return ours && mc.gui.screen() == null && !waiting().isEmpty(); }
+
 	/** Over the game: somebody waits, and one key lets them in. */
 	public static void draw(Ui ui, Minecraft mc, int sw) {
-		if (!ours || mc.gui.screen() != null) return;
-		List<Guest> all = waiting();
-		if (all.isEmpty()) return;
-		Component key = Skin.heavy(Oxygen.letInKey.getTranslatedKeyMessage().getString()), name = Skin.heavy(ui.trimHeavy(all.getFirst().name, 90)), text = Skin.body(" wants to play with you"), act = Skin.body("Let in");
-		int kw = Math.max(14, ui.width(key) + 8), w = 26 + ui.width(name) + ui.width(text) + 14 + kw + 5 + ui.width(act) + 10, x = (sw - w) / 2, y = 24, tx = x + 26;
-		ui.pane(x, y, w, 22, 1, 0);
-		ui.sign(Sign.FRIENDS, x + 14, y + 11, 12, Skin.TEXT);
-		ui.text(name, tx, y + 7, Skin.TEXT);
-		tx += ui.width(name);
-		ui.text(text, tx, y + 7, Skin.TEXT);
-		tx += ui.width(text) + 14;
-		ui.slab(tx, y + 4, kw, 14, 3, Skin.white(0.16f));
-		ui.frame(tx, y + 4, kw, 14, 3, Skin.white(0.3f));
-		ui.text(key, tx + (kw - ui.width(key)) / 2, y + 7, Skin.TEXT);
-		ui.text(act, tx + kw + 5, y + 7, Skin.SUN);
+		if (asking(mc)) ui.ask(Sign.FRIENDS, waiting().getFirst().name, " wants to play with you", Oxygen.letInKey, "Let in", sw);
 	}
 
 	public static void tick(Minecraft mc) {
 		if (ours) state(mc); // notices when the world or the way out is gone
-		while (Oxygen.letInKey.consumeClick()) if (ours && mc.player != null) waiting().stream().findFirst().ifPresent(Together::letIn);
+	}
+
+	/** The key was pressed. */
+	public static boolean yes(Minecraft mc) {
+		List<Guest> all = ours && mc.player != null ? waiting() : List.of();
+		if (!all.isEmpty()) letIn(all.getFirst());
+		return !all.isEmpty();
 	}
 
 	// ---------------------------------------------------------------- joining somebody else

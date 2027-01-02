@@ -24,6 +24,8 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.function.LongConsumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Looks up and downloads mods and shader packs from modrinth.com. Every file is checked against the site's own checksum. */
 public final class Modrinth {
@@ -67,16 +69,27 @@ public final class Modrinth {
 	public static String title(String project) throws IOException, InterruptedException { return str(json("/project/" + enc(project)).getAsJsonObject(), "title"); }
 
 	/** The newest finished version for this Minecraft version, or a test version if there is nothing else. Null when there is none. */
-	public static File newest(String project, String minecraft, String loader) throws IOException, InterruptedException {
+	public static File newest(String project, String minecraft, String loader) throws IOException, InterruptedException { return fitting(project, minecraft, loader, ""); }
+
+	private static final Pattern LINE = Pattern.compile("\\d+\\.\\d+");
+
+	/** The first two numbers of a version: "fabric-2.6.28+26.4.1" is a 2.6. */
+	private static String line(String version) {
+		Matcher m = LINE.matcher(version);
+		return m.find() ? m.group() : "";
+	}
+
+	/** The same, but rather one that goes with another version, when there is one: for "2.6.25" the newest 2.6. */
+	public static File fitting(String project, String minecraft, String loader, String with) throws IOException, InterruptedException {
 		JsonArray a = json("/project/" + enc(project) + "/version?game_versions=" + enc("[\"" + minecraft + "\"]") + (loader == null ? "" : "&loaders=" + enc("[\"" + loader + "\"]"))).getAsJsonArray();
 		JsonObject best = null;
-		for (JsonElement e : a) {
+		int most = -1;
+		for (JsonElement e : a) { // newest first
 			JsonObject v = e.getAsJsonObject();
-			if (best == null) best = v;
-			if ("release".equals(str(v, "version_type"))) {
-				best = v;
-				break;
-			}
+			int good = (!line(with).isEmpty() && line(with).equals(line(str(v, "version_number"))) ? 2 : 0) + ("release".equals(str(v, "version_type")) ? 1 : 0);
+			if (good <= most) continue;
+			best = v;
+			most = good;
 		}
 		if (best == null) return null;
 		JsonObject file = null;

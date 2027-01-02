@@ -23,13 +23,7 @@ public final class RestartScreen extends OxScreen {
 		problem = null;
 		Thread t = new Thread(() -> {
 			try {
-				Process p = Relaunch.start(pack);
-				if (p == null) return; // picture test
-				for (int i = 0; i < 25; i++) {
-					Thread.sleep(100);
-					if (!p.isAlive()) throw new IllegalStateException("The new game closed right away (code " + p.exitValue() + ")");
-				}
-				minecraft.execute(minecraft::stop);
+				Relaunch.andClose(minecraft, pack, null);
 			} catch (Exception e) {
 				Oxygen.LOG.error("Restart failed", e);
 				problem = e.getMessage() == null ? e.toString() : e.getMessage();

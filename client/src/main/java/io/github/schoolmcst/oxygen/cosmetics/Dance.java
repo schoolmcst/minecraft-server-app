@@ -2,20 +2,30 @@ package io.github.schoolmcst.oxygen.cosmetics;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.schoolmcst.oxygen.Config;
+import io.github.schoolmcst.oxygen.Oxygen;
+import io.github.schoolmcst.oxygen.Tell;
+import io.github.schoolmcst.oxygen.servers.Relay;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Util;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Moves and poses for your character. Each is a function of time that says where every part of the body is; nothing is recorded or copied from
- * anywhere. They are on your own screen, like the trails.
+ * anywhere. Friends with OXYGEN see them where {@link Relay} gets through: on the owner's server and in worlds of your own. Elsewhere they are on your own screen.
+ * The names (ids) go over the net, so they must never change.
  */
 public record Dance(String id, String name, float seconds, float view, Move move) {
 	/** Goes along with a character that is about to be drawn. */
@@ -539,6 +549,11 @@ public record Dance(String id, String name, float seconds, float view, Move move
 
 	/** It stops as soon as you do anything else. */
 	public static void tick(Minecraft mc) {
+		move(mc);
+		tell(mc);
+	}
+
+	private static void move(Minecraft mc) {
 		LocalPlayer p = mc.player;
 		if (now == null) return;
 		if (p == null) {
@@ -561,5 +576,68 @@ public record Dance(String id, String name, float seconds, float view, Move move
 		float t = (age - start) / 20, part = Math.min(1, t / SOFT);
 		if (end != Float.MAX_VALUE) part = Math.min(part, 1 - (age - end) / 20 / SOFT);
 		return part <= 0 ? null : new Step(now, Math.max(0, t), soft(part));
+	}
+
+	// ---------------------------------------------------------------- you and the others
+
+	private static String told = "";
+
+	/** Says what you do, when it changes and the server passes such things on. */
+	private static void tell(Minecraft mc) {
+		if (mc.getConnection() == null) {
+			told = "";
+			OTHERS.clear();
+			return;
+		}
+		String is = now == null || end != Float.MAX_VALUE ? "" : now.id;
+		if (is.equals(told) || !Relay.works()) return;
+		ClientPlayNetworking.send(new Relay.Mine(is));
+		told = is;
+	}
+
+	/** What somebody else does, in milliseconds of this computer's clock. */
+	private static final class Other {
+		Dance dance;
+		long start, heard, end = Long.MAX_VALUE;
+		boolean over; // they stopped, so the next one is a new one, even if it is the same
+	}
+
+	private static final Map<UUID, Other> OTHERS = new HashMap<>();
+	/** The server says it again every two seconds. When it falls silent for this long, it is over. */
+	private static final long SILENT = 5_000;
+
+	/** From the server: this player has been doing this for {@code age} milliseconds. An empty name ends it, and so does one that this version doesn't know. */
+	public static void heard(UUID who, String id, int age) {
+		long time = Util.getMillis(), start = time - Math.max(0, age);
+		OTHERS.values().removeIf(x -> time - x.heard > 2 * SILENT);
+		Dance d = find(id);
+		Other o = OTHERS.get(who);
+		if (Tell.ON && (o == null || o.over || o.dance != d)) Oxygen.LOG.info("OXYGEN: {} does {}", who, id.isEmpty() ? "nothing" : id);
+		if (d == null) {
+			if (o == null) return;
+			o.over = true;
+			o.end = Math.min(o.end, time);
+			return;
+		}
+		if (o == null) OTHERS.put(who, o = new Other());
+		if (o.dance != d || o.over || Math.abs(start - o.start) > 600) { // otherwise it is the same once more, for those who have just come along
+			o.dance = d;
+			o.start = start;
+			o.end = Long.MAX_VALUE;
+			o.over = false;
+		}
+		o.heard = time;
+	}
+
+	/** What somebody else does at this moment, or null. */
+	public static Step theirs(UUID who) {
+		Other o = OTHERS.isEmpty() ? null : OTHERS.get(who);
+		if (o == null || !Config.bool("look.others", true)) return null;
+		long time = Util.getMillis();
+		float t = (time - o.start) / 1000f, part = Math.min(1, t / SOFT);
+		if (time - o.heard > SILENT) o.over = true;
+		if (o.end == Long.MAX_VALUE && (o.over || o.dance.seconds > 0 && t >= o.dance.seconds - SOFT)) o.end = time;
+		if (o.end != Long.MAX_VALUE) part = Math.min(part, 1 - (time - o.end) / 1000f / SOFT);
+		return part <= 0 ? null : new Step(o.dance, Math.max(0, t), soft(part));
 	}
 }

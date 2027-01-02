@@ -3,6 +3,7 @@ package io.github.schoolmcst.oxygen.worlds;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.Oxygen;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -14,8 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Starts the same game again with another folder and set of mods, the way the Minecraft Launcher started this one. */
-final class Relaunch {
+/** Starts the same game again with another folder or set of mods, the way the Minecraft Launcher started this one. */
+public final class Relaunch {
 	private Relaunch() { }
 
 	private static final String KNOT = "net.fabricmc.loader.impl.launch.knot.KnotClient";
@@ -32,8 +33,8 @@ final class Relaunch {
 		return arg;
 	}
 
-	/** The full command. {@code pack} is null for the normal game. */
-	static List<String> command(WorldPacks.Pack pack) throws IOException {
+	/** The full command. {@code pack} is null for the normal game, {@code server} where it goes right away, or null. */
+	static List<String> command(WorldPacks.Pack pack, String server) throws IOException {
 		Path home = Config.home();
 		boolean win = System.getProperty("os.name", "").toLowerCase().contains("win");
 		String java = ProcessHandle.current().info().command().filter(c -> Files.exists(Path.of(c)))
@@ -78,6 +79,10 @@ final class Relaunch {
 			cmd.add("--resourcePackDir");
 			cmd.add(home.resolve("resourcepacks").toString());
 		}
+		if (server != null) {
+			cmd.add("--quickPlayMultiplayer");
+			cmd.add(server);
+		}
 		return cmd;
 	}
 
@@ -88,10 +93,21 @@ final class Relaunch {
 		return first.startsWith("net.fabricmc.") ? first : KNOT;
 	}
 
-	static Process start(WorldPacks.Pack pack) throws IOException {
+	/** Starts it, and closes this game as soon as the new one stands on its own feet. Not on the game's thread. */
+	public static void andClose(Minecraft mc, WorldPacks.Pack pack, String server) throws IOException, InterruptedException {
+		Process p = start(pack, server);
+		if (p == null) return; // picture test
+		for (int i = 0; i < 25; i++) {
+			Thread.sleep(100);
+			if (!p.isAlive()) throw new IOException("The new game closed right away (code " + p.exitValue() + ")");
+		}
+		mc.execute(mc::stop);
+	}
+
+	private static Process start(WorldPacks.Pack pack, String server) throws IOException {
 		if (pack != null) copySettings(pack);
 		Config.save();
-		List<String> cmd = command(pack);
+		List<String> cmd = command(pack, server);
 		String dry = System.getProperty("oxygen.dryrun");
 		if (dry != null) {
 			Files.write(Path.of(dry), cmd);

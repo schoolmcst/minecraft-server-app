@@ -2,6 +2,9 @@ package io.github.schoolmcst.oxygen.test;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.Identifier;
 import com.sun.net.httpserver.HttpServer;
 import io.github.schoolmcst.oxygen.Config;
 import io.github.schoolmcst.oxygen.cosmetics.Aura;
@@ -13,6 +16,9 @@ import io.github.schoolmcst.oxygen.Shine;
 import io.github.schoolmcst.oxygen.cosmetics.Skins;
 import io.github.schoolmcst.oxygen.features.Bags;
 import net.minecraft.world.item.ItemStack;
+import io.github.schoolmcst.oxygen.servers.Relay;
+import io.github.schoolmcst.oxygen.servers.Talk;
+import io.github.schoolmcst.oxygen.servers.TalkScreen;
 import io.github.schoolmcst.oxygen.servers.Together;
 import io.github.schoolmcst.oxygen.servers.TogetherScreen;
 import net.minecraft.server.players.NameAndId;
@@ -94,6 +100,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.HexFormat;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -901,6 +908,178 @@ public class ScreensTest implements FabricClientGameTest {
 		set("together.friends", null);
 	}
 
+	private static FriendlyByteBuf bytes(String hex) { return new FriendlyByteBuf(Unpooled.wrappedBuffer(HexFormat.of().parseHex(hex))); }
+
+	private static final UUID[] FRIENDS = new UUID[4];
+
+	/** What the server says every two seconds as long as somebody dances. */
+	private static void dance(int age) {
+		String[] what = {"cheer", "robot", "groove", "disco"};
+		for (int i = 0; i < what.length; i++) Dance.heard(FRIENDS[i], what[i], age + 350 * i);
+	}
+
+	private static Object hidden(Class<?> of, String name) {
+		try {
+			java.lang.reflect.Field f = of.getDeclaredField(name);
+			f.setAccessible(true);
+			return f.get(null);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static void sleep(long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (InterruptedException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** New in game 1.1: friends who dance, and voice chat with one click. */
+	@SuppressWarnings("unchecked")
+	private void friends(TestSingleplayerContext world) {
+		// what the plugin of the owner's server app sends and takes, byte for byte (written down from its Dances.java)
+		UUID robin = UUID.fromString("7a51c2a5-0000-4000-8000-000000000001");
+		if (!Relay.Theirs.CODEC.decode(bytes("7a51c2a50000400080000000000000010477617665000004d2")).equals(new Relay.Theirs(robin, "wave", 1234))) throw new AssertionError("A dance from the server app is read wrong");
+		if (!Relay.Theirs.CODEC.decode(bytes("7a51c2a50000400080000000000000010000000000" + "aabb")).equals(new Relay.Theirs(robin, "", 0))) throw new AssertionError("The end of a dance is read wrong");
+		if (!Relay.Hello.CODEC.decode(bytes("0d766f6963653d322e362e32350a")).text().equals("voice=2.6.25\n")) throw new AssertionError("The hello of the server app is read wrong");
+		FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
+		Relay.Mine.CODEC.encode(out, new Relay.Mine("wave"));
+		if (!out.equals(bytes("0477617665"))) throw new AssertionError("The server app would not understand a dance");
+		for (Dance d : Dance.ALL) if (!d.id().matches("[a-z0-9_]{1,24}")) throw new AssertionError("The server would not pass on " + d.id());
+
+		// four friends next to each other, and you in front of them
+		world.getServer().runCommand("time set 1000");
+		world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 4");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		Path fourth = Skins.folder().resolve("Birch.png");
+		c.runOnClient(mc -> Skins.look());
+		wait(mc -> Skins.all.size() >= 3);
+		try {
+			Files.copy(Skins.all.getFirst().file, fourth);
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
+		for (int i = 0; i < 40 && Skins.all.size() < 4; i++) {
+			sleep(250);
+			c.runOnClient(mc -> Skins.look());
+			c.waitTick();
+		}
+		c.runOnClient(mc -> {
+			String[] names = {"Robin", "Juno", "Maple", "Birch"};
+			Look[] looks = {new Look("koi", "crown", "", "glasswings", "", ""), new Look("", "year", "pip", "halo", "", ""), new Look("galaxy", "", "", "butterfly", "", ""), new Look("aurora", "crown", "", "", "", "")};
+			Map<Identifier, Look> seen = (Map<Identifier, Look>) hidden(Look.class, "SEEN");
+			for (int i = 0; i < names.length; i++) {
+				FRIENDS[i] = new UUID(names[i].hashCode(), i + 1);
+				Skins.Skin s = Skins.all.get(i % Skins.all.size());
+				PlayerSkin skin = new PlayerSkin(new ClientAsset.ResourceTexture(s.picture, s.picture), null, null, s.slim() ? PlayerModelType.SLIM : PlayerModelType.WIDE, true);
+				seen.put(s.picture, looks[i]);
+				AbstractClientPlayer p = new RemotePlayer(mc.level, new GameProfile(FRIENDS[i], names[i])) {
+					@Override
+					public PlayerSkin getSkin() { return skin; }
+				};
+				p.setId(47_200 + i);
+				double side = (i - 1.5) * 1.75, z = 4.4 - Math.abs(i - 1.5) * 0.35;
+				p.snapTo(mc.player.getX() - side, mc.player.getY(), mc.player.getZ() + z, 180 - (float) (i - 1.5) * 12, 0);
+				p.yBodyRot = p.yBodyRotO = p.yHeadRot = p.yHeadRotO = p.getYRot();
+				mc.level.addEntity(p);
+			}
+		});
+		c.waitTicks(10);
+		c.takeScreenshot("friends-stand");
+		c.runOnClient(mc -> dance(900));
+		c.waitTicks(8);
+		c.takeScreenshot("friends-dance");
+		sleep(500);
+		c.waitTicks(6);
+		c.takeScreenshot("friends-dance-later");
+		c.runOnClient(mc -> Dance.heard(FRIENDS[1], "", 0));
+		sleep(400);
+		c.waitTicks(2);
+		if (c.computeOnClient(mc -> Dance.theirs(FRIENDS[1])) != null || c.computeOnClient(mc -> Dance.theirs(FRIENDS[0])) == null) throw new AssertionError("The wrong one has stopped");
+		c.runOnClient(mc -> Dance.heard(FRIENDS[1], "robot", 0)); // the same again is a new one
+		c.runOnClient(mc -> Dance.heard(FRIENDS[2], "a_new_one_from_later", 0));
+		sleep(400);
+		if (c.computeOnClient(mc -> Dance.theirs(FRIENDS[1])) == null || c.computeOnClient(mc -> Dance.theirs(FRIENDS[2])) != null) throw new AssertionError("Dancing again doesn't work");
+		c.runOnClient(mc -> Dance.heard(FRIENDS[3], "wave", 100));
+		sleep(3000);
+		if (c.computeOnClient(mc -> Dance.theirs(FRIENDS[3])) != null) throw new AssertionError("A short one doesn't end by itself");
+		c.runOnClient(mc -> Dance.heard(FRIENDS[3], "wave", 3100)); // said again a little late
+		if (c.computeOnClient(mc -> Dance.theirs(FRIENDS[3])) != null) throw new AssertionError("A short one begins again");
+		sleep(3000);
+		for (UUID id : FRIENDS) c.computeOnClient(mc -> Dance.theirs(id));
+		sleep(300);
+		for (UUID id : FRIENDS) if (c.computeOnClient(mc -> Dance.theirs(id)) != null) throw new AssertionError("The server is silent, and somebody still dances");
+
+		// a world of your own passes on what you do
+		c.runOnClient(mc -> {
+			if (!Relay.works()) throw new AssertionError("A world of your own doesn't pass dances on");
+			Dance.play(mc, Dance.find("cheer"));
+		});
+		c.waitTicks(6);
+		Map<UUID, ?> doing = (Map<UUID, ?>) hidden(Relay.class, "DOING");
+		String during = world.getServer().computeOnServer(s -> doing.toString());
+		c.runOnClient(mc -> dance(700));
+		sleep(600);
+		c.waitTicks(4);
+		c.takeScreenshot("friends-all");
+		c.getInput().holdKeyFor(InputConstants.KEY_W, 3);
+		c.waitTicks(12);
+		String after = world.getServer().computeOnServer(s -> doing.toString());
+		System.out.println("OXYGEN test: the world knows of " + during + ", then of " + after);
+		if (!during.contains("cheer") || !after.equals("{}")) throw new AssertionError("The world doesn't know who dances");
+		c.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		c.runOnClient(mc -> mc.gui.setScreen(new ClientMenu(null, ClientMenu.Page.COSMETICS)));
+		c.waitTicks(3);
+		press("w:DANCES");
+		shot("friends-menu");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		c.runOnClient(mc -> { for (int i = 0; i < FRIENDS.length; i++) mc.level.removeEntity(47_200 + i, Entity.RemovalReason.DISCARDED); });
+		c.runOnClient(mc -> Skins.all.stream().filter(s -> s.name.equals("Birch")).toList().forEach(Skins::remove));
+
+		// voice chat: the server has it, this game hasn't
+		if (FabricLoader.getInstance().isModLoaded("voicechat")) return;
+		ServerData there = new ServerData("Friends", "localhost:25", ServerData.Type.OTHER);
+		c.runOnClient(mc -> Talk.pretend(there));
+		c.waitTicks(5);
+		c.takeScreenshot("talk-offer");
+		c.runOnClient(mc -> PauseMenu.pretend = there);
+		c.runOnClient(mc -> PauseMenu.pretendOn = List.of(new PlayerInfo(new GameProfile(new UUID(1, 1), "Player0"), false), new PlayerInfo(new GameProfile(new UUID(2, 2), "Maple"), false)));
+		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
+		c.waitTicks(20);
+		shot("talk-pause");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		c.waitTicks(3);
+		c.getInput().pressKey(Oxygen.letInKey);
+		c.waitTicks(4);
+		if (!(c.computeOnClient(mc -> mc.gui.screen()) instanceof TalkScreen)) throw new AssertionError("The key doesn't open the page for voice chat");
+		shot("talk-page");
+		Path dry = Config.home().resolve("talk.txt");
+		System.setProperty("oxygen.dryrun", dry.toString());
+		click("get");
+		c.takeScreenshot("talk-getting");
+		for (int i = 0; i < 6 && !Files.exists(dry); i++) wait(mc -> Files.exists(dry));
+		c.waitTicks(3);
+		c.takeScreenshot("talk-restart");
+		try (Stream<Path> s = Files.list(Talk.folder())) {
+			List<Path> got = s.filter(p -> p.getFileName().toString().startsWith("voicechat-fabric-")).toList();
+			String cmd = Files.exists(dry) ? Files.readString(dry) : "nothing";
+			System.out.println("OXYGEN test: got " + got + ", then starts with " + cmd.substring(Math.max(0, cmd.length() - 260)).replace("\n", " "));
+			if (got.size() != 1 || !cmd.contains("--quickPlayMultiplayer\nlocalhost:25")) throw new AssertionError("Voice chat was not set up");
+			Files.delete(got.getFirst()); // the next game of this test does without
+			Files.delete(dry);
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
+		System.clearProperty("oxygen.dryrun");
+		c.runOnClient(mc -> {
+			Talk.pretend(null);
+			PauseMenu.pretend = null;
+			mc.gui.setScreen(null);
+		});
+	}
+
 	/** Waits for somebody far away while the game goes on. */
 	private String answer(java.util.concurrent.CompletableFuture<String> from) {
 		wait(mc -> from.isDone());
@@ -1319,6 +1498,7 @@ public class ScreensTest implements FabricClientGameTest {
 					case "lenses" -> lenses(world);
 					case "bags" -> bags(world);
 					case "together" -> together(world);
+					case "friends" -> friends(world);
 					case "best" -> best(world);
 					case "photos" -> photos(world);
 					case "helpers" -> helpers(world);
@@ -1609,6 +1789,7 @@ public class ScreensTest implements FabricClientGameTest {
 			lenses(world);
 			bags(world);
 			together(world);
+			friends(world);
 			world.getServer().runCommand("gamemode survival @p");
 			world.getServer().runCommand("setblock ~ ~ ~ minecraft:fire");
 			world.getServer().runCommand("execute as @p at @s run setblock ~ ~ ~ minecraft:lava");

@@ -3,6 +3,7 @@ package io.github.schoolmcst.oxygen.ui;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import io.github.schoolmcst.oxygen.Oxygen;
 import io.github.schoolmcst.oxygen.Tell;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -603,6 +604,22 @@ public final class Ui {
 	public void small(String s, int x, int y, int color) { text(Skin.small(s), x, y, color); }
 
 	public void heavy(String s, int x, int y, int color) { text(Skin.heavy(s), x, y, color); }
+
+	/** A question at the top of the game: who or what it is about, and the key that says yes. */
+	public void ask(Sign sign, String who, String text, KeyMapping yes, String act, int screen) {
+		Component key = Skin.heavy(yes.getTranslatedKeyMessage().getString()), name = Skin.heavy(trimHeavy(who, 90)), rest = Skin.body(text), does = Skin.body(act);
+		int kw = Math.max(14, width(key) + 8), w = 26 + width(name) + width(rest) + 14 + kw + 5 + width(does) + 10, x = (screen - w) / 2, y = 24, tx = x + 26;
+		pane(x, y, w, 22, 1, 0);
+		sign(sign, x + 14, y + 11, 12, Skin.TEXT);
+		text(name, tx, y + 7, Skin.TEXT);
+		tx += width(name);
+		text(rest, tx, y + 7, Skin.TEXT);
+		tx += width(rest) + 14;
+		slab(tx, y + 4, kw, 14, 3, Skin.white(0.16f));
+		frame(tx, y + 4, kw, 14, 3, Skin.white(0.3f));
+		text(key, tx + (kw - width(key)) / 2, y + 7, Skin.TEXT);
+		text(does, tx + kw + 5, y + 7, Skin.SUN);
+	}
 
 	public void center(Component c, int cx, int y, int color) { text(c, cx - font.width(c) / 2, y, color); }
 
