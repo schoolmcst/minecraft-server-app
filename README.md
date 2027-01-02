@@ -60,9 +60,12 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Cosmetics**: 18 capes, 17 hats, 12 little pets, 8 pairs of wings and other things around you, 10 auras for the ground at your feet, and 13 trails. **Surprise me** picks an outfit for you, and your
   character in the launcher wears it too. Press **Show friends**, and everybody who plays with OXYGEN sees them, on every
   server. For that a small code goes into a corner of your skin that isn't on your body. It says only what you wear, and you can take it out again.
-- **Dances**: 24 of them, from a wave to a backflip, and 16 poses. Hold **X**, move the mouse to one, let go. Any step ends it. Only you see them.
+- **Dances**: 24 of them, from a wave to a backflip, and 16 poses. Hold **X**, move the mouse to one, let go. Any step ends it. Friends with OXYGEN see them in worlds
+  that you open with **Play together**, and on servers that run on the [Minecraft Server app](https://github.com/schoolmcst/minecraft-server-app). Elsewhere only you do.
 - **Skins**: keep all of yours in one place, try one on, and wear it with one click. Get the skin of any player by name, or drop a skin
   file onto the game. This changes the skin of your Minecraft account, on Minecraft's own server, so everybody sees it.
+
+![Four friends dance, each in an outfit of their own](docs/friends.jpg)
 
 ![Play together: the address of your world with a copy button, and two friends who wait for a yes](docs/together.png)
 
@@ -79,6 +82,8 @@ That way isn't tested as much as Windows, and there you press Play in the Minecr
 - **Play together**: friends join a world of your own, without a server. Pause, **Play together**, **Open my world**, and send them the address. They need nothing
   but the game, and nobody gets in before you say yes (one key, Y). It runs over [e4mc](https://modrinth.com/mod/e4mc), a free mod and service by skyevg, which OXYGEN
   gets the first time. Everything goes over that service, so your friends don't see your internet address.
+- **Voice chat**: when a server has it, OXYGEN says so. Press Y and then one button: it gets the free mod [Simple Voice Chat](https://modrinth.com/mod/simple-voice-chat) by
+  henkelmax, starts the game once more, because mods only load then, and brings you right back to the server.
 - **Modded worlds**: name a world, pick mods from [Modrinth](https://modrinth.com) and play. Mods can only load while the
   game starts, so it restarts once. Every modded world has its own folder and mods, and your normal worlds stay as they are.
 - **Servers**: your servers with who's online, and the ones from the

@@ -1020,6 +1020,14 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitTicks(6);
 		Map<UUID, ?> doing = (Map<UUID, ?>) hidden(Relay.class, "DOING");
 		String during = world.getServer().computeOnServer(s -> doing.toString());
+		c.runOnClient(mc -> { // the camera looks back at you now, so they stand behind you
+			double[][] at = {{-3, -1.1}, {-1.5, -2}, {1.5, -2}, {3, -1.1}};
+			for (int i = 0; i < at.length; i++) {
+				Entity e = mc.level.getEntity(47_200 + i);
+				e.snapTo(mc.player.getX() + at[i][0], mc.player.getY(), mc.player.getZ() + at[i][1], (float) at[i][0] * 5, 0);
+				if (e instanceof AbstractClientPlayer p) p.yBodyRot = p.yBodyRotO = p.yHeadRot = p.yHeadRotO = p.getYRot();
+			}
+		});
 		c.runOnClient(mc -> dance(700));
 		sleep(600);
 		c.waitTicks(4);

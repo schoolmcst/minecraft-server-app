@@ -117,8 +117,7 @@ The second half of "add more to the thing make it even better".
   out of every skin that the game gets. So it works on every server, and the owner's server app has nothing to do with it. `AvatarRendererMixin` hangs the look
   onto the character that is drawn (`Look.KEY`), and `CosmeticLayer` draws from that, for you and for others. Only names from our own lists count.
 - **`Dance`**: 16 moves, each a function of time for the whole body, the hips and the limbs. `HumanoidModelMixin` poses the body, its armor and its cape,
-  `AvatarRendererMixin` moves the whole of it. `DanceWheel` opens while X is held. All made up here, none taken from another game. Nobody else sees them: for that the server
-  would have to pass them on, and that would be the server app's part, which the owner has to say yes to first.
+  `AvatarRendererMixin` moves the whole of it. `DanceWheel` opens while X is held. All made up here, none taken from another game. Who else sees them: see Game 1.1.
 - Six more features: `Light` (marks through the game's own gizmos), `Details` (tooltips), `TntMixin`, `PingMixin`, `ItemEntityMixin`, the glow in `HudLayer`.
 - Launcher 0.7: **`Share`** ("Share" on the page of the mods). It writes a normal `.mrpack` with one more file, `oxygen.json`, to the desktop. Mods from Modrinth are only
   named in it, others are inside. Dropped onto another OXYGEN, the mods go to the ones of the same kind and version (an older version of the same mod is replaced); in
@@ -239,6 +238,23 @@ area, and any other side tab and also change up the game version search bar and 
   search and the loaders above them. The player's own character stands there (`You.java`) once OXYGEN's menu has been open in the game,
   which leaves a copy of the skin in `.minecraft/oxygen/you.png`; until then our explorer does. The tests find buttons by their names:
   `-Doxygen.tell=<file>` writes down what can be pressed and where (`Tell.java`, `Window.press` in `tools/window.py`).
+
+## Game 1.1 (1 Jan 2027)
+The owner said "Yes" to: "Want voice chat on your own server, and friends there seeing your dances? That needs a small change to your Minecraft Server app, so I'll only do it if
+you say yes." So `main` was changed too, for exactly this: server app 5.5 (its CLAUDE.md says what). Every further change there needs a new yes.
+- **`servers/Relay`**: two channels over the server. `oxygen:dance`, game to server: text with the dance's id, empty when it is over; server to game: UUID, text, int with the
+  milliseconds since it began. `oxygen:server`, once: lines like `voice=2.6.25`. The plugin of the server app (`plugin/src/xraywatch/Dances.java` on `main`) speaks the same, and
+  `Relay` itself is the server's side in worlds of your own. Said again every 2 seconds, over after 5 seconds of silence. Ids of dances must never change. `ScreensTest.friends` has the
+  plugin's bytes written down: if one side changes, change both.
+- **`Dance.heard` and `theirs`**: what others do, on this computer's clock. `look.others` switches it off together with what others wear.
+- **`servers/Talk`, `TalkScreen`**: a server has voice chat when it listens for channels named `voicechat:*`. Then there is a note over the game for 18 seconds (key Y, `letInKey`), and a row in
+  the pause menu. `Modrinth.fitting` takes the newest version of the same line that the server has (2.6 with 2.6: the versions in between don't talk to each other). It goes into the
+  launcher's mods folder, so it shows up there like any other mod. `Relaunch.andClose(mc, null, server)` starts again with `--quickPlayMultiplayer`. Not offered on `e4mc.link`: voices
+  need a port of their own, which doesn't come through there.
+- **OXYGEN only plays on the newest Minecraft, and servers (Paper) are weeks behind.** That is why the server app has ViaVersion now. The launcher asks a server with the number of the version
+  that is chosen, and a server with ViaVersion answers with the same, so it stays with OXYGEN.
+- Tests: `[only friends]`, and "Dances and voice chat on a server" in `chain.py`: two real games see each other dance, and one gets voice chat from the real Modrinth, starts again by itself
+  and is connected. Never tested: a real Paper server (its terms are the owner's to accept), real accounts, the owner's playit account.
 
 ## Ship an update
 1. Change the code. For a new client: `version` in `client/gradle.properties`. For a new launcher: `VERSION` in
