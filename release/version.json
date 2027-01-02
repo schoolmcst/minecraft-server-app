@@ -1,9 +1,12 @@
 {
-  "version": "5.4",
+  "version": "5.5",
   "file": "app.jar",
-  "sha256": "9d9e9c6ed476feff37e6a5960cc2f6a2b4e5ab1f0d42f8addab2685f6e89a070",
+  "sha256": "6fbae9232e7a561497dc89251571d06ef16dee88ea244949f083ce48f86d295a",
   "minJava": 21,
   "notes": [
-    "Rules page: new \"Players can hurt each other\" switch. Turn it off to stop PvP (achievements keep working)."
+    "Voice chat: talk with players near you in the game. Java friends need the mod Simple Voice Chat, and OXYGEN gets it with one click. The switch is on the Play online page",
+    "Games newer than the server can join now, so OXYGEN friends get in. Xbox, phone and console friends need this too: without it they can't join a server that isn't on the newest Minecraft yet",
+    "Friends with OXYGEN see each other dance",
+    "The Players page shows who plays with OXYGEN and who is in voice chat"
   ]
 }
