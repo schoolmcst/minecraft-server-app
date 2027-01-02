@@ -6,9 +6,9 @@
   },
   "clients": {
     "26.4.1": {
-      "version": "1.1.0",
-      "file": "oxygen-client-1.1.0-mc26.4.1.jar",
-      "sha256": "4953bcec40c7e66221063ef3d49ec05fe4293c839a6007a9f6a284f7555e27d1"
+      "version": "1.1.1",
+      "file": "oxygen-client-1.1.1-mc26.4.1.jar",
+      "sha256": "6a68c9ec8c52ba74201c15d1a0b7d02646b0d3a461d16bbfdacc9dcfbbd48a89"
     }
   },
   "notes": [
