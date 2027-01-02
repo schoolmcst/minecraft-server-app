@@ -3,11 +3,11 @@ package io.github.schoolmcst.oxygen.features;
 import java.util.Arrays;
 
 /**
- * Where the game draws something of its own at the edges of the screen: pictures of effects, boss bars, the scores at the side and the list
- * of players. Every frame it is noted anew (see the mixins with "Room" in their name), so that our things can make room for it.
+ * Where the game draws something of its own at the edges of the screen: pictures of effects, boss bars, the scores at the side, the list
+ * of players and the messages at the corner. Every frame it is noted anew (see the mixins with "Room" in their name), so that our things can make room for it.
  */
 public final class Room {
-	public enum Of { EFFECTS, BOSSES, SCORES, PLAYERS }
+	public enum Of { EFFECTS, BOSSES, SCORES, PLAYERS, TOASTS }
 
 	private static final int[][] SEEN = new int[Of.values().length][];
 

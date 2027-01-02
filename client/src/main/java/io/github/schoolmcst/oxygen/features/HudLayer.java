@@ -40,8 +40,16 @@ public final class HudLayer {
 		Oxygen.guard("Making room", () -> makeRoom(spots, game, sw, sh));
 		for (Spot p : spots) Oxygen.guard(p.f.name, () -> paint(ui, mc, p, false));
 		Oxygen.guard("New Year", () -> NewYear.draw(ui, sw, sh));
-		Oxygen.guard("Somebody at the door", () -> Together.draw(ui, mc, sw));
-		Oxygen.guard("Voice chat", () -> Talk.draw(ui, mc, sw));
+		int top = top(game, sh);
+		Oxygen.guard("Somebody at the door", () -> Together.draw(ui, mc, sw, top));
+		Oxygen.guard("Voice chat", () -> Talk.draw(ui, mc, sw, top));
+	}
+
+	/** Where a question at the top goes: under the bars of bosses and the game's own messages, which would cover it. 0 if that would be too near to the crosshair. */
+	private static int top(int[][] game, int sh) {
+		int y = Ui.ASK;
+		for (Room.Of o : new Room.Of[]{Room.Of.BOSSES, Room.Of.TOASTS}) if (game[o.ordinal()] != null) y = Math.max(y, game[o.ordinal()][3] + 4);
+		return y > sh / 2 - 44 ? 0 : y;
 	}
 
 	private static final Identifier EDGE = Oxygen.id("textures/gui/edge.png");

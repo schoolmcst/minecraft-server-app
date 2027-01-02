@@ -605,10 +605,16 @@ public final class Ui {
 
 	public void heavy(String s, int x, int y, int color) { text(Skin.heavy(s), x, y, color); }
 
-	/** A question at the top of the game: who or what it is about, and the key that says yes. */
-	public void ask(Sign sign, String who, String text, KeyMapping yes, String act, int screen) {
+	/** Where a question at the top of the game stands when nothing is in its way. */
+	public static final int ASK = 24;
+	private int low = ASK;
+
+	/** A question at the top of the game: who or what it is about, and the key that says yes. {@code top} is how far down it has to go, 0 if there is no room for it. */
+	public void ask(Sign sign, String who, String text, KeyMapping yes, String act, int screen, int top) {
+		if (top > ASK) low = top;
+		float down = anim("ask", top > ASK, 9);
 		Component key = Skin.heavy(yes.getTranslatedKeyMessage().getString()), name = Skin.heavy(trimHeavy(who, 90)), rest = Skin.body(text), does = Skin.body(act);
-		int kw = Math.max(14, width(key) + 8), w = 26 + width(name) + width(rest) + 14 + kw + 5 + width(does) + 10, x = (screen - w) / 2, y = 24, tx = x + 26;
+		int kw = Math.max(14, width(key) + 8), w = 26 + width(name) + width(rest) + 14 + kw + 5 + width(does) + 10, x = (screen - w) / 2, y = Math.round(ASK + (low - ASK) * down), tx = x + 26;
 		pane(x, y, w, 22, 1, 0);
 		sign(sign, x + 14, y + 11, 12, Skin.TEXT);
 		text(name, tx, y + 7, Skin.TEXT);

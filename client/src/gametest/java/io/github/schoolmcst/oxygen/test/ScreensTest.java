@@ -58,6 +58,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -1062,9 +1063,19 @@ public class ScreensTest implements FabricClientGameTest {
 		// voice chat: the server has it, this game hasn't
 		if (FabricLoader.getInstance().isModLoaded("voicechat")) return;
 		ServerData there = new ServerData("Friends", "localhost:25", ServerData.Type.OTHER);
+		c.runOnClient(mc -> mc.gui.toastManager().clear());
 		c.runOnClient(mc -> Talk.pretend(there));
 		c.waitTicks(5);
 		c.takeScreenshot("talk-offer");
+		// most servers for friends bring this message along, right when you join
+		c.runOnClient(mc -> SystemToast.add(mc.gui.toastManager(), SystemToast.SystemToastId.UNSECURE_SERVER_WARNING, Component.translatable("multiplayer.unsecureserver.toast.title"),
+				Component.translatable("multiplayer.unsecureserver.toast")));
+		for (int i = 0; i < 6; i++) {
+			sleep(250);
+			c.waitTicks(4);
+		}
+		c.takeScreenshot("talk-offer-low");
+		c.runOnClient(mc -> mc.gui.toastManager().clear());
 		c.runOnClient(mc -> PauseMenu.pretend = there);
 		c.runOnClient(mc -> PauseMenu.pretendOn = List.of(new PlayerInfo(new GameProfile(new UUID(1, 1), "Player0"), false), new PlayerInfo(new GameProfile(new UUID(2, 2), "Maple"), false)));
 		c.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
