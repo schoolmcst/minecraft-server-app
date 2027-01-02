@@ -1,0 +1,448 @@
+signed in as Player0
+  2%  Looking up what Minecraft 26.4.1 needs
+  5%  Getting oxygen client
+  5%  Getting fabric api
+  5%  Getting sodium
+  5%  Getting iris
+  5%  Getting lithium
+  5%  Getting ferritecore
+  5%  Getting modernfix
+  5%  Getting entityculling
+  5%  Getting ImmediatelyFast Fabric
+  5%  Getting BadOptimizations
+ 95%  Adding it to Minecraft
+100%  Ready
+  1%  Looking up what Minecraft 26.4.1 needs
+ 25%  Getting Minecraft 26.4.1
+ 50%  Getting sounds and pictures
+100%  Starting Minecraft 26.4.1
+started 9248
+  <log4j:Event logger="FabricLoader/GameProvider" timestamp="1798856796863" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Loading Minecraft 26.4.1 with Fabric Loader 0.20.1]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mappings" timestamp="1798856796867" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Mappings not present!]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader" timestamp="1798856797173" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Loading 64 mods:
+	- badoptimizations 3.0.2
+	- entityculling 1.12.3
+	   |-- transition 1.0.29
+	   \-- trender 1.0.18
+	- fabric-api 0.170.1+26.4.1
+	   |-- fabric-advancement-api-v1 1.0.12+d014d2f6ed
+	   |-- fabric-api-base 2.2.0+d014d2f6ed
+	   |-- fabric-api-lookup-api-v1 2.0.32+d014d2f6ed
+	   |-- fabric-biome-api-v1 20.2.12+d014d2f6ed
+	   |-- fabric-block-api-v1 3.2.1+d014d2f6ed
+	   |-- fabric-block-getter-api-v2 2.0.16+d014d2f6ed
+	   |-- fabric-command-api-v2 4.0.6+d014d2f6ed
+	   |-- fabric-content-registries-v0 16.0.3+d014d2f6ed
+	   |-- fabric-convention-tags-v2 4.12.6+a5185b5eed
+	   |-- fabric-crash-report-info-v1 1.0.12+d014d2f6ed
+	   |-- fabric-creative-tab-api-v1 5.0.33+d014d2f6ed
+	   |-- fabric-data-attachment-api-v1 2.2.56+d014d2f6ed
+	   |-- fabric-data-generation-api-v1 28.0.18+a5185b5eed
+	   |-- fabric-debug-api-v1 1.0.13+d014d2f6ed
+	   |-- fabric-dimensions-v1 5.1.30+d014d2f6ed
+	   |-- fabric-entity-events-v1 6.0.12+d014d2f6ed
+	   |-- fabric-events-interaction-v0 5.3.24+d014d2f6ed
+	   |-- fabric-game-rule-api-v1 5.0.5+d014d2f6ed
+	   |-- fabric-item-api-v1 15.0.7+d014d2f6ed
+	   |-- fabric-key-mapping-api-v1 2.1.5+d014d2f6ed
+	   |-- fabric-lifecycle-events-v1 4.1.16+d014d2f6ed
+	   |-- fabric-loot-api-v3 4.0.20+d014d2f6ed
+	   |-- fabric-menu-api-v1 2.0.51+d014d2f6ed
+	   |-- fabric-message-api-v1 7.1.5+d014d2f6ed
+	   |-- fabric-mod-protocol-api-v1 1.0.7+d014d2f6ed
+	   |-- fabric-model-loading-api-v1 8.1.7+d014d2f6ed
+	   |-- fabric-networking-api-v1 6.4.11+d014d2f6ed
+	   |-- fabric-object-builder-api-v1 25.0.21+d014d2f6ed
+	   |-- fabric-particles-v1 5.0.43+d014d2f6ed
+	   |-- fabric-permission-api-v1 2.0.7+d014d2f6ed
+	   |-- fabric-recipe-api-v1 10.0.26+d014d2f6ed
+	   |-- fabric-registry-sync-v0 8.1.17+67194773ed
+	   |-- fabric-renderer-api-v1 18.0.6+d014d2f6ed
+	   |-- fabric-renderer-indigo 10.0.6+d014d2f6ed
+	   |-- fabric-rendering-fluids-v1 7.0.3+d014d2f6ed
+	   |-- fabric-rendering-v1 30.0.4+d014d2f6ed
+	   |-- fabric-resource-conditions-api-v1 7.0.4+d014d2f6ed
+	   |-- fabric-resource-loader-v0 3.3.37+4fc5413fed
+	   |-- fabric-resource-loader-v1 3.1.9+d014d2f6ed
+	   |-- fabric-screen-api-v1 6.0.9+d014d2f6ed
+	   |-- fabric-serialization-api-v1 2.0.14+d014d2f6ed
+	   |-- fabric-sound-api-v1 2.0.12+d014d2f6ed
+	   |-- fabric-tag-api-v1 2.1.21+d014d2f6ed
+	   |-- fabric-transfer-api-v1 8.0.41+d014d2f6ed
+	   \-- fabric-transitive-access-wideners-v1 9.0.9+d014d2f6ed
+	- fabricloader 0.20.1
+	   \-- mixinextras 0.5.5
+	- ferritecore 9.0.0
+	- immediatelyfast 1.18.1+26.4.1
+	- iris 1.12.5+mc26.4.1
+	   |-- io_github_douira_glsl-transformer 3.0.0-pre3
+	   |-- org_anarres_jcpp 1.4.14
+	   \-- org_antlr_antlr4-runtime 4.13.1
+	- java 25
+	- lithium 0.27.1+mc26.4
+	- minecraft 26.4.1
+	- modernfix 5.29.1-build.2+mc26.4.1
+	- oxygen 1.1.1
+	- sodium 0.9.4+mc26.4]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798856797381" level="INFO" thread="main">
+    <log4j:Message><![CDATA[SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/D:/a/_temp/Zo%c3%a9%20direct/.minecraft/libraries/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797671" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Config version: 6]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797672" level="INFO" thread="main">
+    <log4j:Message><![CDATA[BadOptimizations config dump:]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797672" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_toast_optimizations: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797672" level="INFO" thread="main">
+    <log4j:Message><![CDATA[ignore_mod_incompatibilities: false]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797673" level="INFO" thread="main">
+    <log4j:Message><![CDATA[lightmap_time_change_needed_for_update: 80]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797673" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_lightmap_caching: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797673" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_particle_manager_optimization: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797674" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_entity_renderer_caching: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797675" level="INFO" thread="main">
+    <log4j:Message><![CDATA[log_config: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797675" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_remove_redundant_fov_calculations: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797676" level="INFO" thread="main">
+    <log4j:Message><![CDATA[config_version: 6]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797676" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_sky_angle_caching_in_worldrenderer: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797676" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_block_entity_renderer_caching: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797677" level="INFO" thread="main">
+    <log4j:Message><![CDATA[skycolor_time_change_needed_for_update: 3]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797677" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_entity_flag_caching: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797677" level="INFO" thread="main">
+    <log4j:Message><![CDATA[ignore_mod_cache_hooks: false]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797678" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_debug_renderer_disable_if_not_needed: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797678" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_sky_color_caching: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797678" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_remove_tutorial_if_not_demo: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798856797679" level="INFO" thread="main">
+    <log4j:Message><![CDATA[show_f3_text: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798856797684" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'entityculling.refmap.mixins.json' for entityculling.mixins.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798856798074" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798856798074" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris-fabric.refmap.json' for mixins.iris.fabric.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798856798075" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.vertexformat.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798856798075" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.bettermipmaps.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798856798076" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.compat.sodium.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798856798077" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.fixes.maxfpscrash.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Lithium" timestamp="1798856798097" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Loaded configuration file for Lithium: 169 options available, 0 override(s) found.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="ModernFix" timestamp="1798856798285" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Loaded configuration file for ModernFix 5.29.1-build.2+mc26.4.1: 67 options available, 0 override(s) found]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="ModernFix" timestamp="1798856798288" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Applying Nashorn fix]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="ModernFix" timestamp="1798856798289" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Configuring Minecraft's max.bg.threads option with 1 threads]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium" timestamp="1798856798298" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Loaded configuration file for Sodium: 37 options available, 1 override(s) found]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium" timestamp="1798856799311" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Force-disabling mixin 'features.render.world.sky.LevelRendererMixin' as rule 'mixin.features.render.world.sky' (added by mods [iris]) disables it and children]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium-GraphicsAdapterProbe" timestamp="1798856799559" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Searching for graphics cards...]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium-GraphicsAdapterProbe" timestamp="1798856799845" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Could not find any graphics adapters! Probably the device is not on a bus we can probe, or there are no devices supporting 3D acceleration.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/MixinExtras|Service" timestamp="1798856799856" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.server.Bootstrap" timestamp="1798856802983" level="INFO" thread="main">
+    <log4j:Message><![CDATA[ModernFix reached bootstrap stage (7.426 s after launch)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.datafixers.DataFixerBuilder" timestamp="1798856803036" level="INFO" thread="Datafixer Bootstrap #0">
+    <log4j:Message><![CDATA[313 Datafixer optimizations took 1390 milliseconds]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798856804734" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Method overwrite conflict for getTemperature in modernfix-modernfix.mixins.json:perf.remove_biome_temperature_cache.BiomeMixin from mod modernfix, previously written by net.caffeinemc.mods.lithium.mixin.world.temperature_cache.BiomeMixin. Skipping method.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.server.Bootstrap" timestamp="1798856808711" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Vanilla bootstrap took 5726 milliseconds]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.authlib.services.MinecraftServicesDiscoveryService" timestamp="1798856809540" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.Minecraft" timestamp="1798856809561" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Setting user: Player0]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.Minecraft" timestamp="1798856809967" level="ERROR" thread="Download-2">
+    <log4j:Message><![CDATA[Failed to fetch user properties]]></log4j:Message>
+    <log4j:Throwable><![CDATA[com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+	at knot//com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:67)
+	at knot//com.mojang.authlib.services.MinecraftServicesUserApiService.fetchProperties(MinecraftServicesUserApiService.java:165)
+	at knot//net.minecraft.client.Minecraft.lambda$new$1(Minecraft.java:455)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=ErrorResponse[path=/player/attributes, error=null, errorMessage=null, details=null]]
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.buildHttpException(MinecraftClient.java:186)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readServiceResponse(MinecraftClient.java:163)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.getWithEtag(MinecraftClient.java:101)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:85)
+	at knot//com.mojang.authlib.services.MinecraftServicesUserApiService.fetchProperties(MinecraftServicesUserApiService.java:115)
+	... 5 more
+]]></log4j:Throwable>
+  </log4j:Event>
+  <log4j:Event logger="net.fabricmc.fabric.impl.client.indigo.Indigo" timestamp="1798856810140" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[[Indigo] Different rendering plugin detected; not applying Indigo.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.server.LoggedPrintStream" timestamp="1798856812909" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[[STDOUT]: [TRender] Initializing Client...]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.Minecraft" timestamp="1798856813237" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Backend library: LWJGL version 3.4.3-snapshot]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.blaze3d.platform.SdlDebug" timestamp="1798856813275" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[SDL [SYSTEM]: App name: Minecraft]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.blaze3d.platform.SdlDebug" timestamp="1798856813275" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[SDL [SYSTEM]: App version: 26.4.1]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.blaze3d.platform.SdlDebug" timestamp="1798856813276" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[SDL [SYSTEM]: App ID: com.mojang.minecraft]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.blaze3d.platform.SdlDebug" timestamp="1798856813276" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[SDL [SYSTEM]: SDL revision: SDL-3.4.14-62f10da]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798856813299" level="WARN" thread="ForkJoinPool.commonPool-worker-1">
+    <log4j:Message><![CDATA[[Iris Update Check] This version doesn't have an update index, skipping.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.Minecraft" timestamp="1798856813338" level="ERROR" thread="Render thread">
+    <log4j:Message><![CDATA[Failed to create backend Vulkan]]></log4j:Message>
+    <log4j:Throwable><![CDATA[com.mojang.renderpearl.api.device.BackendCreationException: Vulkan is not supported: Installed Vulkan doesn't implement the VK_KHR_surface extension
+	at knot//com.mojang.renderpearl.backend.vulkan.VulkanBackend.loadLibrary(VulkanBackend.java:77)
+	at knot//net.minecraft.client.Minecraft.<init>(Minecraft.java:522)
+	at knot//net.minecraft.client.main.Main.main(Main.java:276)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+]]></log4j:Throwable>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798856813611" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Debug functionality is disabled.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798856813612" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OpenGL 4.5 detected, enabling DSA.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798856813635" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Shaders are disabled because no valid shaderpack is selected]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="ImmediatelyFast" timestamp="1798856813636" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Initializing ImmediatelyFast 1.18.1+26.4.1 on llvmpipe (LLVM 23.1.8, 256 bits) (Mesa) with OpenGL 4.6 (Core Profile) Mesa 26.3.3 (git-d49ebef131)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.Minecraft" timestamp="1798856813636" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Using graphics backend OpenGL, using drivers: 4.6 (Core Profile) Mesa 26.3.3 (git-d49ebef131)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.Minecraft" timestamp="1798856813636" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Using graphics device: llvmpipe (LLVM 23.1.8, 256 bits) (Mesa)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.Minecraft" timestamp="1798856813637" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Using graphics device extensions: GL_ARB_multi_draw_indirect, GL_ARB_buffer_storage, GL_ARB_shader_draw_parameters, GL_ARB_base_instance, GL_KHR_debug, GL_ARB_draw_indirect, GL_ARB_clip_control, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.blaze3d.platform.Window" timestamp="1798856813665" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created window using SDL video driver: windows]]></log4j:Message>
+  </log4j:Event>
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::putFloat has been called by net.caffeinemc.mods.sodium.api.memory.MemoryIntrinsics (file:/D:/a/_temp/Zoé%20direct/.minecraft/oxygen/26.4.1/mods/sodium-fabric-0.9.4+mc26.4.jar)
+WARNING: Please consider reporting this to the maintainers of class net.caffeinemc.mods.sodium.api.memory.MemoryIntrinsics
+WARNING: sun.misc.Unsafe::putFloat will be removed in a future release
+  <log4j:Event logger="Iris" timestamp="1798856814234" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Hardware information:]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798856814261" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[CPU: 4x AMD EPYC 7763 64-Core Processor ]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798856814262" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[GPU: llvmpipe (LLVM 23.1.8, 256 bits) (OpenGL 4.6 (Core Profile) Mesa 26.3.3 (git-d49ebef131))]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798856814262" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OS: Windows Server 2025 (10.0)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.realmsclient.client.RealmsClient" timestamp="1798856814456" level="INFO" thread="Download-2">
+    <log4j:Message><![CDATA[Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: …]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.realmsclient.client.RealmsClient" timestamp="1798856814457" level="ERROR" thread="Download-2">
+    <log4j:Message><![CDATA[Failed to fetch Realms feature flags]]></log4j:Message>
+    <log4j:Throwable><![CDATA[com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: …'
+	at knot//com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:703)
+	at knot//com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:674)
+	at knot//com.mojang.realmsclient.client.RealmsClient.fetchFeatureFlags(RealmsClient.java:222)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+]]></log4j:Throwable>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.server.packs.resources.ReloadableResourceManager" timestamp="1798856814781" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Reloading ResourceManager: vanilla, vanilla, entityculling, fabric-advancement-api-v1, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-getter-api-v2, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-creative-tab-api-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-debug-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-item-api-v1, fabric-key-mapping-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v3, fabric-menu-api-v1, fabric-message-api-v1, fabric-mod-protocol-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-permission-api-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, immediatelyfast, iris, lithium, modernfix, oxygen, sodium, trender]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium-GlSurface" timestamp="1798856815909" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Thread[#3,Render thread,5,main]]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium-GlSurface" timestamp="1798856815910" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OpenGL Vendor: Mesa]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium-GlSurface" timestamp="1798856815911" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OpenGL Renderer: llvmpipe (LLVM 23.1.8, 256 bits)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium-GlSurface" timestamp="1798856815911" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OpenGL Version: 4.6 (Core Profile) Mesa 26.3.3 (git-d49ebef131)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.gui.font.providers.UnihexProvider" timestamp="1798856816116" level="INFO" thread="Worker-ResourceReload-0">
+    <log4j:Message><![CDATA[Found unifont_all_no_pua-17.0.01.hex, loading]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="OXYGEN" timestamp="1798856816374" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OXYGEN screen GenericMessageScreen 427x240 | Loading Minecraft @213,132]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.gui.font.providers.UnihexProvider" timestamp="1798856816602" level="INFO" thread="Worker-ResourceReload-0">
+    <log4j:Message><![CDATA[Found unifont_jp_patch-17.0.01.hex, loading]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.authlib.services.signaling.MinecraftServicesSignalingService" timestamp="1798856817373" level="WARN" thread="Signaling">
+    <log4j:Message><![CDATA[Signaling authentication rejected; reconnect disabled for this service]]></log4j:Message>
+    <log4j:Throwable><![CDATA[java.util.concurrent.CompletionException: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=null]
+	at java.base/java.util.concurrent.CompletableFuture.wrapInCompletionException(CompletableFuture.java:323)
+	at java.base/java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:359)
+	at java.base/java.util.concurrent.CompletableFuture.completeThrowable(CompletableFuture.java:364)
+	at java.base/java.util.concurrent.CompletableFuture$UniApply.tryFire(CompletableFuture.java:670)
+	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:531)
+	at java.base/java.util.concurrent.CompletableFuture.postFire(CompletableFuture.java:635)
+	at java.base/java.util.concurrent.CompletableFuture$UniWhenComplete.tryFire(CompletableFuture.java:865)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.exec(CompletableFuture.java:504)
+	at java.base/java.util.concurrent.ForkJoinTask.doExec(ForkJoinTask.java:511)
+	at java.base/java.util.concurrent.ForkJoinPool$WorkQueue.topLevelExec(ForkJoinPool.java:1450)
+	at java.base/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2019)
+	at java.base/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)
+Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=null]
+	at knot//com.mojang.authlib.services.signaling.MinecraftServicesSignalingService.lambda$fetchConfiguration$2(MinecraftServicesSignalingService.java:332)
+	at java.base/java.util.concurrent.CompletableFuture$UniApply.tryFire(CompletableFuture.java:667)
+	... 8 more
+]]></log4j:Throwable>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.gui.font.providers.UnihexProvider" timestamp="1798856818491" level="INFO" thread="Worker-ResourceReload-0">
+    <log4j:Message><![CDATA[Found unifont_pua-17.0.01.hex, loading]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.sounds.SoundEngine" timestamp="1798856820154" level="ERROR" thread="Render thread">
+    <log4j:Message><![CDATA[Error starting SoundSystem. Turning off sounds & music]]></log4j:Message>
+    <log4j:Throwable><![CDATA[java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:274)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:149)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:120)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:109)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:113)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:40)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.lambda$reload$1(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.lambda$prepareTasks$3(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:174)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:148)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:128)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1260)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:983)
+	at knot//net.minecraft.client.main.Main.main(Main.java:290)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+]]></log4j:Throwable>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820160" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820283" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820285" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820288" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820314" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820317" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820321" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820730" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820763" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820781" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820787" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.client.renderer.texture.TextureAtlas" timestamp="1798856820794" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="OXYGEN" timestamp="1798856822329" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OXYGEN screen AccessibilityOnboardingScreen 427x240 | Welcome to Minecraft!
+
+Would you like to enable the Narrator or visit the Accessibility Settings? @213,117 | Narrator: OFF @134,161 | Music & Sounds... @292,161 | Accessibility Settings... @134,189 | Language... @292,189 | Continue @213,224]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="ModernFix" timestamp="1798856824420" level="WARN" thread="Render thread">
+    <log4j:Message><![CDATA[Game took 28.863 seconds to start]]></log4j:Message>
+  </log4j:Event>
+ended with 1

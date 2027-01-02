@@ -1,0 +1,450 @@
+signed in as Player0
+  2%  Looking up what Minecraft 1.21.11 needs
+  5%  Getting fabric api
+ 24%  Getting sodium
+ 39%  Getting iris
+ 61%  Getting lithium
+ 69%  Getting ferritecore
+ 69%  Getting modernfix
+ 74%  Getting entityculling
+ 86%  Getting ImmediatelyFast Fabric
+ 89%  Getting BadOptimizations
+ 90%  Getting krypton
+ 95%  Adding it to Minecraft
+100%  Ready
+  1%  Looking up what Minecraft 1.21.11 needs
+  2%  Getting Java for this version (only the first time)
+ 25%  Getting Minecraft 1.21.11
+ 50%  Getting sounds and pictures
+100%  Starting Minecraft 1.21.11
+started 6667
+  <log4j:Event logger="FabricLoader/GameProvider" timestamp="1798857051007" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Loading Minecraft 1.21.11 with Fabric Loader 0.20.1]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/GameRemap" timestamp="1798857051009" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Fabric is preparing JARs on first launch, this may take a few seconds...]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader" timestamp="1798857051223" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Loading 64 mods:
+	- badoptimizations 3.0.3
+	- entityculling 1.12.3
+	   |-- transition 1.0.29
+	   \-- trender 1.0.18
+	- fabric-api 0.141.7+1.21.11
+	   |-- fabric-api-base 1.0.5+4ebb5c083e
+	   |-- fabric-api-lookup-api-v1 1.6.114+20dc27073e
+	   |-- fabric-biome-api-v1 17.1.1+4fc5413f3e
+	   |-- fabric-block-api-v1 1.1.10+4ebb5c083e
+	   |-- fabric-block-view-api-v2 1.0.39+4ebb5c083e
+	   |-- fabric-command-api-v2 2.4.7+6b42a6003e
+	   |-- fabric-content-registries-v0 10.2.15+4fc5413f3e
+	   |-- fabric-convention-tags-v1 2.1.55+7f945d5b3e
+	   |-- fabric-convention-tags-v2 2.17.3+8ef948ba3e
+	   |-- fabric-crash-report-info-v1 0.3.23+4ebb5c083e
+	   |-- fabric-data-attachment-api-v1 1.8.49+eed0806f3e
+	   |-- fabric-data-generation-api-v1 23.5.1+88d7da613e
+	   |-- fabric-dimensions-v1 4.0.28+4fc5413f3e
+	   |-- fabric-entity-events-v1 3.1.1+1d0ab4303e
+	   |-- fabric-events-interaction-v0 4.1.1+3b89ecf63e
+	   |-- fabric-game-rule-api-v1 2.0.3+4fc5413f3e
+	   |-- fabric-item-api-v1 11.6.1+67f17bb43e
+	   |-- fabric-item-group-api-v1 4.2.37+4fc5413f3e
+	   |-- fabric-key-binding-api-v1 1.1.7+4fc5413f3e
+	   |-- fabric-lifecycle-events-v1 2.6.15+4ebb5c083e
+	   |-- fabric-loot-api-v2 3.0.74+3f89f5a53e
+	   |-- fabric-loot-api-v3 2.0.21+78c8b4663e
+	   |-- fabric-message-api-v1 6.1.12+4ebb5c083e
+	   |-- fabric-model-loading-api-v1 6.0.15+4fc5413f3e
+	   |-- fabric-networking-api-v1 5.1.6+6b6d71a53e
+	   |-- fabric-object-builder-api-v1 21.1.41+4fc5413f3e
+	   |-- fabric-particles-v1 4.2.12+4fc5413f3e
+	   |-- fabric-recipe-api-v1 8.2.4+4ebb5c083e
+	   |-- fabric-registry-sync-v0 6.2.6+1718722b3e
+	   |-- fabric-renderer-api-v1 8.0.3+f4ffd2e53e
+	   |-- fabric-renderer-indigo 5.0.3+f4ffd2e53e
+	   |-- fabric-rendering-fluids-v1 3.1.43+4ebb5c083e
+	   |-- fabric-rendering-v1 16.2.10+0290ad933e
+	   |-- fabric-resource-conditions-api-v1 5.0.35+4fc5413f3e
+	   |-- fabric-resource-loader-v0 3.3.5+4fc5413f3e
+	   |-- fabric-resource-loader-v1 1.0.11+41ac47f03e
+	   |-- fabric-screen-api-v1 3.1.7+4ebb5c083e
+	   |-- fabric-screen-handler-api-v1 1.3.162+4fc5413f3e
+	   |-- fabric-serialization-api-v1 1.0.5+4ebb5c083e
+	   |-- fabric-sound-api-v1 1.0.51+4fc5413f3e
+	   |-- fabric-tag-api-v1 1.3.1+88d7da613e
+	   |-- fabric-transfer-api-v1 6.0.25+4fc5413f3e
+	   \-- fabric-transitive-access-wideners-v1 7.1.0+014c8cec3e
+	- fabricloader 0.20.1
+	   \-- mixinextras 0.5.5
+	- ferritecore 8.2.0
+	- immediatelyfast 1.14.5+1.21.11
+	   \-- net_lenni0451_reflect 1.6.2
+	- iris 1.10.8+mc1.21.11
+	   |-- io_github_douira_glsl-transformer 3.0.0-pre3
+	   |-- org_anarres_jcpp 1.4.14
+	   \-- org_antlr_antlr4-runtime 4.13.1
+	- java 21
+	- krypton 0.2.10
+	   \-- com_velocitypowered_velocity-native 3.4.0-SNAPSHOT
+	- lithium 0.21.4+mc1.21.11
+	- minecraft 1.21.11
+	- modernfix 5.26.3-build.2
+	- sodium 0.8.14+mc1.21.11]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798857051306" level="INFO" thread="main">
+    <log4j:Message><![CDATA[SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/tmp/chain/Zoe%20direct/.minecraft/libraries/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051479" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Config version: 6]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051480" level="INFO" thread="main">
+    <log4j:Message><![CDATA[BadOptimizations config dump:]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051481" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_toast_optimizations: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051484" level="INFO" thread="main">
+    <log4j:Message><![CDATA[ignore_mod_incompatibilities: false]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051484" level="INFO" thread="main">
+    <log4j:Message><![CDATA[lightmap_time_change_needed_for_update: 80]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051484" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_lightmap_caching: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051484" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_particle_manager_optimization: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051484" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_entity_renderer_caching: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051484" level="INFO" thread="main">
+    <log4j:Message><![CDATA[log_config: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051485" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_remove_redundant_fov_calculations: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051485" level="INFO" thread="main">
+    <log4j:Message><![CDATA[config_version: 6]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051485" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_sky_angle_caching_in_worldrenderer: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051485" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_block_entity_renderer_caching: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051485" level="INFO" thread="main">
+    <log4j:Message><![CDATA[skycolor_time_change_needed_for_update: 3]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051486" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_entity_flag_caching: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051486" level="INFO" thread="main">
+    <log4j:Message><![CDATA[ignore_mod_cache_hooks: false]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051486" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_debug_renderer_disable_if_not_needed: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051487" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_sky_color_caching: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051487" level="INFO" thread="main">
+    <log4j:Message><![CDATA[enable_remove_tutorial_if_not_demo: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="BadOptimizations" timestamp="1798857051487" level="INFO" thread="main">
+    <log4j:Message><![CDATA[show_f3_text: true]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798857051575" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798857051576" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris-fabric.refmap.json' for mixins.iris.fabric.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798857051576" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.fantastic.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798857051576" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.vertexformat.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798857051577" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.bettermipmaps.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798857051577" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.compat.sodium.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798857051578" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Reference map 'iris.refmap.json' for mixins.iris.fixes.maxfpscrash.json could not be read. If this is a development environment you can ignore this message]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Lithium" timestamp="1798857051598" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Loaded configuration file for Lithium: 171 options available, 0 override(s) found.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="ModernFix" timestamp="1798857051720" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Loaded configuration file for ModernFix 5.26.3-build.2: 60 options available, 0 override(s) found]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="ModernFix" timestamp="1798857051721" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Applying Nashorn fix]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium" timestamp="1798857051731" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Loaded configuration file for Sodium: 36 options available, 1 override(s) found]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium" timestamp="1798857052618" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Force-disabling mixin 'features.render.world.sky.LevelRendererMixin' as rule 'mixin.features.render.world.sky' (added by mods [iris]) disables it and children]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium-GraphicsAdapterProbe" timestamp="1798857052772" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Searching for graphics cards...]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium-GraphicsAdapterProbe" timestamp="1798857052775" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Could not find any graphics adapters! Probably the device is not on a bus we can probe, or there are no devices supporting 3D acceleration.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium-Workarounds" timestamp="1798857052779" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Sodium has applied one or more workarounds to prevent crashes or other issues on your system: [NO_ERROR_CONTEXT_UNSUPPORTED]]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Sodium-Workarounds" timestamp="1798857052779" level="WARN" thread="main">
+    <log4j:Message><![CDATA[This is not necessarily an issue, but it may result in certain features or optimizations being disabled. You can sometimes fix these issues by upgrading your graphics driver.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/MixinExtras|Service" timestamp="1798857052974" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.datafixers.DataFixerBuilder" timestamp="1798857054562" level="INFO" thread="Datafixer Bootstrap">
+    <log4j:Message><![CDATA[287 Datafixer optimizations took 584 milliseconds]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="FabricLoader/Mixin" timestamp="1798857055922" level="WARN" thread="main">
+    <log4j:Message><![CDATA[Method overwrite conflict for method_21740 in modernfix-common.mixins.json:perf.remove_biome_temperature_cache.BiomeMixin from mod modernfix, previously written by net.caffeinemc.mods.lithium.mixin.world.temperature_cache.BiomeMixin. Skipping method.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_2966" timestamp="1798857059010" level="INFO" thread="main">
+    <log4j:Message><![CDATA[Vanilla bootstrap took 4353 milliseconds]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService" timestamp="1798857059352" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_310" timestamp="1798857059382" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Setting user: Player0]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="me.steinborn.krypton.mod.shared.KryptonSharedInitializer" timestamp="1798857059630" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Compression will use libdeflate (Linux x86_64), encryption will use OpenSSL 3.x.x (Linux x86_64)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.fabricmc.fabric.impl.client.indigo.Indigo" timestamp="1798857059777" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[[Indigo] Different rendering plugin detected; not applying Indigo.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="me.steinborn.krypton.mod.client.KryptonClientInitializer" timestamp="1798857059785" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Krypton is now accelerating your Minecraft client's networking stack 🚀]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="me.steinborn.krypton.mod.client.KryptonClientInitializer" timestamp="1798857059786" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Note that Krypton is most effective on servers, not the client.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_310" timestamp="1798857060090" level="ERROR" thread="Download-2">
+    <log4j:Message><![CDATA[Failed to fetch user properties]]></log4j:Message>
+    <log4j:Throwable><![CDATA[com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+	at knot//com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:59)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:150)
+	at knot//net.minecraft.class_310.method_55608(class_310.java:457)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1768)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=ErrorResponse[path=/player/attributes, error=null, errorMessage=null, details=null]]
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readInputStream(MinecraftClient.java:103)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:56)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:121)
+	... 5 more
+]]></log4j:Throwable>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_2983" timestamp="1798857060750" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[[STDOUT]: [TRender] Initializing Client...]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_310" timestamp="1798857061013" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Backend library: LWJGL version 3.3.3-snapshot]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798857061370" level="WARN" thread="ForkJoinPool.commonPool-worker-1">
+    <log4j:Message><![CDATA[[Iris Update Check] This version doesn't have an update index, skipping.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="ImmediatelyFast" timestamp="1798857061773" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Initializing ImmediatelyFast 1.14.5+1.21.11 on llvmpipe (LLVM 20.1.2, 256 bits) (Mesa) with OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="ImmediatelyFast" timestamp="1798857061774" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Found Iris 1.10.8+mc1.21.11. Enabling compatibility.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798857061830" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Debug functionality is disabled.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798857061832" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OpenGL 4.5 detected, enabling DSA.]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798857061848" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Shaders are disabled because no valid shaderpack is selected]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.blaze3d.systems.RenderSystem" timestamp="1798857061849" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OpenGL Vendor: Mesa]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.blaze3d.systems.RenderSystem" timestamp="1798857061849" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OpenGL Renderer: llvmpipe (LLVM 20.1.2, 256 bits)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.blaze3d.systems.RenderSystem" timestamp="1798857061849" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OpenGL Version: 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_310" timestamp="1798857061887" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Using optional rendering extensions: GL_ARB_buffer_storage, GL_KHR_debug, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798857062358" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Hardware information:]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798857062359" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[CPU: 4x INTEL(R) XEON(R) PLATINUM 8573C]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798857062359" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[GPU: llvmpipe (LLVM 20.1.2, 256 bits) (Supports OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="Iris" timestamp="1798857062359" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[OS: Linux (7.0.0-1020-azure)]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_4341" timestamp="1798857062540" level="INFO" thread="Download-1">
+    <log4j:Message><![CDATA[Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: …]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_4341" timestamp="1798857062540" level="ERROR" thread="Download-1">
+    <log4j:Message><![CDATA[Failed to fetch Realms feature flags]]></log4j:Message>
+    <log4j:Throwable><![CDATA[net.minecraft.class_4355: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: …'
+	at knot//net.minecraft.class_4341.method_20998(class_4341.java:526)
+	at knot//net.minecraft.class_4341.method_68466(class_4341.java:186)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1768)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+]]></log4j:Throwable>
+  </log4j:Event>
+  <log4j:Event logger="com.mojang.text2speech.Narrator" timestamp="1798857062554" level="ERROR" thread="Render thread">
+    <log4j:Message><![CDATA[Error while loading the narrator]]></log4j:Message>
+    <log4j:Throwable><![CDATA[com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
+	at knot//com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:81)
+	at knot//com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18)
+	at knot//com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41)
+	at knot//net.minecraft.class_333.<init>(class_333.java:20)
+	at knot//net.minecraft.class_310.<init>(class_310.java:702)
+	at knot//net.minecraft.client.main.Main.main(Main.java:234)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+Caused by: java.lang.UnsatisfiedLinkError: Unable to load library 'flite':
+libflite.so: cannot open shared object file: No such file or directory
+libflite.so: cannot open shared object file: No such file or directory
+Native library (linux-x86-64/libflite.so) not found in resource path (/tmp/chain/Zoe direct/.minecraft/libraries/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/at/yawk/lz4/lz4-java/1.8.1/lz4-java-1.8.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/azure/azure-json/1.4.0/azure-json-1.4.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/google/code/gson/gson/2.13.2/gson-2.13.2.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/google/guava/guava/33.5.0-jre/guava-33.5.0-jre.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/ibm/icu/icu4j/77.1/icu4j-77.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/microsoft/azure/msal4j/1.23.1/msal4j-1.23.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/authlib/7.0.61/authlib-7.0.61.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/blocklist/1.0.10/blocklist-1.0.10.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/datafixerupper/9.0.19/datafixerupper-9.0.19.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/jtracy/1.0.37/jtracy-1.0.37.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/jtracy/1.0.37/jtracy-1.0.37-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/logging/1.6.11/logging-1.6.11.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/patchy/2.2.10/patchy-2.2.10.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/text2speech/1.18.11/text2speech-1.18.11.jar:/tmp/chain/Zoe direct/.minecraft/libraries/commons-codec/commons-codec/1.19.0/commons-codec-1.19.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-buffer/4.2.7.Final/netty-buffer-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-codec-base/4.2.7.Final/netty-codec-base-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-codec-compression/4.2.7.Final/netty-codec-compression-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-codec-http/4.2.7.Final/netty-codec-http-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-common/4.2.7.Final/netty-common-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-handler/4.2.7.Final/netty-handler-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-resolver/4.2.7.Final/netty-resolver-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport-classes-epoll/4.2.7.Final/netty-transport-classes-epoll-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport-classes-kqueue/4.2.7.Final/netty-transport-classes-kqueue-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport-native-epoll/4.2.7.Final/netty-transport-native-epoll-4.2.7.Final-linux-aarch_64.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport-native-epoll/4.2.7.Final/netty-transport-native-epoll-4.2.7.Final-linux-x86_64.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport-native-unix-common/4.2.7.Final/netty-transport-native-unix-common-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport/4.2.7.Final/netty-transport-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/apache/commons/commons-lang3/3.19.0/commons-lang3-3.19.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/apache/logging/log4j/log4j-api/2.25.2/log4j-api-2.25.2.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/apache/logging/log4j/log4j-core/2.25.2/log4j-core-2.25.2.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/apache/logging/log4j/log4j-slf4j2-impl/2.25.2/log4j-slf4j2-impl-2.25.2.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/jcraft/jorbis/0.0.17/jorbis-0.0.17.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/joml/joml/1.10.8/joml-1.10.8.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar:/tmp/chain/Zoe direct/.minecraft/versions/1.21.11/1.21.11.jar)
+	at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:325)
+	at knot//com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481)
+	at knot//com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423)
+	at knot//com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:79)
+	... 8 more
+	Suppressed: java.lang.UnsatisfiedLinkError: libflite.so: cannot open shared object file: No such file or directory
+		at knot//com.sun.jna.Native.open(Native Method)
+		at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:213)
+		... 11 more
+	Suppressed: java.lang.UnsatisfiedLinkError: libflite.so: cannot open shared object file: No such file or directory
+		at knot//com.sun.jna.Native.open(Native Method)
+		at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:226)
+		... 11 more
+	Suppressed: java.io.IOException: Native library (linux-x86-64/libflite.so) not found in resource path (/tmp/chain/Zoe direct/.minecraft/libraries/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/at/yawk/lz4/lz4-java/1.8.1/lz4-java-1.8.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/azure/azure-json/1.4.0/azure-json-1.4.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/google/code/gson/gson/2.13.2/gson-2.13.2.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/google/guava/guava/33.5.0-jre/guava-33.5.0-jre.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/ibm/icu/icu4j/77.1/icu4j-77.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/microsoft/azure/msal4j/1.23.1/msal4j-1.23.1.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/authlib/7.0.61/authlib-7.0.61.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/blocklist/1.0.10/blocklist-1.0.10.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/datafixerupper/9.0.19/datafixerupper-9.0.19.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/jtracy/1.0.37/jtracy-1.0.37.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/jtracy/1.0.37/jtracy-1.0.37-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/logging/1.6.11/logging-1.6.11.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/patchy/2.2.10/patchy-2.2.10.jar:/tmp/chain/Zoe direct/.minecraft/libraries/com/mojang/text2speech/1.18.11/text2speech-1.18.11.jar:/tmp/chain/Zoe direct/.minecraft/libraries/commons-codec/commons-codec/1.19.0/commons-codec-1.19.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-buffer/4.2.7.Final/netty-buffer-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-codec-base/4.2.7.Final/netty-codec-base-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-codec-compression/4.2.7.Final/netty-codec-compression-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-codec-http/4.2.7.Final/netty-codec-http-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-common/4.2.7.Final/netty-common-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-handler/4.2.7.Final/netty-handler-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-resolver/4.2.7.Final/netty-resolver-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport-classes-epoll/4.2.7.Final/netty-transport-classes-epoll-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport-classes-kqueue/4.2.7.Final/netty-transport-classes-kqueue-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport-native-epoll/4.2.7.Final/netty-transport-native-epoll-4.2.7.Final-linux-aarch_64.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport-native-epoll/4.2.7.Final/netty-transport-native-epoll-4.2.7.Final-linux-x86_64.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport-native-unix-common/4.2.7.Final/netty-transport-native-unix-common-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/io/netty/netty-transport/4.2.7.Final/netty-transport-4.2.7.Final.jar:/tmp/chain/Zoe direct/.minecraft/libraries/it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/apache/commons/commons-lang3/3.19.0/commons-lang3-3.19.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/apache/logging/log4j/log4j-api/2.25.2/log4j-api-2.25.2.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/apache/logging/log4j/log4j-core/2.25.2/log4j-core-2.25.2.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/apache/logging/log4j/log4j-slf4j2-impl/2.25.2/log4j-slf4j2-impl-2.25.2.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/jcraft/jorbis/0.0.17/jorbis-0.0.17.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/joml/joml/1.10.8/joml-1.10.8.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-linux.jar:/tmp/chain/Zoe direct/.minecraft/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar:/tmp/chain/Zoe direct/.minecraft/versions/1.21.11/1.21.11.jar)
+		at knot//com.sun.jna.Native.extractFromResourcePath(Native.java:1141)
+		at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:297)
+		... 11 more
+]]></log4j:Throwable>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_3304" timestamp="1798857062619" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Reloading ResourceManager: vanilla, entityculling, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v1, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-item-api-v1, fabric-item-group-api-v1, fabric-key-binding-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v2, fabric-loot-api-v3, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-screen-handler-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, immediatelyfast, iris, krypton, lithium, modernfix, sodium, trender]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_391" timestamp="1798857063460" level="INFO" thread="Worker-ResourceReload-0">
+    <log4j:Message><![CDATA[Found unifont_pua-17.0.01.hex, loading]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_391" timestamp="1798857063461" level="INFO" thread="Worker-ResourceReload-1">
+    <log4j:Message><![CDATA[Found unifont_all_no_pua-17.0.01.hex, loading]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_391" timestamp="1798857063813" level="INFO" thread="Worker-ResourceReload-1">
+    <log4j:Message><![CDATA[Found unifont_jp_patch-17.0.01.hex, loading]]></log4j:Message>
+  </log4j:Event>
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+  <log4j:Event logger="net.minecraft.class_1140" timestamp="1798857065510" level="ERROR" thread="Render thread">
+    <log4j:Message><![CDATA[Error starting SoundSystem. Turning off sounds & music]]></log4j:Message>
+    <log4j:Throwable><![CDATA[java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//net.minecraft.class_4225.method_38501(class_4225.java:292)
+	at knot//net.minecraft.class_4225.method_19661(class_4225.java:150)
+	at knot//net.minecraft.class_1140.method_4846(class_1140.java:119)
+	at knot//net.minecraft.class_1140.method_4837(class_1140.java:109)
+	at knot//net.minecraft.class_1144.method_18182(class_1144.java:122)
+	at knot//net.minecraft.class_1144.method_18788(class_1144.java:41)
+	at knot//net.minecraft.class_4080.method_18790(class_4080.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:718)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:482)
+	at knot//net.minecraft.class_4014.method_67574(class_4014.java:59)
+	at knot//net.minecraft.class_1255.method_18859(class_1255.java:169)
+	at knot//net.minecraft.class_4093.method_18859(class_4093.java:23)
+	at knot//net.minecraft.class_1255.method_16075(class_1255.java:143)
+	at knot//net.minecraft.class_1255.method_5383(class_1255.java:124)
+	at knot//net.minecraft.class_310.method_1523(class_310.java:1339)
+	at knot//net.minecraft.class_310.method_1514(class_310.java:966)
+	at knot//net.minecraft.client.main.Main.main(Main.java:250)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+]]></log4j:Throwable>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065512" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065633" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065635" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065663" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065684" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065686" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065911" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065913" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065914" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065915" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065916" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065933" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 1024x512x0 minecraft:textures/atlas/gui.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065950" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065951" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="net.minecraft.class_1059" timestamp="1798857065952" level="INFO" thread="Render thread">
+    <log4j:Message><![CDATA[Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas]]></log4j:Message>
+  </log4j:Event>
+  <log4j:Event logger="ModernFix" timestamp="1798857068626" level="WARN" thread="Render thread">
+    <log4j:Message><![CDATA[Game took 25.326 seconds to start]]></log4j:Message>
+  </log4j:Event>
+ended with 137

@@ -1,0 +1,4 @@
+[2104:2696:0102/023401.197:WARNING:chrome_main_delegate.cc(744)] This is Chrome version 127.0.6533.17 (not a warning)
+[2104:2696:0102/023401.277:WARNING:account_consistency_mode_manager.cc(77)] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[2104:2696:0102/023401.287:WARNING:browser_management_service.cc(128)] EnterpriseLogoUrl fetch failed with error code -1 and MIME type 
+[2104:2696:0102/023413.613:WARNING:pref_notifier_impl.cc(41)] Pref observer for media_router.cast_allow_all_ips found at shutdown.
