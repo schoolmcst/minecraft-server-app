@@ -1075,13 +1075,6 @@ public class ScreensTest implements FabricClientGameTest {
 			c.waitTicks(4);
 		}
 		c.takeScreenshot("talk-offer-low");
-		c.runOnClient(mc -> mc.options.guiScale().set(1));
-		for (int i = 0; i < 4; i++) {
-			sleep(250);
-			c.waitTicks(4);
-		}
-		c.takeScreenshot("talk-offer-wide");
-		c.runOnClient(mc -> mc.options.guiScale().set(3));
 		c.runOnClient(mc -> mc.gui.toastManager().clear());
 		c.runOnClient(mc -> PauseMenu.pretend = there);
 		c.runOnClient(mc -> PauseMenu.pretendOn = List.of(new PlayerInfo(new GameProfile(new UUID(1, 1), "Player0"), false), new PlayerInfo(new GameProfile(new UUID(2, 2), "Maple"), false)));

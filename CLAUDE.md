@@ -256,6 +256,8 @@ you say yes." So `main` was changed too, for exactly this: server app 5.5 (its C
   microphone can still be hit by it until the mod is fixed.
 - **OXYGEN only plays on the newest Minecraft, and servers (Paper) are weeks behind.** That is why the server app has ViaVersion now. The launcher asks a server with the number of the version
   that is chosen, and a server with ViaVersion answers with the same, so it stays with OXYGEN.
+- 1.1.1: a question at the top (`Ui.ask`: voice chat, somebody who wants to play with you) goes below the bars of bosses and the game's own messages at the corner when they would cover it.
+  Those messages are drawn after everything of ours, so `Room.Of.TOASTS` is where they were a frame ago. "Chat messages can't be verified" comes at every join on a server for friends.
 - Tests: `[only friends]`, and "Dances and voice chat on a server" in `chain.py`: two real games see each other dance, and one gets voice chat from the real Modrinth, starts again by itself
   and is connected. Never tested: a real Paper server (its terms are the owner's to accept), real accounts, the owner's playit account.
 
