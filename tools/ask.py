@@ -528,6 +528,78 @@ def agents():
     save('geyser-protocol.txt', sh('grep', '-rn', 'protocol-codec\\|protocol = \\|mcprotocollib', '/tmp/geyser/gradle/libs.versions.toml'))
 
 
+def paper():
+    """Builds the server plugin (a copy of it in tools/paper) against the real Paper and against our stand-ins: both have to come out the same. Then lets it run in MockBukkit."""
+    import filecmp, glob
+    out = []
+    def say(*a):
+        print(*a)
+        out.append(' '.join(str(x) for x in a))
+    def sh(cmd, cwd=None):
+        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd)
+        return r.returncode, (r.stdout + r.stderr).strip()
+    jdk = os.environ.get('JAVA_HOME_25_X64') or os.environ.get('JAVA_HOME_21_X64')
+    say('java', jdk)
+    os.environ['JAVA_HOME'] = jdk
+    os.environ['PATH'] = jdk + '/bin:' + os.environ['PATH']
+    meta = get('https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml').decode()
+    versions = re.findall('<version>([^<]+)</version>', meta)
+    say('paper-api versions:', versions[-12:])
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'paper')
+
+    def lib(name, deps):
+        d = '/tmp/pl-' + name
+        os.makedirs(d, exist_ok=True)
+        body = ''.join(f'<dependency><groupId>{g}</groupId><artifactId>{a}</artifactId><version>{v}</version></dependency>' for g, a, v in deps)
+        open(d + '/pom.xml', 'w').write('<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>x</groupId><artifactId>x</artifactId><version>1</version>'
+            '<repositories><repository><id>papermc</id><url>https://repo.papermc.io/repository/maven-public/</url></repository></repositories><dependencies>' + body + '</dependencies></project>')
+        code, o = sh('mvn -q -B dependency:copy-dependencies -DoutputDirectory=lib', d)
+        jars = sorted(glob.glob(d + '/lib/*.jar'))
+        say(name, 'mvn', code, len(jars), 'jars', o[-600:])
+        return ':'.join(jars)
+
+    for want in ('26.3', '26.4.1'):
+        fit = [v for v in versions if re.match(re.escape(want) + r'(?![\d.]*\d\.?\d*$)', v) or v.startswith(want + '.build') or v.startswith(want + '-')]
+        if not fit:
+            say(want, 'no paper-api')
+            continue
+        v = fit[-1]
+        say(want, '->', v)
+        cp = lib(want, [('io.papermc.paper', 'paper-api', v)])
+        sh(f'rm -rf /tmp/b1 /tmp/b2 /tmp/st; mkdir -p /tmp/b1 /tmp/b2 /tmp/st')
+        say('stand-ins', sh(f"javac -nowarn -d /tmp/st $(find {here}/stubs -name '*.java')"))
+        say('against stand-ins', sh(f"javac -nowarn -proc:none -cp /tmp/st -d /tmp/b1 $(find {here}/src -name '*.java')"))
+        say('against Paper', sh(f"javac -nowarn -proc:none -cp {cp} -d /tmp/b2 $(find {here}/src -name '*.java')"))
+        a = sorted(os.listdir('/tmp/b1/xraywatch')) if os.path.isdir('/tmp/b1/xraywatch') else []
+        b = sorted(os.listdir('/tmp/b2/xraywatch')) if os.path.isdir('/tmp/b2/xraywatch') else []
+        other = [f for f in a if f not in b or not filecmp.cmp(f'/tmp/b1/xraywatch/{f}', f'/tmp/b2/xraywatch/{f}', shallow=False)]
+        say(want, 'classes', len(a), len(b), 'different:', other)
+        for f in other:
+            for d in ('b1', 'b2'):
+                sh(f"javap -c -p -cp /tmp/{d} 'xraywatch.{f[:-6]}' > /tmp/{d}.txt")
+            say(sh('diff /tmp/b1.txt /tmp/b2.txt')[1][:3000])
+
+    # MockBukkit: the real API with a pretend server
+    try:
+        listing = get('https://repo1.maven.org/maven2/org/mockbukkit/mockbukkit/').decode()
+        kinds = re.findall(r'href="(mockbukkit-v[^"/]+)/"', listing)
+        say('mockbukkit', kinds)
+        key = lambda k: [int(x) for x in re.findall(r'\d+', k)]
+        for kind in sorted(kinds, key=key)[::-1][:2]:
+            m = get(f'https://repo1.maven.org/maven2/org/mockbukkit/mockbukkit/{kind}/maven-metadata.xml').decode()
+            mv = re.findall('<version>([^<]+)</version>', m)[-1]
+            cp = lib(kind, [('org.mockbukkit.mockbukkit', kind, mv)])
+            sh('rm -rf /tmp/m /tmp/ms; mkdir -p /tmp/m /tmp/ms/xraywatch')
+            sh(f"cp {here}/src/xraywatch/*.java {here}/MockRun.java /tmp/ms/xraywatch/ && sed -i 's/public final class XrayWatch/public class XrayWatch/' /tmp/ms/xraywatch/XrayWatch.java")
+            say(kind, mv, 'compile', sh(f"javac -nowarn -proc:none -cp {cp} -d /tmp/m /tmp/ms/xraywatch/*.java"))
+            sh(f'cp {here}/src/plugin.yml /tmp/m/')
+            code, o = sh(f'timeout 120 java -cp /tmp/m:{cp} xraywatch.MockRun')
+            say(kind, 'run', code, o[-6000:])
+    except Exception as e:
+        say('mockbukkit', repr(e))
+    save('paper.txt', '\n'.join(out))
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
