@@ -73,7 +73,7 @@ final class Server {
         fireChange();
     }
 
-    private void fireChange() { for (Runnable r : changeListeners) r.run(); }
+    void fireChange() { for (Runnable r : changeListeners) r.run(); }
 
     void event(Kind k, String text) {
         Event e = new Event(LocalTime.now(), k, text);
@@ -200,7 +200,7 @@ final class Server {
         t.start();
     }
 
-    private void progress(String text, double fraction) {
+    void progress(String text, double fraction) {
         detail = text;
         progress = fraction;
         fireChange();
@@ -233,7 +233,11 @@ final class Server {
                 }
             }
 
-            // 1c. anti-cheat (survival servers): install/update Grim or park it, and match Paper's anti-X-ray
+            // 1c. newer games may join, and voice chat (before 1d: XrayWatch tells OXYGEN games which voice chat is here)
+            for (String said : new String[]{Addon.syncNewer(this::progress), Voice.sync(this::progress)})
+                if (said != null) event(said.startsWith("Couldn't") || said.contains("doesn't support") ? Kind.WARN : Kind.SYSTEM, said);
+
+            // 1d. anti-cheat (survival servers): install/update Grim or park it, and match Paper's anti-X-ray
             String ac = AntiCheat.sync(this::progress);
             if (ac != null) event(ac.startsWith("Couldn't") || ac.contains("doesn't support") ? Kind.WARN : Kind.SYSTEM, ac);
 
@@ -278,6 +282,7 @@ final class Server {
     }
 
     private void fail(String message) {
+        onStopped.run(); // takes down what was already up for it
         event(Kind.ERROR, message);
         setState(State.CRASHED, message);
     }
@@ -369,7 +374,7 @@ final class Server {
             "^(?:Disconnecting )?(\\S+?)(?: \\(/[^)]*\\))?(?: \\[[^\\]]*\\])? lost connection: .*(?:not white-?listed|whitelist)",
             Pattern.CASE_INSENSITIVE);
     static final Pattern NOISE = Pattern.compile(
-            "UUID of player|logged in with entity id|lost connection|^Disconnecting|issued server command"
+            "UUID of player|logged in with entity id|lost connection|^Disconnecting|issued server command|^\\[Via(?:Version|Backwards)\\]"
             + "|moved too quickly|moved wrongly"
             + "|^\\[(?:Geyser-Spigot|floodgate|Geyser)\\] .*(?:connect|logged in|joined|ping|Started Geyser)"
             + "|ThreadedAnvilChunkStorage|^Saving chunks|^Saving players|^Saving worlds|^Flushing|^Closing"
@@ -484,6 +489,7 @@ final class Server {
         String msg = structured ? m.group(3).trim() : line.trim();
         if (msg.startsWith("System chat: ")) msg = msg.substring("System chat: ".length()); // newer Paper versions
         if (handleXbox(msg)) return;
+        if (Voice.line(msg, this)) return;
 
         if (msg.contains("FAILED TO BIND TO PORT") || msg.contains("Address already in use")) {
             if (!bindError) {
@@ -531,6 +537,7 @@ final class Server {
         if (l.find()) {
             online.remove(l.group(1));
             clientBrand.remove(l.group(1).replaceFirst("^\\.", "").toLowerCase(Locale.ROOT));
+            Voice.left(l.group(1));
             event(Kind.LEAVE, nice(l.group(1)) + " left");
             fireChange();
             return;

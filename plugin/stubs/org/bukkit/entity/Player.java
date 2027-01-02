@@ -8,4 +8,7 @@ public interface Player extends org.bukkit.command.CommandSender { java.util.UUI
  default int getPing() { throw new UnsupportedOperationException(); }
  default org.bukkit.inventory.Inventory getEnderChest() { throw new UnsupportedOperationException(); }
  default boolean teleport(org.bukkit.Location l) { throw new UnsupportedOperationException(); }
- default boolean isOnline() { return true; } }
+ default boolean isOnline() { return true; }
+ default boolean canSee(Player p) { return true; }
+ default void sendPluginMessage(org.bukkit.plugin.Plugin source, String channel, byte[] message) { throw new UnsupportedOperationException(); }
+ default java.util.Set<String> getListeningPluginChannels() { return java.util.Set.of(); } }

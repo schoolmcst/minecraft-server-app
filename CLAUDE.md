@@ -63,6 +63,25 @@ Checked on real Paper 26.3: time markers day/noon/night/midnight, "Set the weath
 and natural_health_regeneration exist; plugin bytecode identical when built against the real paper-api jar.
 anticheat.xray.seeds sets feature-seeds.generate-random-seeds-for-all (ores in new chunks stop matching the seed).
 
+5.5 (Addon.java, Voice.java, plugin/src/xraywatch/Dances.java; XrayWatch 1.4):
+- Addon = a Modrinth plugin/mod kept current before each start, parked in plugins/disabled (mods/disabled) when off. Two of
+  them: ViaVersion ("newer.*", Paper only, default on; takes the newest build that lists the newest Minecraft, betas
+  included, because OXYGEN plays on the newest game and Geyser joins as the newest Java game: on an older server Bedrock
+  players can't join without it) and Simple Voice Chat ("voice.*", default on, Paper and Fabric, finished versions first).
+- Voice.prepare runs right before the launch: waits up to 20 s for voice chat's own playit address the first time
+  (Online.voice, tunnel type mc-simple-voice-chat, else custom-udp; saved as online.voice "host:port"), then writes only
+  voice_host (and port=24454 if the file is new) into plugins/voicechat/voicechat-server.properties. A voice_host typed in
+  by hand stays. Voice.line reads the "[voicechat]" log lines (never shown as they are). Trouble with voice chat must
+  never stop Java/Bedrock online play (voiceProblem instead of an exception).
+- online.serverWanted (PREPARING, STARTING, RUNNING) keeps playit up; serverRunning is only STARTING/RUNNING.
+- Dances: channel "oxygen:dance" (game -> server: text; server -> game: UUID, text, int ms) for the OXYGEN client, whose
+  code is on branch `oxygen`; "oxygen:server" tells OXYGEN games "voice=<version>" (from config.properties, written by
+  AntiCheat.syncXrayWatch) so they fetch the fitting mod. A game that listens to oxygen:dance is reported as
+  "CLIENT ... brand=oxygen" (3 s after joining, like every Fabric game) and is never kicked as "modded".
+- Checked: plugin/test/xraywatch/DanceSim.java (20 checks); classes identical when built against the real paper-api 26.3
+  and 26.4.1; plugin starts in MockBukkit 26.3 with Paper's own messenger. The app was run with stand-ins for Modrinth,
+  playit and the server (never a real Paper server: accepting the EULA is the owner's).
+
 ## Ship an update (every installed app downloads it the next time it opens)
 1. Change `src/`, compile (`javac --release 21 -d /tmp/c src/*.java`) and test (UI tests run under `xvfb-run`;
    set `-Dkit.dir=<folder>` and point downloads at local mocks with `-Dkit.fill`, `-Dkit.geyser`, `-Dkit.playit`,
@@ -76,6 +95,6 @@ anticheat.xray.seeds sets feature-seeds.generate-random-seeds-for-all (ores in n
 - Notes show to the owner in the activity feed after updating, so write them in plain words.
 
 ## Server software updates (automatic, in the app)
-On every server start: newest stable Paper build for the installed Minecraft version, Geyser, Floodgate and
-MCXboxBroadcast. A newer Minecraft version is only offered (Settings > Switch to Minecraft X) because Java players
+On every server start: newest stable Paper build for the installed Minecraft version, Geyser, Floodgate,
+MCXboxBroadcast, ViaVersion and Simple Voice Chat. A newer Minecraft version is only offered (Settings > Switch to Minecraft X) because Java players
 must update their game to match.

@@ -149,6 +149,7 @@ final class Mods {
     }
 
     static void remove(Installed i) throws IOException {
+        if (Voice.ADDON.jars().contains(i.file())) Voice.set(false); // or the next start would bring it back
         Files.deleteIfExists(i.file());
         Kit.set("mod." + i.file().getFileName(), null);
     }

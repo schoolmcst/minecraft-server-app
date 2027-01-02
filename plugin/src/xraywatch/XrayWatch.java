@@ -24,8 +24,8 @@
 // forge, lunarclient... and some hacked clients name themselves). It logs "CLIENT player=... brand=..." and the app
 // decides what to do (show it, warn, or kick). Bedrock/Xbox players (Geyser) are skipped.
 //
-// And it makes graves (Graves.java), and feeds the app's live pages: map, player positions, inventories, server
-// speed, deaths (Live.java, MapRender.java).
+// And it makes graves (Graves.java), feeds the app's live pages: map, player positions, inventories, server speed,
+// deaths (Live.java, MapRender.java), and lets players with the OXYGEN client see each other dance (Dances.java).
 
 package xraywatch;
 
@@ -47,7 +47,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class XrayWatch extends JavaPlugin implements Listener {
-    static final String VERSION = "1.3";
+    static final String VERSION = "1.4";
 
     static final Set<String> FILLER = Set.of("STONE", "DEEPSLATE", "TUFF", "ANDESITE", "DIORITE", "GRANITE", "COBBLED_DEEPSLATE",
             "NETHERRACK", "BASALT", "BLACKSTONE", "SMOOTH_BASALT", "CALCITE", "DRIPSTONE_BLOCK", "GRAVEL", "SOUL_SAND", "SOUL_SOIL",
@@ -72,11 +72,13 @@ public final class XrayWatch extends JavaPlugin implements Listener {
     boolean notifyAdmins = true;
     boolean gravesOn = true, xrayDetect = true, mapOn = true;
     int graveUnlockMinutes = 60;
+    String voice = "";                        // version of the voice chat on this server, told to OXYGEN games
 
     final Map<UUID, Tracker> trackers = new ConcurrentHashMap<>();
     private ScheduledExecutorService saver;
     Graves graves;
     Live live;
+    Dances dances;
     private File folder;
 
     // ------------------------------------------------------------------ lifecycle
@@ -105,6 +107,13 @@ public final class XrayWatch extends JavaPlugin implements Listener {
         if (mapOn) {
             live.map = new MapRender(this, folder);
             getServer().getScheduler().runTaskTimer(this, live.map::tick, 60L, 1L);
+        }
+        try {
+            dances = new Dances(this, voice);
+            dances.on();
+        } catch (Throwable t) { // never let dances get in the way of everything else
+            dances = null;
+            getLogger().warning("Players with OXYGEN won't see each other dance: " + t);
         }
         saver.scheduleWithFixedDelay(this::saveReport, 20, 30, TimeUnit.SECONDS);
         getLogger().info("Watching for X-ray (version " + VERSION + "; honest rate " + honestRate + " veins per 100 blocks, "
@@ -138,6 +147,9 @@ public final class XrayWatch extends JavaPlugin implements Listener {
         } catch (IOException ignored) { }
     }
 
+    /** For tests: reads the settings from a folder without starting everything. */
+    void loadSettingsFor(File dir) { folder = dir; loadSettings(); }
+
     void loadSettings() {
         File f = new File(folder, "config.properties");
         Properties p = new Properties();
@@ -159,6 +171,7 @@ public final class XrayWatch extends JavaPlugin implements Listener {
         mapOn = !"false".equalsIgnoreCase(p.getProperty("map", "true"));
         xrayDetect = !"false".equalsIgnoreCase(p.getProperty("xray-detect", "true"));
         graveUnlockMinutes = (int) num(p, "grave-unlock-minutes", graveUnlockMinutes);
+        voice = p.getProperty("voice", "").replaceAll("[^0-9A-Za-z.+_-]", "");
     }
 
     private static double num(Properties p, String k, double def) {
@@ -171,21 +184,28 @@ public final class XrayWatch extends JavaPlugin implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         if (p == null) return;
-        if (!reportBrand(p) && saver != null) {
-            // the game sometimes tells the server its name a moment after joining
-            saver.schedule(() -> { if (!reportBrand(p)) getLogger().info("CLIENT player=" + p.getName() + " brand=unknown"); }, 3, TimeUnit.SECONDS);
-        }
+        String brand = brand(p);
+        if (brand == null) return;
+        // The game sometimes tells its name a moment after joining. And OXYGEN runs on Fabric and calls itself that;
+        // it's told apart by listening for dances, which it says right after joining, too.
+        if (brand.isEmpty() || brand.toLowerCase(Locale.ROOT).contains("fabric"))
+            getServer().getScheduler().runTaskLater(this, () -> { if (p.isOnline()) reportBrand(p); }, 60L);
+        else reportBrand(p);
     }
 
-    /** Logs the player's game client; false if the game hasn't said yet. */
-    boolean reportBrand(Player p) {
+    /** What the player's game calls itself; empty if it hasn't said yet, null if this server can't tell. */
+    private static String brand(Player p) {
         String brand;
-        try { brand = p.getClientBrandName(); } catch (Throwable t) { return true; } // older server without the method
-        if (brand == null || brand.isBlank()) return false;
+        try { brand = p.getClientBrandName(); } catch (Throwable t) { return null; } // older server without the method
+        if (brand == null) return "";
         brand = brand.replaceAll("[\\r\\n]", " ").trim();
-        if (brand.length() > 64) brand = brand.substring(0, 64);
-        getLogger().info("CLIENT player=" + p.getName() + " brand=" + brand);
-        return true;
+        return brand.length() > 64 ? brand.substring(0, 64) : brand;
+    }
+
+    /** Logs the player's game client. */
+    void reportBrand(Player p) {
+        String brand = Dances.oxygen(p) ? "oxygen" : brand(p);
+        if (brand != null) getLogger().info("CLIENT player=" + p.getName() + " brand=" + (brand.isEmpty() ? "unknown" : brand));
     }
 
     // ------------------------------------------------------------------ watching

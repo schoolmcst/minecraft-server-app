@@ -1,5 +1,6 @@
 // Online play through playit.gg: link an account once, then the app creates a Java and a
-// Bedrock tunnel and runs the playit agent quietly in the background while the server is on.
+// Bedrock tunnel (and one for voice chat, see Voice.java) and runs the playit agent quietly in the background while
+// the server is on.
 
 import java.io.*;
 import java.net.http.*;
@@ -25,12 +26,15 @@ final class Online {
     private volatile boolean cancel;
     private volatile Thread worker;
     private volatile String bedrockProblem;
+    private volatile String voiceProblem;
 
     final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     /** Gets told about things worth showing in the activity feed. */
     volatile java.util.function.BiConsumer<Server.Kind, String> log = (k, s) -> { };
     /** True while the Minecraft server is running (the tunnel only stays up then). */
     volatile java.util.function.BooleanSupplier serverRunning = () -> false;
+    /** True from the moment the server is being started until it's off: the tunnels have to stay up. */
+    volatile java.util.function.BooleanSupplier serverWanted = () -> serverRunning.getAsBoolean();
 
     Online() {
         if (agentAsset() == null) state = State.UNSUPPORTED;
@@ -43,15 +47,31 @@ final class Online {
     String message() { return message; }
     String claimUrl() { return claimUrl; }
     String bedrockProblem() { return bedrockProblem; }
+    /** Why voice chat has no address of its own, or null. */
+    String voiceProblem() { return voiceProblem; }
     boolean linked() { return Files.exists(SECRET); }
     boolean live() { Process a = agent; return a != null && a.isAlive() && state == State.READY; }
     boolean autoShare() { return Kit.getBool("online.auto", true); }
     void setAutoShare(boolean on) { Kit.set("online.auto", on); fire(); }
+    /** True if the server goes online when it starts. */
+    boolean sharing() { return linked() && autoShare() && state != State.UNSUPPORTED; }
 
     static String javaAddress() { return Kit.get("online.java", null); }
     static String bedrockHost() { return Kit.get("online.bedrock.host", null); }
     static int bedrockPort() {
         try { return Integer.parseInt(Kit.get("online.bedrock.port", "0")); } catch (NumberFormatException e) { return 0; }
+    }
+    /** Voice chat's public address, "host:port", or null. */
+    static String voiceAddress() { return Kit.get("online.voice", null); }
+
+    /** Waits until voice chat has its address, or it's clear that it won't get one, or the time is up. */
+    void awaitVoice(long millis) {
+        long end = System.currentTimeMillis() + millis;
+        try {
+            while (voiceAddress() == null && voiceProblem == null && isWorking() && System.currentTimeMillis() < end) Thread.sleep(150);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private void set(State s, String msg) {
@@ -110,7 +130,9 @@ final class Online {
         Kit.set("online.java", null);
         Kit.set("online.bedrock.host", null);
         Kit.set("online.bedrock.port", null);
+        Kit.set("online.voice", null);
         bedrockProblem = null;
+        voiceProblem = null;
         set(State.NOT_LINKED, "");
     }
 
@@ -323,6 +345,8 @@ final class Online {
         long deadline = System.currentTimeMillis() + 120_000;
         boolean triedJava = false, triedBedrock = false;
         bedrockProblem = null;
+        voiceProblem = null;
+        voiceSeen = triedVoice = false;
         String javaAddr = null, bedAddr = null;
 
         while (!cancel && System.currentTimeMillis() < deadline) {
@@ -349,6 +373,8 @@ final class Online {
                 set(State.WORKING, "Creating your Bedrock address");
                 triedBedrock = createTunnel(secret, agentId, "minecraft-bedrock", "Minecraft Bedrock", "udp", 19132);
             }
+
+            voice(run, secret, agentId);
 
             if (java != null) javaAddr = Kit.Json.str(java, "display_address");
             if (bedrock != null) bedAddr = Kit.Json.str(bedrock, "display_address");
@@ -377,7 +403,74 @@ final class Online {
         if (bedAddr != null && serverRunning.getAsBoolean() && Setup.geyserBroadcastPort() != bedrockPort())
             log.accept(Server.Kind.SYSTEM, "Restart the server once so Bedrock players can join from the internet.");
         if (interactive) log.accept(Server.Kind.SYSTEM, "Online play is ready. Friends can join at " + javaAddr);
-        if (!serverRunning.getAsBoolean()) stopAgent();
+
+        // voice chat's address may take a little longer; nobody has to wait for it to play
+        long patience = Math.min(deadline, System.currentTimeMillis() + 45_000);
+        while (!cancel && Voice.on() && !voiceSeen && voiceProblem == null) {
+            if (System.currentTimeMillis() > patience) {
+                voiceProblem = "playit hasn't finished voice chat's address yet, so it only works on your Wi-Fi for now. The app tries again at the next start.";
+                break;
+            }
+            Thread.sleep(2000);
+            try {
+                Object run = api("/v1/agents/rundata", "{}", secret);
+                voice(run, secret, Kit.Json.str(run, "agent_id"));
+            } catch (IOException ignored) { }
+        }
+        if (cancel) return;
+        fire();
+        if (!serverWanted.getAsBoolean()) stopAgent();
+    }
+
+    /** True once playit told us voice chat's address in this round. */
+    private volatile boolean voiceSeen;
+    private volatile boolean triedVoice;
+
+    /** Makes sure voice chat has its own address (Simple Voice Chat talks over a port of its own) and remembers it. */
+    private void voice(Object run, String secret, String agentId) throws InterruptedException {
+        if (!Voice.on() || voiceProblem != null) return;
+        Map<?, ?> t = findVoice(run);
+        if (t != null && !t.containsKey("pending")) {
+            Object off = t.get("disabled_reason");
+            String addr = Kit.Json.str(t, "display_address");
+            if (off != null) {
+                voiceProblem = "playit switched voice chat's address off (" + off + "), so voice chat only works on your Wi-Fi.";
+            } else if (addr == null || !addr.matches(".+:\\d{1,5}")) {
+                voiceProblem = "playit gave voice chat an address without a port, so voice chat only works on your Wi-Fi.";
+            } else {
+                boolean moved = !addr.equals(voiceAddress());
+                if (moved) Kit.set("online.voice", addr);
+                voiceSeen = true;
+                if (serverRunning.getAsBoolean() && Voice.ADDON.installed() && !addr.equals(Voice.written) && moved)
+                    log.accept(Server.Kind.SYSTEM, "Voice chat has its own address now. Restart the server once so friends far away can talk, too.");
+                fire();
+            }
+            return;
+        }
+        if (t == null && !triedVoice && agentId != null) {
+            try {
+                triedVoice = createTunnel(secret, agentId, VOICE, "Voice chat", "udp", Voice.port());
+            } catch (InterruptedException e) {
+                throw e;
+            } catch (Exception e) {
+                // whatever goes wrong here, playing online has to go on
+                voiceProblem = "playit wouldn't give voice chat its own address, so it only works on your Wi-Fi.";
+            }
+        }
+    }
+
+    static final String VOICE = "mc-simple-voice-chat";
+
+    /** Voice chat's tunnel: made by this app or by hand on playit.gg. */
+    private static Map<?, ?> findVoice(Object run) {
+        for (String section : List.of("tunnels", "pending")) {
+            for (Object o : Kit.Json.list(run, section)) {
+                if (!(o instanceof Map<?, ?> t)) continue;
+                String words = (t.get("tunnel_type_display") + " " + t.get("name")).toLowerCase(Locale.ROOT);
+                if (VOICE.equals(t.get("tunnel_type")) || words.contains("voice chat")) return section.equals("tunnels") ? t : Map.of("pending", true);
+            }
+        }
+        return null;
     }
 
     /** Points Geyser at the public Bedrock port. Only call while the server is stopped. */
@@ -425,14 +518,25 @@ final class Online {
                         + ",\"enabled\":true,\"alloc\":{\"type\":\"region\",\"details\":{\"region\":\"global\"}}"
                         + ",\"firewall_id\":null,\"proxy_protocol\":null}"});
 
+        if (type.equals(VOICE)) {
+            // the kind made for it, else a plain UDP one: both lead to the same port on this PC
+            String rest = ",\"origin\":" + origin + ",\"enabled\":true,\"alloc\":" + region + ",\"name\":" + Kit.Json.q(name) + ",\"firewall_id\":null}";
+            attempts = List.of(attempts.get(1), attempts.get(0), new String[]{"/v1/tunnels/create", "{\"ports\":{\"type\":\"custom-udp\",\"details\":1}" + rest});
+        }
+
         for (String[] a : attempts) {
             try {
                 api(a[0], a[1], secret);
                 return true;
             } catch (ApiFail f) {
                 if (f.status.startsWith("http") && !f.data.startsWith("HTTP 4")) return false; // server trouble; retry later
+                if (type.equals(VOICE) && f.is("AgentVersionTooOld")) continue; // an older playit program still does plain UDP
                 if (f.is("AgentNotFound", "AgentVersionTooOld", "InvalidAgentId")) return false; // agent still registering
                 if (f.is("RequiresVerifiedAccount")) throw f;
+                if (type.equals(VOICE)) {
+                    if (f.is("TooManyRequests")) return false;
+                    continue; // then the plain kind, too
+                }
                 if (f.is("Premium", "OverPortLimit", "PortAlloc")) {
                     if (type.equals("minecraft-bedrock")) {
                         bedrockProblem = "playit wouldn't make a free Bedrock address on your account, so Bedrock friends "

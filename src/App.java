@@ -54,9 +54,10 @@ final class App {
         server.rawListeners.add(console::raw);
         server.eulaPrompt = this::askEula;
         server.onXboxCode = code -> ui(() -> xboxCodeDialog(code));
-        server.beforeStart = () -> { Online.applyGeyserPort(); online.goLive(); };
+        server.beforeStart = () -> { Online.applyGeyserPort(); online.goLive(); Voice.prepare(online, server::progress); };
         server.onStopped = online::stopAgent;
         online.serverRunning = () -> server.state() == Server.State.STARTING || server.state() == Server.State.RUNNING;
+        online.serverWanted = () -> online.serverRunning.getAsBoolean() || server.state() == Server.State.PREPARING;
         online.listeners.add(() -> ui(this::refreshAll));
         online.log = (k, s) -> server.event(k, s);
     }
@@ -1103,6 +1104,11 @@ final class App {
                 t.setToolTipText("The game client " + display + " joined with (it reported \"" + brand + "\")");
                 parts.add(t);
             }
+            if (isOnline && !p.bedrock() && Voice.talks(n)) {
+                JComponent t = Ui.tag("Voice chat", Ui.GREEN_HI);
+                t.setToolTipText(display + "'s game is connected to voice chat");
+                parts.add(t);
+            }
             if (!p.listed()) parts.add(Ui.tag("Not on whitelist", Ui.RED_HI));
             parts.add(Ui.glue());
 
@@ -1339,7 +1345,8 @@ final class App {
             String k = online.state() + "|" + online.message() + "|" + online.live() + "|" + online.autoShare() + "|"
                     + Online.javaAddress() + "|" + Online.bedrockHost() + "|" + online.bedrockProblem() + "|"
                     + server.state() + "|" + online.isWorking() + "|" + server.xboxCode + "|" + Kit.get("xbox.gamertag", "")
-                    + "|" + (Kit.hasServer() && Files.exists(Setup.xboxJar())) + "|" + xboxBusy;
+                    + "|" + (Kit.hasServer() && Files.exists(Setup.xboxJar())) + "|" + xboxBusy
+                    + "|" + Voice.on() + "|" + Voice.status(online, server).text() + "|" + new TreeSet<>(Voice.talking) + "|" + AntiCheat.kickModded();
             if (k.equals(key)) return;
             key = k;
             body.removeAll();
@@ -1352,6 +1359,7 @@ final class App {
                 case MANUAL -> manual();
                 case ERROR -> error();
             }
+            if (Kit.hasServer()) body.put(voiceCard());
             if (Kit.hasServer()) body.put(xboxCard());
             body.revalidate();
             body.repaint();
@@ -1393,6 +1401,38 @@ final class App {
         }
 
         private volatile boolean xboxBusy;
+
+        /** Talking in the game: Simple Voice Chat on the server, with its own internet address. */
+        private JComponent voiceCard() {
+            Voice.Status st = Voice.status(online, server);
+            Ui.Card c = new Ui.Card();
+            Ui.Stack s = new Ui.Stack(12);
+            s.put(Ui.cardTitle("Voice chat"));
+            Ui.Switch sw = new Ui.Switch(Voice.on());
+            sw.onChange(on -> { Voice.set(on); refreshSoon(); });
+            s.put(Ui.row(12, sw, Ui.label("Talk with players near you in the game", Ui.font(14), Ui.TEXT), Ui.glue()));
+            if (Voice.on()) {
+                JLabel t = Ui.label(st.text(), Ui.bold(15), Ui.TEXT);
+                t.setIcon(Ui.dot(switch (st.light()) { case ON -> Ui.GREEN_HI; case PARTLY, TROUBLE -> Ui.AMBER; default -> Ui.FAINT; }, 10));
+                t.setIconTextGap(10);
+                if (st.text().length() > 70) {
+                    t.setText(st.light() == Voice.Light.PARTLY ? "On for people on your Wi-Fi" : "Almost there");
+                    s.put(t);
+                    s.put(Ui.para(st.text(), Ui.font(13.5f), Ui.AMBER));
+                } else s.put(t);
+                List<String> who = new ArrayList<>();
+                for (String n : server.online) if (Voice.talks(n)) who.add(n);
+                if (!who.isEmpty()) s.put(Ui.para("In voice chat now: " + String.join(", ", who), Ui.font(13.5f), Ui.GREEN_HI));
+                s.put(Ui.para("Java players need the free mod Simple Voice Chat in their own game. OXYGEN gets it with one click when they "
+                        + "join. Xbox, phone and console players can't hear it, but they play as always.", Ui.font(13.5f), Ui.MUTED));
+                if (AntiCheat.applies() && AntiCheat.kickModded())
+                    s.put(Ui.para("\"Only allow normal Minecraft\" is on (Rules page), so only friends with OXYGEN can use voice chat.", Ui.font(13.5f), Ui.AMBER));
+                s.put(Ui.row(10, Ui.copyButton("Copy the mod's link", () -> Voice.MOD_PAGE),
+                        new Ui.Btn("Open its page", Ui.Kind.GHOST).small().onClick(() -> Kit.browse(Voice.MOD_PAGE)), Ui.glue()));
+            }
+            c.add(s);
+            return c;
+        }
 
         /** Xbox / PlayStation / Switch players: MCXboxBroadcast shows the server in their Friends tab. */
         private JComponent xboxCard() {
@@ -1652,6 +1692,9 @@ final class App {
         private final Ui.Btn jump = new Ui.Btn("Switch to new Minecraft", Ui.Kind.PRIMARY);
         private final Ui.Switch autoServer = new Ui.Switch(Kit.getBool("server.autoupdate", true));
         private final Ui.Switch autoApp = new Ui.Switch(Kit.getBool("app.autoupdate", true));
+        private final Ui.Switch newerGames = new Ui.Switch(true);
+        private final JLabel newerNote = Ui.label(" ", Ui.font(12.5f), Ui.FAINT);
+        private final Ui.Stack newerBox = new Ui.Stack(8);
         private final Ui.Switch antiCheat = new Ui.Switch(true);
         private final JLabel antiCheatNote = Ui.label(" ", Ui.font(12.5f), Ui.FAINT);
         private final Ui.Card acCard = new Ui.Card();
@@ -1741,6 +1784,15 @@ final class App {
             ss.put(Ui.para("Keeps the Minecraft server, Bedrock support, Floodgate and console support current, so Bedrock "
                     + "and Xbox friends can still join after their game updates. New Minecraft versions wait for you, "
                     + "because Java players have to update their game to match.", Ui.font(13), Ui.FAINT));
+            newerGames.onChange(on -> {
+                Kit.set("newer.enabled", on);
+                boolean off = server.state() == Server.State.STOPPED || server.state() == Server.State.CRASHED;
+                newerNote.setText(off ? "" : "Restart the server to turn it " + (on ? "on." : "off."));
+            });
+            newerBox.put(Ui.row(12, newerGames, Ui.label("Let games newer than the server join", Ui.font(14), Ui.TEXT), newerNote, Ui.glue()));
+            newerBox.put(Ui.para("OXYGEN always plays on the newest Minecraft, and Bedrock support joins like the newest Java game, so leave "
+                    + "this on for OXYGEN, Xbox, phone and console friends. Uses the free plugin ViaVersion.", Ui.font(13), Ui.FAINT));
+            ss.put(newerBox);
             ss.put(Ui.row(12, update, jump, updateNote, Ui.glue()));
             soft.add(ss);
 
@@ -1822,6 +1874,8 @@ final class App {
             saveNote.setText(" ");
             acCard.setVisible(AntiCheat.applies());
             antiCheat.setOn(Kit.getBool("anticheat", true));
+            newerBox.setVisible(Addon.newerApplies());
+            newerGames.setOn(Kit.getBool("newer.enabled", true));
             antiCheatNote.setText(AntiCheat.enabled() && AntiCheat.installedLabel() == null ? "Turns on the next time the server starts." : "");
             refreshBackups();
             refreshState();

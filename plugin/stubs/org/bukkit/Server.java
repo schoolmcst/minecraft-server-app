@@ -9,4 +9,5 @@ public interface Server { org.bukkit.plugin.PluginManager getPluginManager(); ja
  default double getAverageTickTime() { throw new UnsupportedOperationException(); }
  default java.util.List<World> getWorlds() { return java.util.List.of(); }
  default org.bukkit.entity.Player getPlayerExact(String n) { throw new UnsupportedOperationException(); }
- default boolean isPrimaryThread() { return true; } }
+ default boolean isPrimaryThread() { return true; }
+ default org.bukkit.plugin.messaging.Messenger getMessenger() { throw new UnsupportedOperationException(); } }

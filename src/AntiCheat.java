@@ -78,7 +78,8 @@ final class AntiCheat {
                             + "xray-detect=" + xrayDetect() + "\n"
                             + "graves=" + graves() + "\n"
                             + "grave-unlock-minutes=" + graveUnlockMinutes() + "\n"
-                            + "map=" + Kit.getBool("map.enabled", true) + "\n", StandardCharsets.UTF_8);
+                            + "map=" + Kit.getBool("map.enabled", true) + "\n"
+                            + "voice=" + (Voice.on() && Voice.ADDON.number() != null ? Voice.ADDON.number() : "") + "\n", StandardCharsets.UTF_8);
             return fresh ? (xrayDetect() ? "X-ray detection is on: the server now watches how players mine. " : "")
                     + (graves() ? "Graves are on: when someone dies, their items wait for them where they died." : "") : null;
         } catch (IOException e) {
@@ -380,7 +381,7 @@ final class AntiCheat {
             "inertia", "sigma", "novoline", "kami", "salhack", "phobos", "konas", "bleachhack", "thunderhack", "prestige",
             "boze", "coffee", "lambda", "3arthh4ck", "earthhack", "forgehax", "wolfram", "doomsday", "argon", "vape");
     /** Well-known PvP/performance clients that are fine on most servers. */
-    static final List<String> PVP = List.of("lunarclient", "lunar", "badlion", "feather", "labymod", "pvplounge", "salwyrr");
+    static final List<String> PVP = List.of("oxygen", "lunarclient", "lunar", "badlion", "feather", "labymod", "pvplounge", "salwyrr");
 
     static ClientKind kindOf(String brand) {
         if (brand == null || brand.isBlank() || brand.equalsIgnoreCase("unknown")) return ClientKind.UNKNOWN;
@@ -401,7 +402,7 @@ final class AntiCheat {
             case NORMAL -> "Normal Minecraft";
             case BEDROCK -> "Bedrock";
             case UNKNOWN -> "Unknown game";
-            case PVP -> l.contains("lunar") ? "Lunar Client" : l.contains("badlion") ? "Badlion" : l.contains("feather") ? "Feather"
+            case PVP -> l.contains("oxygen") ? "OXYGEN" : l.contains("lunar") ? "Lunar Client" : l.contains("badlion") ? "Badlion" : l.contains("feather") ? "Feather"
                     : l.contains("laby") ? "LabyMod" : b;
             case HACKED -> {
                 for (String h : HACKED) if (l.contains(h)) yield Character.toUpperCase(h.charAt(0)) + h.substring(1) + " (hacked client)";
@@ -419,7 +420,7 @@ final class AntiCheat {
 
     static String kickReason(ClientKind k) {
         return k == ClientKind.HACKED ? "Hacked clients aren't allowed on this server."
-                : "This server only allows normal Minecraft (or Lunar/Badlion/Feather). Turn off your mods to join.";
+                : "This server only allows normal Minecraft (or OXYGEN/Lunar/Badlion/Feather). Turn off your mods to join.";
     }
 
     // ------------------------------------------------------------------ graves (XrayWatch "GRAVE" lines)

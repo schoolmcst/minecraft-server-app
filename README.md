@@ -4,7 +4,8 @@ Run Minecraft servers on your own computer from one app. Survival servers work f
 players together; modded servers run Fabric mods from Modrinth. Friends can join from anywhere with free online play.
 
 Under the hood: **Paper** (survival; gameplay stays vanilla), **Fabric** (modded), **Geyser + Floodgate**
-(Bedrock players), **MCXboxBroadcast** (Xbox/console players), and **playit.gg** (online play, no router settings).
+(Bedrock players), **MCXboxBroadcast** (Xbox/console players), **ViaVersion** (games newer than the server),
+**Simple Voice Chat** (talking) and **playit.gg** (online play, no router settings).
 
 ---
 
@@ -47,7 +48,7 @@ players are off by default on modded servers because they can't see most modded 
 | **Rules** | Switches for anti-cheat and game rules (keep inventory, coordinates, mob griefing, fire spread...). |
 | **Health** | Server speed, memory and CPU now and over the last hour (when did the lag start?), plus old logs and crash reports with plain-words explanations. |
 | **Console** | A tidy feed of what's happening and a box for commands. |
-| **Play online** | Friends join from anywhere (playit.gg), plus Xbox/console setup. |
+| **Play online** | Friends join from anywhere (playit.gg), voice chat, plus Xbox/console setup. |
 | **Settings** | Server name, rules, memory, backups, updates, desktop shortcut. |
 
 ## Anti-cheat
@@ -66,6 +67,26 @@ ore finders point to the wrong places.
 Players page shows it, and known hacked clients (like Meteor or Wurst) are kicked. Turn on **Only allow normal
 Minecraft** on the Rules page to also kick modded games. Careful cheaters can hide their client, so the rest of the
 anti-cheat still watches how everyone plays.
+
+## Voice chat
+
+Players can talk to whoever is near them in the game. It's on by default (switch on the **Play online** page) and uses the
+free **Simple Voice Chat**. With online play set up, voice chat gets its own address from playit.gg, so it works for
+friends anywhere.
+
+Java players need the mod in their own game: **OXYGEN** offers it when they join, one click; other games need
+[Simple Voice Chat](https://modrinth.com/mod/simple-voice-chat) from Modrinth. Everyone without the mod, and all Bedrock,
+Xbox and console players, can't hear it and play as always. The Players page shows who is in voice chat.
+
+## Games newer than the server
+
+Servers get a new Minecraft version later than players do. **ViaVersion** (Settings > Server software, on by default) lets
+games that are newer than the server join anyway. OXYGEN always plays on the newest Minecraft, and Bedrock support joins
+like the newest Java game, so Xbox, phone and console friends need it too.
+
+## Dances
+
+Players with **OXYGEN** see each other dance on a survival server. Nobody else is bothered by it.
 
 ## Graves
 
@@ -96,5 +117,6 @@ coloured letter tile.
 | Desktop icon says it can't find the app | Open the app from the Start menu, then Settings > Add desktop shortcut. |
 | A server shows "Folder missing" | You moved or renamed it. Remove it from the list, then Add existing folder. |
 | "The server's port is already in use" | Another Minecraft server is running on this PC. Close it first. |
-| Bedrock friends can't connect online | Restart the server once after setting up online play; check they typed the port. |
+| Bedrock friends can't connect online | Restart the server once after setting up online play; check they typed the port. Leave **Let games newer than the server join** on in Settings. |
+| Someone can't use voice chat | They need the mod Simple Voice Chat in the version the server has (Recent activity says which). The card on the Play online page says if something is missing on your side. |
 | A modded server won't start | Console shows the last messages. Remove the newest mod (Mods page) and try again. |

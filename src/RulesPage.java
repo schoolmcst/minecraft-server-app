@@ -95,8 +95,8 @@ final class RulesPage {
         ac.put(row(kickHacked, "Kick hacked clients", "When a Java player joins, their game says what it is (normal Minecraft, Fabric, "
                 + "Lunar Client...). Some hacked clients like Meteor or Wurst name themselves, and get kicked. You can see everyone's game "
                 + "on the Players page. Careful cheaters can hide this, so the anti-cheat above still watches how they play."));
-        ac.put(row(vanillaOnly, "Only allow normal Minecraft", "Also kicks players using modded games (Fabric, Forge). Lunar Client, "
-                + "Badlion and Feather are still allowed. Bedrock and Xbox players are never affected."));
+        ac.put(row(vanillaOnly, "Only allow normal Minecraft", "Also kicks players using modded games (Fabric, Forge), so friends "
+                + "with the voice chat mod need OXYGEN. OXYGEN, Lunar Client, Badlion and Feather are still allowed. Bedrock and Xbox players are never affected."));
         ac.put(row(alerts, "Tell me when someone might be cheating", "Shows up in Recent activity on the Dashboard."));
         ac.put(row(callout, "Call out cheaters in chat", "Everyone sees a red message in chat when the anti-cheat catches someone "
                 + "(once a minute at most). {player} is their name, {cheat} is what they did."));
