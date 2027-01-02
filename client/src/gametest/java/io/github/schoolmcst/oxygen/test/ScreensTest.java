@@ -1048,6 +1048,17 @@ public class ScreensTest implements FabricClientGameTest {
 		c.runOnClient(mc -> { for (int i = 0; i < FRIENDS.length; i++) mc.level.removeEntity(47_200 + i, Entity.RemovalReason.DISCARDED); });
 		c.runOnClient(mc -> Skins.all.stream().filter(s -> s.name.equals("Birch")).toList().forEach(Skins::remove));
 
+		// Voice chat says things from a thread of its own, with letters that haven't been shown before. Without ChatMixin the whole game closes here.
+		Thread other = new Thread(() -> Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal("Microphone unavailable \u0174\u0219\u0127 \u0416\u0429\u042E \u03A8\u03A9")));
+		other.start();
+		try {
+			other.join(5000);
+		} catch (InterruptedException e) {
+			throw new AssertionError(e);
+		}
+		c.waitTicks(6);
+		c.takeScreenshot("friends-chat");
+
 		// voice chat: the server has it, this game hasn't
 		if (FabricLoader.getInstance().isModLoaded("voicechat")) return;
 		ServerData there = new ServerData("Friends", "localhost:25", ServerData.Type.OTHER);
