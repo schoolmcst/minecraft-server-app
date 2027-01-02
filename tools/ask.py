@@ -529,7 +529,7 @@ def agents():
 
 
 def paper():
-    """Builds the server plugin (a copy of it in tools/paper) against the real Paper and against our stand-ins: both have to come out the same. Then lets it run in MockBukkit."""
+    """Builds the server plugin (branch main) against the real Paper and against our stand-ins: both have to come out the same. Then lets it run in MockBukkit."""
     import filecmp, glob
     out = []
     def say(*a):
@@ -545,7 +545,8 @@ def paper():
     meta = get('https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml').decode()
     versions = re.findall('<version>([^<]+)</version>', meta)
     say('paper-api versions:', versions[-12:])
-    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'paper')
+    say(sh('git clone -q --depth 1 -b main https://github.com/schoolmcst/minecraft-server-app /tmp/server-app'))
+    here = '/tmp/server-app/plugin'
 
     def lib(name, deps):
         d = '/tmp/pl-' + name
@@ -591,7 +592,7 @@ def paper():
             api = [v for v in versions if v.startswith(kind.split('-v')[1] + '.build')]
             cp = lib(kind, [('org.mockbukkit.mockbukkit', kind, mv), ('io.papermc.paper', 'paper-api', api[-1] if api else versions[-1])])
             sh('rm -rf /tmp/m /tmp/ms; mkdir -p /tmp/m /tmp/ms/xraywatch')
-            sh(f"cp {here}/src/xraywatch/*.java {here}/MockRun.java /tmp/ms/xraywatch/ && sed -i 's/public final class XrayWatch/public class XrayWatch/' /tmp/ms/xraywatch/XrayWatch.java")
+            sh(f"cp {here}/src/xraywatch/*.java {here}/test/mock/MockRun.java /tmp/ms/xraywatch/ && sed -i 's/public final class XrayWatch/public class XrayWatch/' /tmp/ms/xraywatch/XrayWatch.java")
             say(kind, mv, 'compile', sh(f"javac -nowarn -proc:none -cp {cp} -d /tmp/m /tmp/ms/xraywatch/*.java"))
             sh(f'cp {here}/src/plugin.yml /tmp/m/')
             code, o = sh(f'timeout 120 java -cp /tmp/m:{cp} xraywatch.MockRun')
@@ -599,6 +600,69 @@ def paper():
     except Exception as e:
         say('mockbukkit', repr(e))
     save('paper.txt', '\n'.join(out))
+
+
+ADDONS = r"""
+import java.nio.file.*; import java.util.*;
+public class AddonsReal {
+  public static void main(String[] a) throws Exception {
+    Kit.loadSettings(); Kit.set("server.type", a[0]); Files.writeString(Kit.versionFile(), a[1]);
+    Kit.Progress p = (t, f) -> { };
+    System.out.println("== " + a[0] + " " + a[1]);
+    System.out.println("  " + Addon.syncNewer(p)); System.out.println("  " + Voice.sync(p));
+    Files.createDirectories(Addon.folder());
+    try (var s = Files.list(Addon.folder())) { s.sorted().forEach(f -> System.out.println("  " + f.getFileName() + " " + f.toFile().length())); }
+    System.out.println("  again: " + Addon.syncNewer(p) + " " + Voice.sync(p) + ", voice " + Voice.ADDON.number() + ", newer " + Addon.NEWER.number());
+    Voice.writeSettings("talk-fox.gl.at.ply.gg:40123"); System.out.println("  " + Voice.settings() + ": " + Files.readString(Voice.settings()).replace("\n", " | "));
+  }
+}
+"""
+CONFIG = r"""
+import de.maxhenkel.configbuilder.ConfigBuilder; import de.maxhenkel.configbuilder.entry.ConfigEntry; import java.nio.file.*;
+public class ConfigReal {
+  public static class C { ConfigEntry<Integer> port; ConfigEntry<String> host; ConfigEntry<Double> far; public C(ConfigBuilder b) { b.header("Voice chat server config"); port = b.integerEntry("port", 1, -1, 65535, "The port"); far = b.doubleEntry("max_voice_distance", 48D, 1D, 1000000D, "How far"); host = b.stringEntry("voice_host", "", "The host"); } }
+  public static void main(String[] a) throws Exception {
+    for (int i = 0; i < 2; i++) { C c = ConfigBuilder.builder(C::new).path(Path.of(a[0])).build(); System.out.println("voice chat reads: port " + c.port.get() + ", host " + c.host.get() + ", distance " + c.far.get()); Thread.sleep(500); }
+    System.out.println(Files.readString(Path.of(a[0])).replace("\n", " | "));
+  }
+}
+"""
+
+
+def addons():
+    """The server app's own code for voice chat and newer games, with the real Modrinth; and whether voice chat understands the settings file the app writes."""
+    import glob
+    out = []
+    def say(*a):
+        print(*a)
+        out.append(' '.join(str(x) for x in a))
+    def sh(cmd, cwd=None):
+        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd)
+        return (r.stdout + r.stderr).strip()
+    jdk = os.environ.get('JAVA_HOME_25_X64') or os.environ.get('JAVA_HOME_21_X64')
+    os.environ['JAVA_HOME'] = jdk
+    os.environ['PATH'] = jdk + '/bin:' + os.environ['PATH']
+    say(sh('git clone -q --depth 1 -b main https://github.com/schoolmcst/minecraft-server-app /tmp/server-app && git -C /tmp/server-app log --oneline -1'))
+    os.makedirs('/tmp/ar', exist_ok=True)
+    open('/tmp/ar/AddonsReal.java', 'w').write(ADDONS)
+    say(sh('javac --release 21 -d /tmp/ac /tmp/server-app/src/*.java /tmp/ar/AddonsReal.java'))
+    for kind, mc in (('paper', '26.3'), ('paper', '26.2'), ('paper', '26.4.1'), ('paper', '1.21.11'), ('fabric', '26.4.1'), ('fabric', '26.3')):
+        d = f'/tmp/as-{kind}-{mc}'
+        os.makedirs(d + '/home', exist_ok=True)
+        os.makedirs(d + '/server', exist_ok=True)
+        say(sh(f'java -Djava.awt.headless=true -Dkit.home={d}/home -Dkit.dir={d}/server -cp /tmp/ac AddonsReal {kind} {mc}'))
+        for j in sorted(glob.glob(d + '/server/plugins/*.jar')):
+            say('   ', os.path.basename(j), ' '.join(sh(f'unzip -p {j} {f}').replace('\n', ' / ')[:700] for f in ('plugin.yml', 'paper-plugin.yml')))
+    d = '/tmp/as-paper-26.3/server/plugins'
+    jar = (glob.glob(d + '/voicechat-bukkit*.jar') or [''])[0]
+    names = [n for n in sh(f'unzip -Z1 {jar}').split('\n') if n.endswith('/ConfigBuilder.class')]
+    say('config builder', names)
+    if names:
+        pack = names[0][:-len('/ConfigBuilder.class')].replace('/', '.')
+        open('/tmp/ar/ConfigReal.java', 'w').write(CONFIG.replace('de.maxhenkel.configbuilder', pack))
+        say(sh(f'javac -cp {jar} -d /tmp/cc /tmp/ar/ConfigReal.java'))
+        say(sh(f'java -cp /tmp/cc:{jar} ConfigReal {d}/voicechat/voicechat-server.properties'))
+    save('addons.txt', '\n'.join(out))
 
 
 if len(sys.argv) > 2:
