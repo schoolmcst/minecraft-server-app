@@ -1042,6 +1042,8 @@ public class ScreensTest implements FabricClientGameTest {
 		c.waitTicks(3);
 		press("w:DANCES");
 		shot("friends-menu");
+		press("w:CAPES"); // the menu remembers it, and what comes next begins there
+		c.waitTicks(2);
 		c.runOnClient(mc -> mc.gui.setScreen(null));
 		c.runOnClient(mc -> { for (int i = 0; i < FRIENDS.length; i++) mc.level.removeEntity(47_200 + i, Entity.RemovalReason.DISCARDED); });
 		c.runOnClient(mc -> Skins.all.stream().filter(s -> s.name.equals("Birch")).toList().forEach(Skins::remove));
