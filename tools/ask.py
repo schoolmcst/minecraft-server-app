@@ -492,6 +492,42 @@ def doors():
     print('\n'.join(out))
 
 
+def agents():
+    """Whether older versions of the playit program cope with a voice chat address, what number 26.4.1 has for ViaVersion, and when Geyser needs ViaVersion."""
+    def sh(*a, cwd=None):
+        r = subprocess.run(a, capture_output=True, text=True, cwd=cwd)
+        return (r.stdout + r.stderr).strip()
+    out = []
+    print(sh('git', 'clone', '-q', 'https://github.com/playit-cloud/playit-agent', '/tmp/pa'))
+    tags = sh('git', 'tag', '--sort=creatordate', cwd='/tmp/pa').split('\n')
+    out.append('tags: ' + ' '.join(tags[-25:]))
+    for tag in tags[-25:] + ['HEAD']:
+        files = [f for f in sh('git', 'ls-tree', '-r', '--name-only', tag, cwd='/tmp/pa').split('\n') if f.endswith('api.rs')]
+        for f in files:
+            t = sh('git', 'show', f'{tag}:{f}', cwd='/tmp/pa')
+            for name in ('AgentTunnelV1', 'AgentPendingTunnelV1', 'AgentTunnel'):
+                m = re.search(r'pub struct ' + name + r' \{(.*?)\n\}', t, re.S)
+                if m:
+                    types = [l.strip() for l in m.group(1).split('\n') if 'type' in l]
+                    out.append(f'{tag} {f} {name}: {types}')
+            m = re.search(r'pub enum TunnelType \{(.*?)\n\}', t, re.S)
+            if m:
+                out.append(f'{tag} {f} TunnelType: ' + ' '.join(re.findall(r'rename = "([^"]+)"', m.group(1))))
+    rel = json.loads(get('https://api.github.com/repos/playit-cloud/playit-agent/releases?per_page=12'))
+    out += [f"release {x['tag_name']} {x['published_at'][:10]} pre={x['prerelease']} {[a['name'] for a in x['assets'] if 'd-' in a['name'] or 'linux' in a['name']][:6]}" for x in rel]
+    # how the program uses the address types
+    out.append(sh('grep', '-rn', '-i', 'tunnel_type', '/tmp/pa/packages', '--include=*.rs')[:6000])
+    save('playit-agent.txt', '\n'.join(out))
+
+    print(sh('git', 'clone', '-q', '--depth', '1', 'https://github.com/ViaVersion/ViaVersion', '/tmp/via'))
+    t = sh('grep', '-rn', 'v26_\\|v1_21_11 \\|SubVersionRange(', '/tmp/via/api/src/main/java/com/viaversion/viaversion/api/protocol/version/ProtocolVersion.java')
+    save('via-versions.txt', t[:6000])
+    print(t[:3000])
+    print(sh('git', 'clone', '-q', '--depth', '1', 'https://github.com/GeyserMC/Geyser', '/tmp/geyser'))
+    save('geyser-via.txt', sh('grep', '-rn', '-i', 'viaversion', '/tmp/geyser/bootstrap/spigot/src', '/tmp/geyser/core/src/main/resources/languages', '/tmp/geyser/core/src/main/java', '--include=*.java', '--include=en_us.properties', '--include=en_US.properties')[:9000])
+    save('geyser-protocol.txt', sh('grep', '-rn', 'protocol-codec\\|protocol = \\|mcprotocollib', '/tmp/geyser/gradle/libs.versions.toml'))
+
+
 if len(sys.argv) > 2:
     globals()[sys.argv[2]]()
     sys.exit()
